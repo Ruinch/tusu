@@ -16,8 +16,13 @@ import {
   ArrowLeft,
   ShieldCheck,
   Filter,
-  ChevronDown
+  ChevronDown,
+  Building2
 } from 'lucide-react';
+
+const COUNTRY_FILTER_OPTIONS = [
+  ['kz', 'Казахстан'], ['usa', 'США'], ['canada', 'Канада'], ['eu_uk', 'Великобритания'], ['eu_germany', 'Германия'], ['eu_italy', 'Италия'], ['eu_france', 'Франция'], ['eu_netherlands', 'Нидерланды'], ['eu_finland', 'Финляндия'], ['eu_sweden', 'Швеция'], ['eu_poland', 'Польша'], ['eu_czech', 'Чехия'], ['eu_hungary', 'Венгрия'], ['turkey', 'Турция'], ['uae', 'ОАЭ'], ['asia_korea', 'Южная Корея'], ['china', 'Китай'], ['japan', 'Япония'], ['singapore', 'Сингапур'], ['malaysia', 'Малайзия'], ['hong_kong', 'Гонконг'], ['australia', 'Австралия']
+] as const;
 
 export const Stage4Recommendations: React.FC = () => {
   const { t } = useLanguage();
@@ -28,18 +33,23 @@ export const Stage4Recommendations: React.FC = () => {
     setCurrentStage,
     setSelectedUniForDetail,
     setIsEssayModalOpen,
+    setCampusExplorerOpen,
     profile
   } = useApp();
 
   const [activeTierFilter, setActiveTierFilter] = useState<'all' | RecommendationTier>('all');
   const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>('all');
   const [expandedUniId, setExpandedUniId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const filteredRecommendations = recommendations.filter(rec => {
     const matchesTier = activeTierFilter === 'all' || rec.tier === activeTierFilter;
     const matchesCountry = selectedCountryFilter === 'all' || rec.university.country === selectedCountryFilter;
     return matchesTier && matchesCountry;
   });
+
+  const setTierFilter = (tier: 'all' | RecommendationTier) => { setActiveTierFilter(tier); setVisibleCount(12); };
+  const setCountryFilter = (country: string) => { setSelectedCountryFilter(country); setVisibleCount(12); };
 
   const getTierBadge = (tier: RecommendationTier) => {
     switch (tier) {
@@ -89,7 +99,7 @@ export const Stage4Recommendations: React.FC = () => {
             className="self-start md:self-auto px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
           >
             <GitCompare className="w-3.5 h-3.5" />
-              <span>{t('compare')} ({comparedUniIds.length})</span>
+              <span>{t('compare')} ({comparedUniIds.length}/8)</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
@@ -103,7 +113,7 @@ export const Stage4Recommendations: React.FC = () => {
           {(['all', 'target', 'dream', 'safety'] as const).map((tier) => (
             <button
               key={tier}
-              onClick={() => setActiveTierFilter(tier)}
+              onClick={() => setTierFilter(tier)}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer capitalize ${
                 activeTierFilter === tier
                   ? 'bg-zinc-800 text-white font-semibold'
@@ -120,22 +130,18 @@ export const Stage4Recommendations: React.FC = () => {
           <Filter className="w-3 h-3 text-zinc-400" />
           <select
             value={selectedCountryFilter}
-            onChange={(e) => setSelectedCountryFilter(e.target.value)}
+            onChange={(e) => setCountryFilter(e.target.value)}
             className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 focus:outline-none"
           >
             <option value="all">{t('allRegions')}</option>
-            <option value="kz">Казахстан</option>
-            <option value="eu_germany">Германия</option>
-            <option value="eu_italy">Италия</option>
-            <option value="asia_korea">Южная Корея</option>
-            <option value="usa">США</option>
+            {COUNTRY_FILTER_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}{profile.targetCountries.includes(id) ? ' · выбрано' : ''}</option>)}
           </select>
         </div>
       </div>
 
       {/* Compact catalogue: details are opened only for the programme the user is studying. */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {filteredRecommendations.map((rec) => {
+        {filteredRecommendations.slice(0, visibleCount).map((rec) => {
           const uni = rec.university;
           const deadline = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear);
           const admissionRoute = getAdmissionRoute(uni);
@@ -171,6 +177,13 @@ export const Stage4Recommendations: React.FC = () => {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName })}
+                    className="rounded-lg border border-emerald-900/80 bg-emerald-950/30 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-700 hover:bg-emerald-950/60"
+                    title={`Исследовать кампус ${uni.name}`}
+                  >
+                    <Building2 className="mr-1 inline h-3.5 w-3.5" />Кампус
+                  </button>
                   <button
                     onClick={() => toggleCompareUni(uni.id)}
                     className={`rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${isCompared ? 'border-zinc-100 bg-zinc-100 text-zinc-950' : 'border-zinc-700 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-800'}`}
@@ -311,7 +324,14 @@ export const Stage4Recommendations: React.FC = () => {
 
                 {/* Footer Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800/60">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName })}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 border border-emerald-900/80 transition-colors cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>Исследовать кампус</span>
+                    </button>
                     <button
                       onClick={() => toggleCompareUni(uni.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -351,6 +371,7 @@ export const Stage4Recommendations: React.FC = () => {
           );
         })}
       </div>
+      {filteredRecommendations.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount(count => count + 12)} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-emerald-700 hover:text-white">Показать ещё {Math.min(12, filteredRecommendations.length - visibleCount)} из {filteredRecommendations.length - visibleCount}</button></div>}
 
       {/* Navigation */}
       <div className="flex items-center justify-between pt-4 border-t border-zinc-800">

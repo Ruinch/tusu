@@ -12,7 +12,9 @@ import { Stage6Roadmap } from './components/stages/Stage6Roadmap';
 import { Stage7NextAction } from './components/stages/Stage7NextAction';
 import { AccountHub } from './components/extra/AccountHub';
 import { AuthGate } from './components/extra/AuthGate';
+import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
 import { Dashboard } from './components/dashboard/Dashboard';
+import { CampusExplorer } from './components/campus/CampusExplorer';
 import { LanguageProvider } from './context/LanguageContext';
 
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
@@ -20,12 +22,13 @@ const CalendarExportModal = lazy(() => import('./components/extra/CalendarExport
 const UniversityDetailModal = lazy(() => import('./components/extra/UniversityDetailModal').then(module => ({ default: module.UniversityDetailModal })));
 
 const MainContent: React.FC = () => {
-  const { currentStage, profile } = useApp();
+  const { currentStage, profile, isCampusExplorerOpen } = useApp();
   const hasRoute = profile.name.trim().length > 0 && profile.fields.length > 0 && profile.targetCountries.length > 0;
 
   return (
     <main className="flex-1 w-full flex flex-col">
       <div key={currentStage} className="anim-fade-in-up">
+        {isCampusExplorerOpen ? <CampusExplorer /> : <>
         {currentStage === 1 && (hasRoute ? <Dashboard /> : <Stage1Hero />)}
         {currentStage === 2 && <Stage2Profile />}
         {currentStage === 3 && <Stage3Diagnostic />}
@@ -33,27 +36,28 @@ const MainContent: React.FC = () => {
         {currentStage === 5 && <Stage5Compare />}
         {currentStage === 6 && <Stage6Roadmap />}
         {currentStage === 7 && <Stage7NextAction />}
+        </>}
       </div>
     </main>
   );
 };
 
-export function App() {
+const AppFrame: React.FC = () => {
+  const { isCampusExplorerOpen } = useApp();
   return (
-    <LanguageProvider>
-    <AppProvider>
       <div className="punch-shell oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans">
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar />
-          <div className="punch-masthead" aria-label="TUSU AI admissions control plane">
+          <div className="punch-masthead" aria-label={isCampusExplorerOpen ? 'TYSU AI campus research workspace' : 'TYSU AI admissions control plane'}>
             <div className="punch-masthead-mark">◉</div>
-            <div><div className="punch-system-title">TUSU<span>.AI</span></div><div className="punch-system-subtitle">ADMISSIONS CONTROL PLANE · KZ / GLOBAL</div></div>
+            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isCampusExplorerOpen ? 'CAMPUS RESEARCH · OPEN SOURCES' : 'ADMISSIONS CONTROL PLANE · KZ / GLOBAL'}</div></div>
           </div>
-          <Stepper />
+          {!isCampusExplorerOpen && <Stepper />}
           <MainContent />
           <Footer />
           <AccountHub />
           <AuthGate />
+          <PrivacyPolicyModal />
 
           {/* These are loaded only when a user opens the corresponding action. */}
           <Suspense fallback={null}>
@@ -63,6 +67,14 @@ export function App() {
           </Suspense>
         </div>
       </div>
+  );
+};
+
+export function App() {
+  return (
+    <LanguageProvider>
+    <AppProvider>
+      <AppFrame />
     </AppProvider>
     </LanguageProvider>
   );

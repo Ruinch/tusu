@@ -3,11 +3,12 @@ import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react';
 import { getStoredSession, isSupabaseConfigured } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 
-const ACCOUNT_KEY = 'tusu_account_v1';
+const ACCOUNT_KEY = 'tysu_account_v1';
+const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
 
 function hasAuthenticatedAccount() {
   if (isSupabaseConfigured) return Boolean(getStoredSession()?.access_token);
-  return Boolean(localStorage.getItem(ACCOUNT_KEY));
+  return Boolean(localStorage.getItem(ACCOUNT_KEY) ?? localStorage.getItem(LEGACY_ACCOUNT_KEY));
 }
 
 /** Blocks the planner until the visitor creates an account or signs in. */
@@ -18,10 +19,10 @@ export const AuthGate: React.FC = () => {
 
   useEffect(() => {
     const refresh = () => setIsAuthenticated(hasAuthenticatedAccount());
-    window.addEventListener('tusu-auth-changed', refresh);
+    window.addEventListener('tysu-auth-changed', refresh);
     window.addEventListener('storage', refresh);
     return () => {
-      window.removeEventListener('tusu-auth-changed', refresh);
+      window.removeEventListener('tysu-auth-changed', refresh);
       window.removeEventListener('storage', refresh);
     };
   }, []);

@@ -294,7 +294,7 @@
 .theme-dark .punch-auth-overlay { background-color: rgba(7, 7, 6, .96); background-image: linear-gradient(rgba(225, 219, 204, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(225, 219, 204, .09) 1px, transparent 1px); }
 .theme-dark .punch-auth-rail { background: repeating-linear-gradient(to bottom, #77736a 0 7px, transparent 7px 15px); }
 
-/* Permanent TUSU private-admissions material: black lacquer, antique gold, and quiet serif type. */
+/* Permanent TYSU private-admissions material: black lacquer, antique gold, and quiet serif type. */
 .aristocrat-shell {
   --gold: #c9a13c;
   --gold-bright: #e2c36f;

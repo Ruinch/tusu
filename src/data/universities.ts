@@ -1,6 +1,7 @@
 import { UniversityProgram } from '../types';
-import { REGIONAL_UNIVERSITIES } from './regionalUniversities';
+import { ADDITIONAL_KAZAKHSTAN_UNIVERSITIES, REGIONAL_UNIVERSITIES } from './regionalUniversities';
 import { EXPANDED_KAZAKHSTAN_PROGRAMS } from './expandedKazakhstanPrograms';
+import { GLOBAL_UNIVERSITIES } from './globalUniversities';
 
 export const UNIVERSITIES: UniversityProgram[] = [
   // --- КАЗАХСТАН ---
@@ -391,5 +392,7 @@ export const UNIVERSITIES: UniversityProgram[] = [
     careerProspects: 'Основатели венчурных стартапов, аналитики в McKinsey, Google, ООН.'
   },
   ...REGIONAL_UNIVERSITIES,
-  ...EXPANDED_KAZAKHSTAN_PROGRAMS
+  ...ADDITIONAL_KAZAKHSTAN_UNIVERSITIES,
+  ...EXPANDED_KAZAKHSTAN_PROGRAMS,
+  ...GLOBAL_UNIVERSITIES
 ];

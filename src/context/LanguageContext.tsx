@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export type AppLanguage = 'ru' | 'kk' | 'en';
 type Dictionary = Record<string, string>;
@@ -63,26 +63,10 @@ const dictionaries: Record<AppLanguage, Dictionary> = {
   },
 };
 
-// Legacy components still contain Russian copy. This table keeps the switcher
-// comprehensive while those screens are progressively moved to t('key').
-const legacyCopy: Record<string, { kk: string; en: string }> = {
-  'Советник по эссе': { kk: 'Эссе кеңесшісі', en: 'Essay advisor' }, 'Календарь': { kk: 'Күнтізбе', en: 'Calendar' }, 'Начать заново': { kk: 'Қайта бастау', en: 'Start over' }, 'Кабинет': { kk: 'Кабинет', en: 'Account' },
-  'Диагностика': { kk: 'Диагностика', en: 'Diagnostics' }, 'Рекомендации': { kk: 'Ұсынымдар', en: 'Recommendations' }, 'Сравнение': { kk: 'Салыстыру', en: 'Compare' }, 'Следующий шаг': { kk: 'Келесі қадам', en: 'Next step' },
-  'Текущий статус и сроки': { kk: 'Қазіргі мәртебе және мерзімдер', en: 'Current status and timeline' }, 'Имя абитуриента': { kk: 'Талапкердің аты', en: 'Applicant name' }, 'Текущий класс / Статус': { kk: 'Қазіргі сынып / Мәртебе', en: 'Current grade / status' }, 'Год начала учебы в вузе': { kk: 'Университеттегі оқу басталатын жыл', en: 'University start year' },
-  'Приоритетные специальности': { kk: 'Басым мамандықтар', en: 'Priority study fields' }, 'Мультивыбор': { kk: 'Бірнеше таңдау', en: 'Multiple choice' }, 'Академическая успеваемость и экзамены': { kk: 'Академиялық үлгерім және емтихандар', en: 'Academic performance and exams' },
-  'Финансовые рамки и география': { kk: 'Қаржылық шеңбер және география', en: 'Financial framework and geography' }, 'Комфортный бюджет на обучение в год:': { kk: 'Жылдық оқу бюджеті:', en: 'Comfortable annual tuition budget:' }, 'Приоритетные страны:': { kk: 'Басым елдер:', en: 'Priority countries:' },
-  'Назад': { kk: 'Артқа', en: 'Back' }, 'Детали': { kk: 'Толығырақ', en: 'Details' }, 'Сравнить': { kk: 'Салыстыру', en: 'Compare' }, 'Выбран': { kk: 'Таңдалды', en: 'Selected' }, 'Все': { kk: 'Барлығы', en: 'All' }, 'Все регионы': { kk: 'Барлық өңірлер', en: 'All regions' },
-  'Рекомендованные университеты и программы': { kk: 'Ұсынылған университеттер мен бағдарламалар', en: 'Recommended universities and programmes' }, 'Сравнение вариантов': { kk: 'Нұсқаларды салыстыру', en: 'Compare options' }, 'Пошаговый график поступления': { kk: 'Оқуға түсу кестесі', en: 'Admission timeline' },
-  'Личный кабинет': { kk: 'Жеке кабинет', en: 'Personal account' }, 'Твоя рабочая зона': { kk: 'Сенің жұмыс кеңістігің', en: 'Your workspace' }, 'Спросить Chach': { kk: 'Chach-тан сұрау', en: 'Ask Chach' }, 'Стиль мышления': { kk: 'Ойлау стилі', en: 'Thinking style' }, 'Профориентация': { kk: 'Мамандық таңдауы', en: 'Career guidance' }, 'Портфолио': { kk: 'Портфолио', en: 'Portfolio' },
-  'Создать профиль TUSU.AI': { kk: 'TUSU.AI профилін құру', en: 'Create a TUSU.AI profile' }, 'Войти в кабинет': { kk: 'Кабинетке кіру', en: 'Sign in' }, 'Нет аккаунта? Создать': { kk: 'Аккаунт жоқ па? Құру', en: 'No account? Create one' }, 'Войти': { kk: 'Кіру', en: 'Sign in' },
-  'Тест психотипа MBTI': { kk: 'MBTI ойлау стилі тесті', en: 'MBTI personality test' }, 'Тест профориентации': { kk: 'Мамандық таңдау тесті', en: 'Career guidance test' }, 'Вернуться в кабинет': { kk: 'Кабинетке оралу', en: 'Return to account' },
-  'Общий прогресс:': { kk: 'Жалпы прогресс:', en: 'Overall progress:' }, 'Экзамены': { kk: 'Емтихандар', en: 'Exams' }, 'Документы и эссе': { kk: 'Құжаттар және эссе', en: 'Documents and essays' }, 'Гранты и стипендии': { kk: 'Гранттар мен шәкіртақылар', en: 'Grants and scholarships' }, 'Внеучебка': { kk: 'Сабақтан тыс', en: 'Activities' },
-};
-
 type LanguageContextValue = { language: AppLanguage; setLanguage: (language: AppLanguage) => void; t: (key: keyof typeof dictionaries.ru) => string };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
-const STORAGE_KEY = 'tusu_language_v1';
-const TRANSLATION_CACHE_KEY = 'tusu_interface_translations_v1';
+const STORAGE_KEY = 'tysu_language_v1';
+const TRANSLATION_CACHE_KEY = 'tysu_block_translations_v1';
 type TranslationCache = Partial<Record<AppLanguage, Record<string, string>>>;
 
 const readTranslationCache = (): TranslationCache => {
@@ -90,85 +74,9 @@ const readTranslationCache = (): TranslationCache => {
   catch { return {}; }
 };
 
-const canTranslateText = (value: string) => {
-  const normalized = value.trim();
-  return normalized.length > 1 && normalized.length < 900 && /[А-Яа-яЁё]/.test(normalized) && !/^\d+[\d\s.,/%:+-]*$/.test(normalized);
-};
-
 export const LanguageProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [language, setLanguage] = useState<AppLanguage>(() => (localStorage.getItem(STORAGE_KEY) as AppLanguage) || 'ru');
-  const originalText = useRef(new WeakMap<Text, string>());
-  const translationCache = useRef<TranslationCache>(readTranslationCache());
-  const pendingTranslation = useRef(new Set<string>());
   useEffect(() => { localStorage.setItem(STORAGE_KEY, language); document.documentElement.lang = language === 'kk' ? 'kk' : language; }, [language]);
-  useEffect(() => {
-    let timer: number | undefined;
-    const nodesBySource = new Map<string, Text[]>();
-    const isIgnoredNode = (node: Text) => {
-      const parent = node.parentElement;
-      return !parent || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA'].includes(parent.tagName) || Boolean(parent.closest('[data-no-auto-translate]'));
-    };
-    const applyTranslation = (node: Text, source: string) => {
-      const staticTranslation = language === 'ru' ? undefined : legacyCopy[source.trim()]?.[language];
-      const cachedTranslation = translationCache.current[language]?.[source];
-      const translation = staticTranslation || cachedTranslation;
-      if (language === 'ru') node.nodeValue = source;
-      else if (translation) node.nodeValue = source.replace(source.trim(), translation);
-    };
-    const requestTranslations = async () => {
-      if (language === 'ru') return;
-      const sources = [...nodesBySource.keys()].filter(source => !legacyCopy[source.trim()]?.[language] && !translationCache.current[language]?.[source] && !pendingTranslation.current.has(`${language}:${source}`));
-      if (!sources.length) return;
-      const chunks = Array.from({ length: Math.ceil(sources.length / 30) }, (_, index) => sources.slice(index * 30, index * 30 + 30));
-      for (const chunk of chunks) {
-        chunk.forEach(source => pendingTranslation.current.add(`${language}:${source}`));
-        try {
-          const response = await fetch('/api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language, texts: chunk }) });
-          const data = await response.json() as { translations?: string[] };
-          if (!response.ok || !Array.isArray(data.translations)) continue;
-          const next = { ...(translationCache.current[language] || {}) };
-          chunk.forEach((source, index) => { if (data.translations?.[index]) next[source] = data.translations[index]; });
-          translationCache.current = { ...translationCache.current, [language]: next };
-          localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(translationCache.current));
-          chunk.forEach(source => nodesBySource.get(source)?.forEach(node => {
-            if (originalText.current.get(node) === source) applyTranslation(node, source);
-          }));
-        } catch {
-          // The exact UI dictionary remains available when the optional translation service is unavailable.
-        } finally {
-          chunk.forEach(source => pendingTranslation.current.delete(`${language}:${source}`));
-        }
-      }
-    };
-    const scheduleRequest = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => { void requestTranslations(); }, 120);
-    };
-    const translateNode = (node: Text) => {
-      if (isIgnoredNode(node)) return;
-      const original = originalText.current.get(node) ?? node.nodeValue ?? '';
-      originalText.current.set(node, original);
-      applyTranslation(node, original);
-      if (language !== 'ru' && canTranslateText(original) && !legacyCopy[original.trim()]?.[language] && !translationCache.current[language]?.[original]) {
-        const nodes = nodesBySource.get(original) || [];
-        nodes.push(node);
-        nodesBySource.set(original, nodes);
-      }
-    };
-    const translateTree = (root: Node) => {
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      let node: Node | null;
-      while ((node = walker.nextNode())) translateNode(node as Text);
-    };
-    translateTree(document.body);
-    scheduleRequest();
-    const observer = new MutationObserver(records => {
-      records.forEach(record => record.addedNodes.forEach(node => translateTree(node)));
-      scheduleRequest();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => { observer.disconnect(); if (timer) window.clearTimeout(timer); };
-  }, [language]);
   const value = useMemo(() => ({ language, setLanguage, t: (key: keyof typeof dictionaries.ru) => dictionaries[language][key] || dictionaries.ru[key] }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
@@ -177,4 +85,41 @@ export const useLanguage = () => {
   const context = useContext(LanguageContext);
   if (!context) throw new Error('useLanguage must be used inside LanguageProvider');
   return context;
+};
+
+/** Translates complete semantic strings (report paragraphs, recommendations, lists),
+ * never individual DOM words. The original Russian remains visible while the request runs. */
+export const useTranslatedBlocks = (blocks: readonly string[]) => {
+  const { language } = useLanguage();
+  const [cache, setCache] = useState<TranslationCache>(readTranslationCache);
+  const sourceKey = blocks.join('\u0001');
+  const sourceBlocks = sourceKey ? sourceKey.split('\u0001') : [];
+
+  useEffect(() => {
+    if (language === 'ru') return;
+    const blocksToTranslate = sourceKey ? sourceKey.split('\u0001') : [];
+    const missing = blocksToTranslate.filter(block => block.trim() && !cache[language]?.[block]);
+    if (!missing.length) return;
+    let cancelled = false;
+    const translate = async () => {
+      try {
+        const response = await fetch('/api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language, texts: missing }) });
+        const data = await response.json() as { translations?: string[] };
+        if (cancelled || !response.ok || !Array.isArray(data.translations)) return;
+        setCache(current => {
+          const nextLanguageCache = { ...(current[language] || {}) };
+          missing.forEach((source, index) => { if (data.translations?.[index]) nextLanguageCache[source] = data.translations[index]; });
+          const next = { ...current, [language]: nextLanguageCache };
+          localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(next));
+          return next;
+        });
+      } catch { /* Static UI stays usable when optional translation is unavailable. */ }
+    };
+    void translate();
+    return () => { cancelled = true; };
+  }, [cache, language, sourceKey]);
+
+  const translatedBlocks = sourceBlocks.map(block => language === 'ru' ? block : cache[language]?.[block] || block);
+  const isTranslating = language !== 'ru' && sourceBlocks.some(block => block.trim() && !cache[language]?.[block]);
+  return { blocks: translatedBlocks, isTranslating };
 };

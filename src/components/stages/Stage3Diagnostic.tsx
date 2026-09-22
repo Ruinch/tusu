@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { useLanguage } from '../../context/LanguageContext';
+import { useLanguage, useTranslatedBlocks } from '../../context/LanguageContext';
 import {
   Activity,
   Check,
@@ -14,12 +14,25 @@ import {
 export const Stage3Diagnostic: React.FC = () => {
   const { diagnostics, profile, setCurrentStage } = useApp();
   const { language } = useLanguage();
+  const { blocks: translatedBlocks, isTranslating } = useTranslatedBlocks([
+    diagnostics.summary,
+    diagnostics.educationalGoal,
+    ...diagnostics.strengths,
+    ...diagnostics.limitations,
+    diagnostics.recommendedStrategy
+  ]);
+  let translationIndex = 0;
+  const translatedSummary = translatedBlocks[translationIndex++];
+  const translatedGoal = translatedBlocks[translationIndex++];
+  const translatedStrengths = diagnostics.strengths.map(() => translatedBlocks[translationIndex++]);
+  const translatedLimitations = diagnostics.limitations.map(() => translatedBlocks[translationIndex++]);
+  const translatedStrategy = translatedBlocks[translationIndex];
   const copy = language === 'kk' ? {
-    code: '03 / ҚАБЫЛДАУ АУДИТІ', report: 'СТРАТЕГИЯЛЫҚ ЕСЕП', title: 'Талапкердің диагностикалық аудиті', description: 'Академиялық нәтижелер, тәуекелдер және ұсынылған өтініш стратегиясының объективті бағасы.', edit: 'Параметрлерді өңдеу', applicant: 'Профиль', applicantFallback: 'Талапкер', goal: 'Қалыптастырылған білім беру мақсаты', readiness: 'Дайындық индексі', high: 'Жоғары бәсекеге қабілеттілік', baseline: 'Негізгі шек жабық', improve: 'Ерте толықтыру қажет', strengths: 'БӘСЕКЕЛЕСТІК АРТЫҚШЫЛЫҚТАР', risks: 'ӘЛСІЗ ТҰСТАР ЖӘНЕ МЕРЗІМ ТӘУЕКЕЛДЕРІ', strategy: 'БАҒДАРЛАМАЛАР ПОРТФЕЛІНІҢ ҰСЫНЫЛҒАН СТРАТЕГИЯСЫ', back: 'Сауалнамаға оралу', forward: 'Университет ұсыныстары (4-қадам)'
+    code: '03 / ҚАБЫЛДАУ АУДИТІ', report: 'СТРАТЕГИЯЛЫҚ ЕСЕП', title: 'Талапкердің диагностикалық аудиті', description: 'Академиялық нәтижелер, тәуекелдер және ұсынылған өтініш стратегиясының объективті бағасы.', edit: 'Параметрлерді өңдеу', applicant: 'Профиль', applicantFallback: 'Талапкер', goal: 'Қалыптастырылған білім беру мақсаты', readiness: 'Дайындық индексі', high: 'Жоғары бәсекеге қабілеттілік', baseline: 'Негізгі шек жабық', improve: 'Ерте толықтыру қажет', strengths: 'БӘСЕКЕЛЕСТІК АРТЫҚШЫЛЫҚТАР', risks: 'ӘЛСІЗ ТҰСТАР ЖӘНЕ МЕРЗІМ ТӘУЕКЕЛДЕРІ', strategy: 'БАҒДАРЛАМАЛАР ПОРТФЕЛІНІҢ ҰСЫНЫЛҒАН СТРАТЕГИЯСЫ', back: 'Сауалнамаға оралу', forward: 'Университет ұсыныстары (4-қадам)', translating: 'Есеп аударылуда…'
   } : language === 'en' ? {
-    code: '03 / ADMISSION AUDIT', report: 'STRATEGIC REPORT', title: 'Applicant diagnostic audit', description: 'An objective assessment of academic results, risks and the recommended application strategy.', edit: 'Edit parameters', applicant: 'Profile', applicantFallback: 'Applicant', goal: 'Formulated education goal', readiness: 'Readiness index', high: 'Highly competitive', baseline: 'Baseline covered', improve: 'Early improvement needed', strengths: 'COMPETITIVE ADVANTAGES', risks: 'BOTTLENECKS & DEADLINE RISKS', strategy: 'RECOMMENDED PROGRAMME PORTFOLIO STRATEGY', back: 'Back to profile', forward: 'University recommendations (Step 4)'
+    code: '03 / ADMISSION AUDIT', report: 'STRATEGIC REPORT', title: 'Applicant diagnostic audit', description: 'An objective assessment of academic results, risks and the recommended application strategy.', edit: 'Edit parameters', applicant: 'Profile', applicantFallback: 'Applicant', goal: 'Formulated education goal', readiness: 'Readiness index', high: 'Highly competitive', baseline: 'Baseline covered', improve: 'Early improvement needed', strengths: 'COMPETITIVE ADVANTAGES', risks: 'BOTTLENECKS & DEADLINE RISKS', strategy: 'RECOMMENDED PROGRAMME PORTFOLIO STRATEGY', back: 'Back to profile', forward: 'University recommendations (Step 4)', translating: 'Translating report…'
   } : {
-    code: '03 / АУДИТ ПОСТУПЛЕНИЯ', report: 'СТРАТЕГИЧЕСКИЙ ОТЧЕТ', title: 'Диагностический аудит абитуриента', description: 'Объективная оценка академических баллов, рисков и рекомендованная формула подачи.', edit: 'Редактировать параметры', applicant: 'Профиль', applicantFallback: 'Абитуриент', goal: 'Сформулированная образовательная цель', readiness: 'Индекс готовности', high: 'Высокая конкурентность', baseline: 'Базовый порог закрыт', improve: 'Нужен ранний добор', strengths: 'КОНКУРЕНТНЫЕ ПРЕИМУЩЕСТВА', risks: 'УЗКИЕ МЕСТА И РИСКИ ДЕДЛАЙНОВ', strategy: 'РЕКОМЕНДОВАННАЯ СТРАТЕГИЯ ПОРТФЕЛЯ ПРОГРАММ', back: 'Назад к анкете', forward: 'Рекомендации университетов (Этап 4)'
+    code: '03 / АУДИТ ПОСТУПЛЕНИЯ', report: 'СТРАТЕГИЧЕСКИЙ ОТЧЕТ', title: 'Диагностический аудит абитуриента', description: 'Объективная оценка академических баллов, рисков и рекомендованная формула подачи.', edit: 'Редактировать параметры', applicant: 'Профиль', applicantFallback: 'Абитуриент', goal: 'Сформулированная образовательная цель', readiness: 'Индекс готовности', high: 'Высокая конкурентность', baseline: 'Базовый порог закрыт', improve: 'Нужен ранний добор', strengths: 'КОНКУРЕНТНЫЕ ПРЕИМУЩЕСТВА', risks: 'УЗКИЕ МЕСТА И РИСКИ ДЕДЛАЙНОВ', strategy: 'РЕКОМЕНДОВАННАЯ СТРАТЕГИЯ ПОРТФЕЛЯ ПРОГРАММ', back: 'Назад к анкете', forward: 'Рекомендации университетов (Этап 4)', translating: 'Переводим отчёт…'
   };
 
   return (
@@ -58,7 +71,7 @@ export const Stage3Diagnostic: React.FC = () => {
               <span>{copy.applicant}: {profile.name || copy.applicantFallback}</span>
             </div>
             <p className="text-sm sm:text-base text-zinc-200 leading-relaxed font-normal">
-              {diagnostics.summary}
+              {isTranslating ? copy.translating : translatedSummary}
             </p>
 
             {/* Formulated Goal */}
@@ -69,7 +82,7 @@ export const Stage3Diagnostic: React.FC = () => {
                   {copy.goal}
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-zinc-100 mt-0.5">
-                  {diagnostics.educationalGoal}
+                  {isTranslating ? copy.translating : translatedGoal}
                 </div>
               </div>
             </div>
@@ -112,7 +125,7 @@ export const Stage3Diagnostic: React.FC = () => {
           </div>
 
           <ul className="space-y-2.5">
-            {diagnostics.strengths.map((item, idx) => (
+            {(isTranslating ? [copy.translating] : translatedStrengths).map((item, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-3 p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 text-xs sm:text-sm text-zinc-200 leading-relaxed"
@@ -134,7 +147,7 @@ export const Stage3Diagnostic: React.FC = () => {
           </div>
 
           <ul className="space-y-2.5">
-            {diagnostics.limitations.map((item, idx) => (
+            {(isTranslating ? [copy.translating] : translatedLimitations).map((item, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-3 p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 text-xs sm:text-sm text-zinc-200 leading-relaxed"
@@ -154,7 +167,7 @@ export const Stage3Diagnostic: React.FC = () => {
             {copy.strategy}
           </div>
           <p className="text-sm text-zinc-200 leading-relaxed">
-            {diagnostics.recommendedStrategy}
+            {isTranslating ? copy.translating : translatedStrategy}
           </p>
         </div>
       </div>

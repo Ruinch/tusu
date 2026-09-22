@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import translateHandler from './api/translate.js'
 
 const CHACH_SYSTEM_PROMPT = 'Ты — образовательный советник Chach. Отвечай ТОЛЬКО на вопросы об учёбе, университетах, специальностях, программах, стипендиях, грантах и поступлении. На любые другие темы вежливо отказывай и возвращай разговор к теме образования. Общайся дружелюбно и по-человечески.'
 
@@ -12,8 +13,8 @@ export default defineConfig(({ mode }) => {
   const publicSupabaseKey = env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
   return {
     define: {
-      __TUSU_SUPABASE_URL__: JSON.stringify(publicSupabaseUrl),
-      __TUSU_SUPABASE_PUBLIC_KEY__: JSON.stringify(publicSupabaseKey)
+      __TYSU_SUPABASE_URL__: JSON.stringify(publicSupabaseUrl),
+      __TYSU_SUPABASE_PUBLIC_KEY__: JSON.stringify(publicSupabaseKey)
     },
     plugins: [
       react(),
@@ -21,6 +22,21 @@ export default defineConfig(({ mode }) => {
       {
         name: 'chach-gemini-api',
         configureServer(server) {
+          server.middlewares.use('/api/translate', (req, res) => {
+            if (req.method !== 'POST') { res.statusCode = 405; res.setHeader('Allow', 'POST'); res.end(); return }
+            let body = ''
+            req.on('data', chunk => { body += chunk })
+            req.on('end', () => {
+              let parsed: unknown = {}
+              try { parsed = JSON.parse(body) } catch { res.statusCode = 400; res.end(JSON.stringify({ error: 'Invalid JSON' })); return }
+              const responder = {
+                status: (code: number) => { res.statusCode = code; return responder },
+                setHeader: (name: string, value: string) => { res.setHeader(name, value); return responder },
+                json: (payload: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(payload)) }
+              }
+              void translateHandler({ method: req.method, body: parsed as { language?: unknown; texts?: unknown } }, responder)
+            })
+          })
           server.middlewares.use('/api/chach', async (req, res) => {
             if (req.method !== 'POST') { res.statusCode = 405; res.end(); return }
             if (!env.GEMINI_API_KEY) { res.statusCode = 503; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ error: 'GEMINI_API_KEY is not configured' })); return }

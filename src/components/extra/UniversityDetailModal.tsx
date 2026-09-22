@@ -6,7 +6,8 @@ import {
   ExternalLink,
   Check,
   ShieldCheck,
-  FileText
+  FileText,
+  Building2
 } from 'lucide-react';
 
 export const UniversityDetailModal: React.FC = () => {
@@ -14,6 +15,7 @@ export const UniversityDetailModal: React.FC = () => {
     selectedUniForDetail,
     setSelectedUniForDetail,
     setIsEssayModalOpen,
+    setCampusExplorerOpen,
     profile
   } = useApp();
 
@@ -118,16 +120,28 @@ export const UniversityDetailModal: React.FC = () => {
 
         {/* Footer */}
         <div className="p-4 border-t border-zinc-800 bg-zinc-950/80 flex items-center justify-between gap-3">
-          <button
-            onClick={() => {
-              setSelectedUniForDetail(null);
-              setIsEssayModalOpen(true);
-            }}
-            className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex items-center gap-1.5 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Составить эссе для этой программы</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                setSelectedUniForDetail(null);
+                setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName });
+              }}
+              className="px-3.5 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Исследовать кампус</span>
+            </button>
+            <button
+              onClick={() => {
+                setSelectedUniForDetail(null);
+                setIsEssayModalOpen(true);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Составить эссе</span>
+            </button>
+          </div>
 
           <button
             onClick={() => setSelectedUniForDetail(null)}

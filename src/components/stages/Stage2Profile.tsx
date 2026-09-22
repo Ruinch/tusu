@@ -34,6 +34,22 @@ const TARGET_COUNTRIES: { id: TargetCountry; label: string; flag: string; hint: 
   { id: 'eu_italy', label: 'Италия', flag: 'IT', hint: 'Polimi, Sapienza, стипендия DSU до €7,500' },
   { id: 'asia_korea', label: 'Южная Корея', flag: 'KR', hint: 'KAIST, UNIST, 100% стипендии' },
   { id: 'usa', label: 'США', flag: 'US', hint: 'Georgia Tech, Minerva, Need-based aid' },
+  { id: 'canada', label: 'Канада', flag: 'CA', hint: 'Toronto, UBC, McGill' },
+  { id: 'eu_uk', label: 'Великобритания', flag: 'UK', hint: 'UCL, Manchester, Warwick' },
+  { id: 'eu_netherlands', label: 'Нидерланды', flag: 'NL', hint: 'TU Delft, Amsterdam, Eindhoven' },
+  { id: 'eu_france', label: 'Франция', flag: 'FR', hint: 'Paris-Saclay, Sciences Po, инженерные школы' },
+  { id: 'eu_finland', label: 'Финляндия', flag: 'FI', hint: 'Aalto, Helsinki, scholarships' },
+  { id: 'eu_sweden', label: 'Швеция', flag: 'SE', hint: 'KTH, Lund, Chalmers' },
+  { id: 'eu_poland', label: 'Польша', flag: 'PL', hint: 'Warsaw, Kraków, доступные расходы' },
+  { id: 'eu_czech', label: 'Чехия', flag: 'CZ', hint: 'Charles University, CTU Prague' },
+  { id: 'eu_hungary', label: 'Венгрия', flag: 'HU', hint: 'Stipendium Hungaricum, BME' },
+  { id: 'turkey', label: 'Турция', flag: 'TR', hint: 'METU, Sabancı, Türkiye Scholarships' },
+  { id: 'uae', label: 'ОАЭ', flag: 'AE', hint: 'Khalifa, AUS, Dubai' },
+  { id: 'china', label: 'Китай', flag: 'CN', hint: 'Tsinghua, Zhejiang, CSC' },
+  { id: 'japan', label: 'Япония', flag: 'JP', hint: 'Tokyo, Kyoto, MEXT' },
+  { id: 'singapore', label: 'Сингапур', flag: 'SG', hint: 'NUS, NTU, SMU' },
+  { id: 'malaysia', label: 'Малайзия', flag: 'MY', hint: 'UM, Monash Malaysia, affordable' },
+  { id: 'hong_kong', label: 'Гонконг', flag: 'HK', hint: 'HKU, HKUST, CityU' },
 ];
 
 export const Stage2Profile: React.FC = () => {
@@ -88,7 +104,8 @@ export const Stage2Profile: React.FC = () => {
     const combination = getEntCombination(id);
     if (!combination) return;
     const compatibleExisting = profile.fields.filter(field => combination.fields.includes(field));
-    updateProfile({ admissionScope: 'kz', targetCountries: ['kz'], entCombination: id, fields: compatibleExisting.length > 0 ? compatibleExisting : combination.fields });
+    const countries = profile.targetCountries.includes('kz') ? profile.targetCountries : ['kz', ...profile.targetCountries] as TargetCountry[];
+    updateProfile({ admissionScope: admissionScope === 'both' ? 'both' : 'kz', targetCountries: countries, entCombination: id, fields: compatibleExisting.length > 0 ? compatibleExisting : combination.fields });
   };
 
   const visibleStudyFields = isKzOnly && selectedEntCombination

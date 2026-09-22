@@ -8,7 +8,8 @@ import {
   FileText,
   UserRound,
   ChevronDown,
-  Sparkles
+  Sparkles,
+  Building2
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -20,6 +21,7 @@ export const Navbar: React.FC = () => {
     resetAll,
     setIsCalendarModalOpen,
     setIsEssayModalOpen,
+    setCampusExplorerOpen,
     progressPercentage
   } = useApp();
 
@@ -32,10 +34,10 @@ export const Navbar: React.FC = () => {
           className="flex items-center gap-3 cursor-pointer group"
         >
           <div className="punch-logo w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-black text-sm tracking-tighter group-hover:bg-white transition-colors shadow-sm">
-            TU
+            TY
           </div>
           <span className="font-extrabold text-base tracking-tight text-zinc-100">
-            TUSU<span className="text-emerald-400 font-semibold">.AI</span>
+            TYSU<span className="text-emerald-400 font-semibold">.AI</span>
           </span>
         </div>
 
@@ -48,6 +50,14 @@ export const Navbar: React.FC = () => {
               </button>
             ))}
           </div>
+          <button
+            onClick={() => setCampusExplorerOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
+            title="Исследовать кампус и открытые источники"
+          >
+            <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden lg:inline">Кампус</span>
+          </button>
           {/* Quick Jury Presets Dropdown */}
           <div className="hidden relative group">
             <button

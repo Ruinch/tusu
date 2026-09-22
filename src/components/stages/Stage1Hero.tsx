@@ -4,11 +4,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { DEMO_PRESETS } from '../../data/presets';
 import {
   ArrowRight,
+  Building2,
   Sparkles
 } from 'lucide-react';
 
 export const Stage1Hero: React.FC = () => {
-  const { setCurrentStage, loadPreset } = useApp();
+  const { setCurrentStage, loadPreset, setCampusExplorerOpen } = useApp();
   const { t } = useLanguage();
 
   return (
@@ -41,6 +42,13 @@ export const Stage1Hero: React.FC = () => {
           >
             <Sparkles className="w-4 h-4 text-zinc-400" />
             <span>Демо для жюри (1 клик)</span>
+          </button>
+          <button
+            onClick={() => setCampusExplorerOpen(true)}
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800/80 text-zinc-300 border border-zinc-800 hover:border-zinc-700 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Building2 className="w-4 h-4 text-emerald-400" />
+            <span>Посмотреть кампус</span>
           </button>
         </div>
 

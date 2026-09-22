@@ -15,6 +15,12 @@ import { getStoredSession, isSupabaseConfigured, loadUserRoute, saveUserRoute } 
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+export interface CampusTarget {
+  name: string;
+  city?: string;
+  country?: string;
+}
+
 interface AppContextType {
   currentStage: StageNumber;
   setCurrentStage: (stage: StageNumber) => void;
@@ -35,6 +41,9 @@ interface AppContextType {
   setIsEssayModalOpen: (open: boolean) => void;
   isCalendarModalOpen: boolean;
   setIsCalendarModalOpen: (open: boolean) => void;
+  isCampusExplorerOpen: boolean;
+  campusTarget: CampusTarget | null;
+  setCampusExplorerOpen: (open: boolean, target?: CampusTarget) => void;
   progressPercentage: number;
 }
 
@@ -61,17 +70,22 @@ const DEFAULT_PROFILE: UserProfile = {
   notes: ''
 };
 
-const STORAGE_KEY_PROFILE = 'admitroute_profile_v1';
-const STORAGE_KEY_STAGE = 'admitroute_stage_v1';
-const STORAGE_KEY_TASKS = 'admitroute_tasks_completed_v1';
-const STORAGE_KEY_COMPARE = 'admitroute_compare_v1';
+const STORAGE_KEY_PROFILE = 'tysu_profile_v1';
+const STORAGE_KEY_STAGE = 'tysu_stage_v1';
+const STORAGE_KEY_TASKS = 'tysu_tasks_completed_v1';
+const MAX_COMPARED_UNIVERSITIES = 8;
+const LEGACY_STORAGE_KEY_PROFILE = 'admitroute_profile_v1';
+const LEGACY_STORAGE_KEY_STAGE = 'admitroute_stage_v1';
+const LEGACY_STORAGE_KEY_TASKS = 'admitroute_tasks_completed_v1';
+
+const getStoredValue = (key: string, legacyKey?: string) => localStorage.getItem(key) ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
 
 const isProfileComplete = (profile: UserProfile) => (
   profile.name.trim().length > 0 && profile.fields.length > 0 && profile.targetCountries.length > 0 && (profile.admissionScope !== 'kz' || Boolean(profile.entCombination))
 );
 
 const loadStoredProfile = (): UserProfile => {
-  const saved = localStorage.getItem(STORAGE_KEY_PROFILE);
+  const saved = getStoredValue(STORAGE_KEY_PROFILE, LEGACY_STORAGE_KEY_PROFILE);
   if (!saved) return DEFAULT_PROFILE;
 
   try {
@@ -97,7 +111,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Загрузка состояния из localStorage
   const [currentStage, setCurrentStageState] = useState<StageNumber>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_STAGE);
+    const saved = getStoredValue(STORAGE_KEY_STAGE, LEGACY_STORAGE_KEY_STAGE);
     if (saved) {
       const n = parseInt(saved);
       if (n >= 1 && n <= 7) {
@@ -110,7 +124,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [profile, setProfile] = useState<UserProfile>(loadStoredProfile);
 
   const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_TASKS);
+    const saved = getStoredValue(STORAGE_KEY_TASKS, LEGACY_STORAGE_KEY_TASKS);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -121,21 +135,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
 
-  const [comparedUniIds, setComparedUniIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_COMPARE);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        // fallback
-      }
-    }
-    return [];
-  });
+  // Сравнение — временная рабочая подборка. Она не переносится между входами
+  // и не записывается в маршрут, чтобы прежние варианты не блокировали пользователя.
+  const [comparedUniIds, setComparedUniIds] = useState<string[]>([]);
 
   const [selectedUniForDetail, setSelectedUniForDetail] = useState<UniversityProgram | null>(null);
   const [isEssayModalOpen, setIsEssayModalOpen] = useState(false);
   const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
+  const [isCampusExplorerOpen, setCampusExplorerOpenState] = useState(false);
+  const [campusTarget, setCampusTarget] = useState<CampusTarget | null>(null);
 
   // Синхронизация с localStorage
   useEffect(() => {
@@ -151,19 +159,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [completedTaskIds]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_COMPARE, JSON.stringify(comparedUniIds));
-  }, [comparedUniIds]);
-
-  useEffect(() => {
     const session = getStoredSession();
     if (!session || !isSupabaseConfigured) return;
     const timer = window.setTimeout(() => {
-      saveUserRoute(session, profile, completedTaskIds, comparedUniIds).catch(() => {
+      saveUserRoute(session, profile, completedTaskIds, []).catch(() => {
         // Local storage remains the resilient fallback if the user is offline.
       });
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [profile, completedTaskIds, comparedUniIds]);
+  }, [profile, completedTaskIds]);
 
   // После входа подтягиваем сохраненный маршрут с другого устройства.
   useEffect(() => {
@@ -174,17 +178,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!route) return;
         setProfile(prev => ({ ...DEFAULT_PROFILE, ...prev, ...(route.profile as Partial<UserProfile>) }));
         setCompletedTaskIds(Array.isArray(route.completed_task_ids) ? route.completed_task_ids : []);
-        setComparedUniIds(Array.isArray(route.compared_uni_ids) ? route.compared_uni_ids : []);
+        // Не подхватываем исторический список сравнений из базы: это временный выбор.
+        setComparedUniIds([]);
       }).catch(() => {
         // Локальная версия остается доступной, если таблица еще не создана или сеть недоступна.
       });
     };
     restoreRemoteRoute();
-    window.addEventListener('tusu-auth-changed', restoreRemoteRoute);
-    return () => window.removeEventListener('tusu-auth-changed', restoreRemoteRoute);
+    window.addEventListener('tysu-auth-changed', restoreRemoteRoute);
+    return () => window.removeEventListener('tysu-auth-changed', restoreRemoteRoute);
   }, []);
 
   const setCurrentStage = (stage: StageNumber) => {
+    setCampusExplorerOpenState(false);
+    setCampusTarget(null);
     // Нельзя показывать «персональный» расчет без минимально заполненной анкеты.
     if (stage >= 3 && !isProfileComplete(profile)) {
       setCurrentStageState(2);
@@ -192,6 +199,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setCurrentStageState(stage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const setCampusExplorerOpen = (open: boolean, target?: CampusTarget) => {
+    setCampusExplorerOpenState(open);
+    setCampusTarget(open ? target ?? null : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -245,8 +258,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleCompareUni = (uniId: string) => {
-    if (!comparedUniIds.includes(uniId) && comparedUniIds.length >= 3) {
-      window.alert('В сравнении может быть не больше трёх программ. Удалите один вариант, чтобы добавить другой.');
+    if (!comparedUniIds.includes(uniId) && comparedUniIds.length >= MAX_COMPARED_UNIVERSITIES) {
+      window.alert(`В одном сравнении можно открыть до ${MAX_COMPARED_UNIVERSITIES} программ. Удалите вариант, чтобы добавить другой.`);
       return;
     }
 
@@ -291,6 +304,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsEssayModalOpen,
         isCalendarModalOpen,
         setIsCalendarModalOpen,
+        isCampusExplorerOpen,
+        campusTarget,
+        setCampusExplorerOpen,
         progressPercentage
       }}
     >

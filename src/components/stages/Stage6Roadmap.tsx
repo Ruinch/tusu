@@ -100,7 +100,7 @@ export const Stage6Roadmap: React.FC = () => {
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300"><Plane className="h-5 w-5" /></div>
-              <div><h2 className="font-semibold text-white">Виза: начинай после оффера</h2><p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">TUSU.AI добавил визовый шаг в план, но финальный список документов всегда проверяй на сайте посольства: правила, финансовые суммы и сроки меняются.</p></div>
+              <div><h2 className="font-semibold text-white">Виза: начинай после оффера</h2><p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">TYSU.AI добавил визовый шаг в план, но финальный список документов всегда проверяй на сайте посольства: правила, финансовые суммы и сроки меняются.</p></div>
             </div>
             <div className="flex shrink-0 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950/50 px-3 py-2 text-[11px] text-zinc-300"><ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />Оффер → финансы → страховка → запись</div>
           </div>

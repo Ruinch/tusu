@@ -19,3 +19,26 @@ export const REGIONAL_UNIVERSITIES: UniversityProgram[] = [
     id: 'auezov-it', name: 'M. Auezov South Kazakhstan University', nativeName: 'Южно-Казахстанский университет им. М. Ауэзова', country: 'kz', countryName: 'Казахстан', city: 'Шымкент', logo: '☀️', bannerGradient: 'from-amber-600 to-rose-950', field: 'engineering', programName: 'Информационные технологии и интеллектуальные системы', language: 'Казахский, русский', tuitionUsdPerYear: 1600, livingCostUsdPerYear: 1600, scholarshipAvailable: true, scholarshipCoverage: 'competitive', scholarshipName: 'Государственный грант РК', scholarshipDetails: 'Участие в общем конкурсе грантов по группе образовательных программ.', admissionRoute: 'kz_grant', minGpa: 3, minIelts: 0, minEnt: 50, applicationDeadline: '2026-07-20', deadlineLabel: '13–20 июля 2026 (конкурс грантов РК)', ranking: 'Крупный государственный университет юга РК', acceptanceRate: 'Не публикуется', officialSourceUrl: 'https://auezov.edu.kz', dataSourceNotice: 'Портал вуза + правила конкурса грантов РК; уточняйте программу', keyStrengths: ['Широкий выбор направлений в Шымкенте', 'Региональный рынок и доступные расходы'], careerProspects: 'Инженерные и цифровые команды Шымкента и юга Казахстана.'
   }
 ];
+
+const additionalKz = [
+  ['kozybayev-it', 'M. Kozybayev North Kazakhstan University', 'Северо-Казахстанский университет им. М. Козыбаева', 'Петропавловск', 'cs_it', 'Information Systems / Computer Science', 'https://ku.edu.kz/'],
+  ['shakarim-engineering', 'Shakarim University', 'Университет Шакарима', 'Семей', 'engineering', 'Engineering and Automation', 'https://shakarim.edu.kz/'],
+  ['yessenov-engineering', 'Yessenov University', 'Каспийский университет технологий и инжиниринга им. Ш. Есенова', 'Актау', 'engineering', 'Oil and Gas / Engineering / Automation', 'https://yu.edu.kz/'],
+  ['zhangir-khan-agro', 'Zhangir Khan West Kazakhstan Agrarian-Technical University', 'Западно-Казахстанский аграрно-технический университет им. Жангир хана', 'Орал', 'agriculture_environment', 'Agriculture, Veterinary Medicine and Ecology', 'https://wkau.edu.kz/'],
+  ['abai-pedagogy', 'Abai Kazakh National Pedagogical University', 'Казахский национальный педагогический университет им. Абая', 'Алматы', 'humanities_law', 'Pedagogy, Languages and Social Sciences', 'https://abaiuniversity.edu.kz/'],
+  ['zhetysu-education', 'Zhetysu University named after I. Zhansugurov', 'Жетысуский университет им. И. Жансугурова', 'Талдыкорган', 'humanities_law', 'Education, Languages and Social Sciences', 'https://zhetysu.edu.kz/'],
+  ['alt-design', 'Almaty Technological University', 'Алматинский технологический университет', 'Алматы', 'design_media', 'Design, Food Technology and Light Industry', 'https://atu.edu.kz/'],
+  ['uib-business', 'University of International Business', 'Университет международного бизнеса', 'Алматы', 'business_econ', 'Finance, Management and Digital Business', 'https://uib.edu.kz/'],
+  ['turan-media', 'Turan University', 'Университет Туран', 'Алматы', 'design_media', 'Media, Journalism and Digital Communications', 'https://turan.edu.kz/'],
+  ['kostanay-agro', 'A. Baitursynov Kostanay Regional University', 'Костанайский региональный университет им. А. Байтурсынова', 'Костанай', 'agriculture_environment', 'Agronomy, Ecology and Veterinary Science', 'https://ksu.edu.kz/'],
+  ['karaganda-medical', 'Karaganda Medical University', 'Медицинский университет Караганды', 'Караганда', 'medicine_bio', 'Medicine, Pharmacy and Public Health', 'https://qmu.edu.kz/'],
+  ['west-kazakhstan-medical', 'Marat Ospanov West Kazakhstan Medical University', 'Западно-Казахстанский медицинский университет им. М. Оспанова', 'Актобе', 'medicine_bio', 'Medicine, Dentistry and Pharmacy', 'https://zkgmu.kz/']
+] as const;
+
+export const ADDITIONAL_KAZAKHSTAN_UNIVERSITIES: UniversityProgram[] = additionalKz.map(([id, name, nativeName, city, field, programName, officialSourceUrl]) => ({
+  id, name, nativeName, city, field, programName, officialSourceUrl,
+  country: 'kz', countryName: 'Казахстан', logo: '🇰🇿', bannerGradient: 'from-sky-700 to-slate-950', language: 'Казахский, русский; уточняйте язык программы', tuitionUsdPerYear: 1900, livingCostUsdPerYear: 1900,
+  scholarshipAvailable: true, scholarshipCoverage: 'competitive', scholarshipName: 'Государственный грант РК', scholarshipDetails: 'Участие в общем конкурсе грантов по соответствующей группе образовательных программ.', admissionRoute: 'kz_grant', minGpa: 3, minIelts: 0, minEnt: 50,
+  applicationDeadline: '2027-07-20', deadlineLabel: 'Срок конкурса грантов зависит от цикла; проверьте правила приема', ranking: 'Региональный / профильный университет Казахстана', acceptanceRate: 'Не публикуется как единый показатель', dataSourceNotice: 'Официальный портал вуза; проходные баллы и требования уточняйте для своего цикла.',
+  keyStrengths: ['Региональный или профильный маршрут в Казахстане', 'Условия гранта и набора нужно сверить в приемной комиссии'], careerProspects: 'Зависят от программы, практики и рынка труда региона.'
+}));

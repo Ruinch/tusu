@@ -1,11 +1,18 @@
-declare const __TUSU_SUPABASE_URL__: string;
-declare const __TUSU_SUPABASE_PUBLIC_KEY__: string;
+declare const __TYSU_SUPABASE_URL__: string;
+declare const __TYSU_SUPABASE_PUBLIC_KEY__: string;
 
-const url = __TUSU_SUPABASE_URL__ || import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const anonKey = __TUSU_SUPABASE_PUBLIC_KEY__ || import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const SESSION_KEY = 'tusu_supabase_session_v1';
+const url = __TYSU_SUPABASE_URL__ || import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = __TYSU_SUPABASE_PUBLIC_KEY__ || import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const SESSION_KEY = 'tysu_supabase_session_v1';
+const LEGACY_SESSION_KEY = 'tusu_supabase_session_v1';
+const kzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ'
+  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim())
+  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim())
+  && Boolean(import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim());
 
-export const isSupabaseConfigured = Boolean(url && anonKey);
+// Local development can use a test project. A public build must not send personal
+// data to the remote backend before the operator confirms its KZ publication setup.
+export const isSupabaseConfigured = Boolean(url && anonKey) && (!import.meta.env.PROD || kzPublicLaunchConfigured);
 
 async function request(path: string, init: RequestInit = {}) {
   if (!url || !anonKey) throw new Error('Supabase is not configured');
@@ -19,7 +26,14 @@ async function request(path: string, init: RequestInit = {}) {
 }
 
 export const supabaseAuth = {
-  signUp: (email: string, password: string) => request('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  signUp: (email: string, password: string, privacyAcceptedAt: string) => request('/auth/v1/signup', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      password,
+      data: { privacy_policy_version: '1.0', privacy_accepted_at: privacyAcceptedAt }
+    })
+  }),
   signIn: (email: string, password: string) => request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) })
 };
 
@@ -27,7 +41,7 @@ export type SupabaseSession = { access_token: string; user: { id: string; email?
 type StoredRoute = { profile: unknown; completed_task_ids: string[]; compared_uni_ids: string[] };
 
 export function getStoredSession(): SupabaseSession | null {
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? localStorage.getItem(LEGACY_SESSION_KEY) ?? 'null'); } catch { return null; }
 }
 
 export function storeSession(session: SupabaseSession) {
@@ -36,6 +50,7 @@ export function storeSession(session: SupabaseSession) {
 
 export function clearStoredSession() {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(LEGACY_SESSION_KEY);
 }
 
 export async function saveUserProfile(session: SupabaseSession, displayName: string) {
