@@ -777,16 +777,30 @@
 .theme-light.oxide-shell [class*="text-sky-"] { color: #1d4ed8 !important; }
 .theme-light.oxide-shell [class*="bg-emerald-950"] { background-color: #dbeafe !important; }
 .theme-light.oxide-shell [class*="border-emerald-"] { border-color: #60a5fa !important; }
+.theme-light.oxide-shell .punch-footer {
+  background: #f6f8fb !important;
+  border-top-color: var(--oxide-line) !important;
+}
 
 @keyframes oxide-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes oxide-pulse { 0%, 100% { opacity: .38; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes oxide-scan { 0%, 100% { opacity: .15; } 50% { opacity: .72; } }
 @media (max-width: 640px) {
+  html, body, #root { overflow-x: clip; }
+  .oxide-shell .punch-header { overflow: visible; }
+  .oxide-shell .language-switcher { gap: 1px; padding: 2px; }
+  .oxide-shell .language-switcher button { min-width: 1.75rem; padding: .32rem .24rem; font-size: .58rem; }
   .oxide-shell .punch-masthead { min-height: 62px; padding: 12px 20px; }
   .oxide-shell .oxide-hero { min-height: 580px; }
   .oxide-shell .oxide-title { font-size: clamp(3rem, 15vw, 4.35rem); }
   .oxide-shell .oxide-diagram { gap: 5px; }
   .oxide-shell .oxide-diagram span { min-width: 74px; padding: 7px; }
+  .compare-matrix-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pinch-zoom;
+    scrollbar-width: thin;
+  }
 }
 
 @keyframes soft-glow {

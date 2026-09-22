@@ -38,23 +38,19 @@ export const Stepper: React.FC = () => {
               style={{ width: `${(currentStage / 7) * 100}%` }}
             />
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar">
+          <label className="sr-only" htmlFor="mobile-stage-selector">{t('step')}</label>
+          <select
+            id="mobile-stage-selector"
+            value={currentStage}
+            onChange={(event) => setCurrentStage(Number(event.target.value) as StepInfo['number'])}
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-200 outline-none transition-colors focus:border-emerald-400"
+          >
             {steps.map((step) => (
-              <button
-                key={step.number}
-                onClick={() => setCurrentStage(step.number)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap transition-colors shrink-0 ${
-                  currentStage === step.number
-                    ? 'bg-zinc-100 text-zinc-950 font-bold'
-                    : currentStage > step.number
-                    ? 'bg-zinc-900 text-zinc-300 border border-zinc-800'
-                    : 'bg-zinc-950 text-zinc-400'
-                }`}
-              >
-                0{step.number} {step.title}
-              </button>
+              <option key={step.number} value={step.number}>
+                0{step.number} — {step.title}
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         {/* Desktop Pipeline View */}

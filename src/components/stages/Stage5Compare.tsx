@@ -89,7 +89,7 @@ export const Stage5Compare: React.FC = () => {
           {/* Table */}
           <div className="compare-matrix rounded-2xl border border-zinc-800 bg-zinc-900/30">
             <div className="border-b border-zinc-800 px-4 py-2.5 text-xs text-zinc-500">{scrollHint}</div>
-            <div className="overflow-x-auto">
+            <div className="compare-matrix-scroll overflow-x-auto">
             <table className="w-full min-w-max text-left border-collapse text-xs sm:text-sm" style={{ minWidth: `${210 + comparedUnis.length * 264}px` }}>
               <thead>
                 <tr className="border-b border-zinc-800 bg-zinc-950">

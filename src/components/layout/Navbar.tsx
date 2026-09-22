@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { DEMO_PRESETS } from '../../data/presets';
@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Sparkles,
   Building2,
+  MoreHorizontal,
   Moon,
   Sun
 } from 'lucide-react';
@@ -18,6 +19,7 @@ type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const { language, setLanguage, t } = useLanguage();
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const {
     currentStage,
     setCurrentStage,
@@ -31,22 +33,22 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
   return (
     <header className="punch-header sticky top-0 z-40 w-full backdrop-blur-md bg-[#09090b]/90 border-b border-zinc-800/80 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto min-h-15 px-3 py-2 sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
         {/* Brand */}
         <div
           onClick={() => setCurrentStage(1)}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex shrink-0 items-center gap-2 sm:gap-3 cursor-pointer group"
         >
           <div className="punch-logo w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-black text-sm tracking-tighter group-hover:bg-white transition-colors shadow-sm">
             TY
           </div>
-          <span className="font-extrabold text-base tracking-tight text-zinc-100">
+          <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
             TYSU<span className="text-emerald-400 font-semibold">.AI</span>
           </span>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
           <div className="language-switcher" data-no-auto-translate aria-label={t('language')}>
             {(['ru', 'kk', 'en'] as AppLanguage[]).map((option) => (
               <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option} className={language === option ? 'language-switcher__active' : ''}>
@@ -65,12 +67,14 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           </button>
           <button
             onClick={() => setCampusExplorerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium cursor-pointer"
             title="Исследовать кампус и открытые источники"
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-400" />
             <span className="hidden lg:inline">Кампус</span>
           </button>
+
+          <div className="hidden items-center gap-2 sm:flex sm:gap-3">
           {/* Quick Jury Presets Dropdown */}
           <div className="hidden relative group">
             <button
@@ -168,6 +172,59 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           >
             <UserRound className="w-3.5 h-3.5 text-zinc-400" />
             <span className="hidden md:inline">{t('account')}</span>
+          </button>
+          </div>
+
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileActionsOpen((open) => !open)}
+              aria-label="Открыть дополнительные действия"
+              aria-expanded={mobileActionsOpen}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {mobileActionsOpen && (
+              <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-zinc-800 bg-zinc-950 p-1.5 shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => { setIsEssayModalOpen(true); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+                >
+                  <FileText className="h-3.5 w-3.5 text-emerald-400" />
+                  {t('essayAdvisor')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsCalendarModalOpen(true); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-emerald-400" />
+                  {t('calendar')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Очистить анкету, прогресс и тестовые данные? Приложение откроется как для нового пользователя.')) resetAll();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-900"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {t('startOver')}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('open-account-hub'))}
+            aria-label={t('account')}
+            title={t('account')}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:hidden"
+          >
+            <UserRound className="h-3.5 w-3.5 text-emerald-400" />
           </button>
         </div>
       </div>
