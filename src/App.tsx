@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { Stepper } from './components/layout/Stepper';
@@ -20,6 +20,8 @@ import { LanguageProvider } from './context/LanguageContext';
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
 const CalendarExportModal = lazy(() => import('./components/extra/CalendarExportModal').then(module => ({ default: module.CalendarExportModal })));
 const UniversityDetailModal = lazy(() => import('./components/extra/UniversityDetailModal').then(module => ({ default: module.UniversityDetailModal })));
+type ColorTheme = 'dark' | 'light';
+const THEME_STORAGE_KEY = 'tysu_theme_v1';
 
 const MainContent: React.FC = () => {
   const { currentStage, profile, isCampusExplorerOpen } = useApp();
@@ -44,10 +46,16 @@ const MainContent: React.FC = () => {
 
 const AppFrame: React.FC = () => {
   const { isCampusExplorerOpen } = useApp();
+  const [theme, setTheme] = useState<ColorTheme>(() => localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark');
+  useEffect(() => {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
   return (
-      <div className="punch-shell oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans">
+      <div className={`punch-shell theme-${theme} oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans`}>
         <div className="punch-terminal min-h-screen flex flex-col">
-          <Navbar />
+          <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
           <div className="punch-masthead" aria-label={isCampusExplorerOpen ? 'TYSU AI campus research workspace' : 'TYSU AI admissions control plane'}>
             <div className="punch-masthead-mark">◉</div>
             <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isCampusExplorerOpen ? 'CAMPUS RESEARCH · OPEN SOURCES' : 'ADMISSIONS CONTROL PLANE · KZ / GLOBAL'}</div></div>

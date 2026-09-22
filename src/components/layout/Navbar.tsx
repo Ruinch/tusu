@@ -9,10 +9,14 @@ import {
   UserRound,
   ChevronDown,
   Sparkles,
-  Building2
+  Building2,
+  Moon,
+  Sun
 } from 'lucide-react';
 
-export const Navbar: React.FC = () => {
+type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
+
+export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const { language, setLanguage, t } = useLanguage();
   const {
     currentStage,
@@ -50,6 +54,15 @@ export const Navbar: React.FC = () => {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
+            title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            className="punch-theme-toggle flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition hover:border-emerald-700 hover:text-emerald-400"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           <button
             onClick={() => setCampusExplorerOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"

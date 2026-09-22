@@ -11,7 +11,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   const texts = Array.isArray(req.body?.texts) ? req.body.texts.filter((text): text is string => typeof text === 'string' && text.trim().length > 0).slice(0, 120) : [];
   if (!TARGETS[language] || texts.length === 0) return res.status(400).json({ error: 'language and texts are required' });
 
-  const prompt = `Translate each complete interface block below from its current language into ${TARGETS[language]}. Translate its meaning naturally as a whole, never word-by-word. Return ONLY a JSON array of strings in exactly the same order. Preserve product names (TYSU.AI, Chach, Campus Trace), university and programme names, exam names (IELTS, SAT, ЕНТ/UNT), numbers, dates, URLs, abbreviations, file names, and user-entered names exactly. Do not add commentary.\n\n${JSON.stringify(texts)}`;
+  const prompt = `Translate each complete interface block below from its current language into ${TARGETS[language]}. Translate its meaning naturally as a whole, never word-by-word. Return ONLY a JSON array of strings in exactly the same order. Preserve product names (TYSU.AI and Chach), university and programme names, exam names (IELTS, SAT, ЕНТ/UNT), numbers, dates, URLs, abbreviations, file names, and user-entered names exactly. Do not add commentary.\n\n${JSON.stringify(texts)}`;
   let lastError = 'Translation service is temporarily unavailable';
   for (const model of [...new Set([req.model, process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite'].filter(Boolean))] as string[]) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

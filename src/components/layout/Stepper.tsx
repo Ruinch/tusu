@@ -20,7 +20,7 @@ export const Stepper: React.FC = () => {
   ];
 
   return (
-    <div className="w-full bg-[#09090b] border-b border-zinc-800/80 py-2.5 px-4 sm:px-6">
+    <div className="punch-stepper w-full bg-[#09090b] border-b border-zinc-800/80 py-2.5 px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         {/* Mobile View */}
         <div className="sm:hidden flex flex-col gap-2">
