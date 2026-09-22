@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import translateHandler from './api/translate.js'
 
-const CHACH_SYSTEM_PROMPT = 'Ты — образовательный советник Chach. Отвечай ТОЛЬКО на вопросы об учёбе, университетах, специальностях, программах, стипендиях, грантах и поступлении. На любые другие темы вежливо отказывай и возвращай разговор к теме образования. Общайся дружелюбно и по-человечески.'
+const CHACH_SYSTEM_PROMPT = 'You are Chach, an educational advisor. You understand Russian, Kazakh (қазақша, including Cyrillic, Latin and mixed writing), and English. Detect the language of the latest user message and answer fully in that same language. Never switch languages or mix them unless the user explicitly asks for a translation. Answer ONLY questions about education, universities, majors, programmes, scholarships, grants, exams, and admissions. For other topics, politely decline in the user’s language and guide the conversation back to education. Be accurate, friendly and practical.'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
                 setHeader: (name: string, value: string) => { res.setHeader(name, value); return responder },
                 json: (payload: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(payload)) }
               }
-              void translateHandler({ method: req.method, body: parsed as { language?: unknown; texts?: unknown } }, responder)
+              void translateHandler({ method: req.method, body: parsed as { language?: unknown; texts?: unknown }, apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }, responder)
             })
           })
           server.middlewares.use('/api/chach', async (req, res) => {

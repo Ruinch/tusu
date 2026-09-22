@@ -43,7 +43,7 @@ export const Navbar: React.FC = () => {
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="language-switcher" aria-label={t('language')}>
+          <div className="language-switcher" data-no-auto-translate aria-label={t('language')}>
             {(['ru', 'kk', 'en'] as AppLanguage[]).map((option) => (
               <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option} className={language === option ? 'language-switcher__active' : ''}>
                 {option.toUpperCase()}

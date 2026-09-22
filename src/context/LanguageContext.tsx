@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type AppLanguage = 'ru' | 'kk' | 'en';
 type Dictionary = Record<string, string>;
@@ -68,6 +68,12 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = 'tysu_language_v1';
 const TRANSLATION_CACHE_KEY = 'tysu_block_translations_v1';
 type TranslationCache = Partial<Record<AppLanguage, Record<string, string>>>;
+type TextTranslation = { source: string; language: AppLanguage };
+type AttributeTranslation = { source: string; language: AppLanguage };
+
+const textTranslations = new WeakMap<Text, TextTranslation>();
+const attributeTranslations = new WeakMap<Element, Record<string, AttributeTranslation>>();
+const BLOCKED_TRANSLATION_SELECTOR = '[data-no-auto-translate], script, style, svg, code, pre, [contenteditable="true"]';
 
 const readTranslationCache = (): TranslationCache => {
   try { return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) || '{}') as TranslationCache; }
@@ -76,7 +82,86 @@ const readTranslationCache = (): TranslationCache => {
 
 export const LanguageProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [language, setLanguage] = useState<AppLanguage>(() => (localStorage.getItem(STORAGE_KEY) as AppLanguage) || 'ru');
+  const pageTranslationRun = useRef(0);
   useEffect(() => { localStorage.setItem(STORAGE_KEY, language); document.documentElement.lang = language === 'kk' ? 'kk' : language; }, [language]);
+  useEffect(() => {
+    const run = ++pageTranslationRun.current;
+    const restoreOriginal = () => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let current: Node | null;
+      while ((current = walker.nextNode())) {
+        const saved = textTranslations.get(current as Text);
+        if (saved) (current as Text).data = saved.source;
+      }
+      document.querySelectorAll<HTMLElement>('[data-tysu-translated-attributes]').forEach(element => {
+        const saved = attributeTranslations.get(element);
+        Object.entries(saved || {}).forEach(([attribute, value]) => element.setAttribute(attribute, value.source));
+      });
+    };
+    if (language === 'ru') { restoreOriginal(); return; }
+
+    const requestTranslations = async (items: { value: string; apply: (translated: string) => void }[]) => {
+      try {
+        const response = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ language, texts: items.map(item => item.value) }),
+        });
+        const data = await response.json() as { translations?: string[] };
+        if (run !== pageTranslationRun.current || !response.ok || !Array.isArray(data.translations)) return;
+        items.forEach((item, index) => {
+          const translated = data.translations?.[index];
+          if (typeof translated === 'string' && translated.trim()) item.apply(translated);
+        });
+      } catch { /* The original interface remains usable if translation is unavailable. */ }
+    };
+    const collectAndTranslate = () => {
+      if (run !== pageTranslationRun.current) return;
+      const items: { value: string; apply: (translated: string) => void }[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const text = node.textContent?.trim() || '';
+          const parent = node.parentElement;
+          if (!text || !parent || parent.closest(BLOCKED_TRANSLATION_SELECTOR)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+      let current: Node | null;
+      while ((current = walker.nextNode())) {
+        const node = current as Text;
+        const previous = textTranslations.get(node);
+        const source = previous?.source || node.data;
+        if (previous?.language === language && node.data !== source) continue;
+        items.push({
+          value: source,
+          apply: translated => { node.data = translated; textTranslations.set(node, { source, language }); },
+        });
+      }
+      document.querySelectorAll<HTMLElement>('[placeholder], [title], [aria-label]').forEach(element => {
+        if (element.closest(BLOCKED_TRANSLATION_SELECTOR)) return;
+        (['placeholder', 'title', 'aria-label'] as const).forEach(attribute => {
+          const value = element.getAttribute(attribute);
+          if (!value?.trim()) return;
+          const existing = attributeTranslations.get(element)?.[attribute];
+          const source = existing?.source || value;
+          if (existing?.language === language && value !== source) return;
+          items.push({
+            value: source,
+            apply: translated => {
+              element.setAttribute(attribute, translated);
+              element.dataset.tysuTranslatedAttributes = 'true';
+              attributeTranslations.set(element, { ...(attributeTranslations.get(element) || {}), [attribute]: { source, language } });
+            },
+          });
+        });
+      });
+      for (let index = 0; index < items.length; index += 80) void requestTranslations(items.slice(index, index + 80));
+    };
+    const observer = new MutationObserver(() => window.setTimeout(collectAndTranslate, 0));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+    collectAndTranslate();
+    return () => observer.disconnect();
+  }, [language]);
   const value = useMemo(() => ({ language, setLanguage, t: (key: keyof typeof dictionaries.ru) => dictionaries[language][key] || dictionaries.ru[key] }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
