@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
               try {
                 const { messages } = JSON.parse(body)
                 const contents = messages.slice(-12).map(({ role, text }: { role: 'user' | 'assistant'; text: string }) => ({ role: role === 'assistant' ? 'model' : 'user', parts: [{ text: String(text).slice(0, 4000) }] }))
-                const model = env.GEMINI_MODEL || 'gemini-3.8-flash'
+                const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
                 const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
                   method: 'POST',
                   headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },

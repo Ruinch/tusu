@@ -27,7 +27,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   if (!messages.some(message => message.role === 'user')) return res.status(400).json({ error: 'At least one user message is required' });
 
   try {
-    const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(Boolean))] as string[];
+    const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite'].filter(Boolean))] as string[];
     let lastError = 'Gemini is temporarily unavailable';
     for (const model of models) {
       for (let attempt = 0; attempt < 2; attempt += 1) {

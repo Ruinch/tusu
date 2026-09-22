@@ -13,7 +13,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
 
   const prompt = `Translate the complete Russian content blocks below into ${TARGETS[language]}. Each item is one coherent report sentence, paragraph, recommendation, or UI block: translate its meaning naturally as a whole and do not translate word-by-word. Return ONLY a JSON array of strings in exactly the same order. Preserve university and programme names, exam names (IELTS, SAT, ЕНТ/UNT), numbers, dates, URLs, abbreviations, and the user's name exactly. Do not add commentary.\n\n${JSON.stringify(texts)}`;
   let lastError = 'Translation service is temporarily unavailable';
-  for (const model of [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(Boolean))] as string[]) {
+  for (const model of [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite'].filter(Boolean))] as string[]) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 8192 } }),

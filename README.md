@@ -130,9 +130,10 @@ npm run preview
 
 ```env
 GEMINI_API_KEY=ваш_ключ_gemini
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Команда `npm run dev` поднимает server-side endpoint `/api/chach`. Ключ не передаётся в браузер. Для production перенесите обработчик из `vite.config.ts` в серверную или serverless-функцию вашего хостинга и сохраните `GEMINI_API_KEY` в его secrets.
+Команда `npm run dev` поднимает server-side endpoint `/api/chach`. Ключ не передаётся в браузер. По умолчанию используется `gemini-3.5-flash-lite`; при необходимости модель можно поменять через серверную переменную `GEMINI_MODEL`. Для production перенесите обработчик из `vite.config.ts` в серверную или serverless-функцию вашего хостинга и сохраните `GEMINI_API_KEY` и `GEMINI_MODEL` в его secrets.
 
 Регистрация, тесты и профиль текущего MVP сохраняются локально в браузере. Загружаемые файлы используются как список приложений к CV; сами файлы на сервер не отправляются.
 

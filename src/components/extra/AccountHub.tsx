@@ -115,7 +115,7 @@ export const AccountHub: React.FC = () => {
     catch (error) {
       const reason = error instanceof Error && error.message ? error.message : 'Не удалось связаться с сервером';
       const isBusy = /high demand|temporar|503|429|unavailable/i.test(reason);
-      setMessages([...next, { role: 'assistant', text: isBusy ? 'Gemini сейчас занят. Chach автоматически попробовал резервную модель — повторите вопрос через несколько секунд.' : `Chach пока не ответил: ${reason}. Проверьте GEMINI_API_KEY и логи Vercel.` }]);
+      setMessages([...next, { role: 'assistant', text: isBusy ? 'Gemini временно недоступен — повторите вопрос через несколько секунд.' : `Chach пока не ответил: ${reason}. Проверьте GEMINI_API_KEY и логи Vercel.` }]);
     }
     finally { setLoading(false); }
   };
