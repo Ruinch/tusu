@@ -118,11 +118,26 @@ export async function requestChach(messages: ChachMessage[], language: 'ru' | 'k
   const recentMessages = messages.slice(-12);
   if (messages.length > 12 && recentMessages[0]?.role === 'assistant') recentMessages.shift();
 
-  const invoke = (activeSession: SupabaseSession) => request('/functions/v1/chach', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${activeSession.access_token}` },
-    body: JSON.stringify({ version: 1, messages: recentMessages, language }),
-  });
+  const invoke = async (activeSession: SupabaseSession) => {
+    const response = await fetch('/api/chach', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${activeSession.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ version: 1, messages: recentMessages, language }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new SupabaseRequestError(
+        data?.error || data?.message || 'Chach request failed',
+        response.status,
+        data?.code,
+        Boolean(data?.retryable),
+      );
+    }
+    return data;
+  };
 
   let data: { text?: unknown };
   try {

@@ -1,3 +1,5 @@
+export type ChachEnvironment = Readonly<Record<string, string | undefined>>;
+
 type AppLanguage = 'ru' | 'kk' | 'en';
 type ChatMessage = { role: 'user' | 'assistant'; text: string };
 
@@ -13,7 +15,7 @@ type OpenAIResponse = {
 };
 
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
-const MODEL = Deno.env.get('OPENAI_MODEL')?.trim() || 'gpt-6-luna';
+const DEFAULT_MODEL = 'gpt-6-luna';
 const MAX_BODY_BYTES = 24 * 1024;
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 2_000;
@@ -36,36 +38,10 @@ const localeNames: Record<AppLanguage, string> = {
   en: 'English',
 };
 
-const configuredOrigins = new Set(
-  (Deno.env.get('CHACH_ALLOWED_ORIGINS') || '')
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean),
-);
-
 const rateWindows = new Map<string, number[]>();
 const activeUsers = new Set<string>();
 
-function isOriginAllowed(request: Request) {
-  const origin = request.headers.get('origin');
-  return !origin || configuredOrigins.size === 0 || configuredOrigins.has(origin);
-}
-
-function corsHeaders(request: Request) {
-  const origin = request.headers.get('origin');
-  const allowOrigin = configuredOrigins.size === 0 ? '*' : origin && configuredOrigins.has(origin) ? origin : '';
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-request-id',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin',
-  };
-  if (allowOrigin) headers['Access-Control-Allow-Origin'] = allowOrigin;
-  return headers;
-}
-
 function jsonResponse(
-  request: Request,
   status: number,
   body: Record<string, unknown>,
   extraHeaders: Record<string, string> = {},
@@ -73,34 +49,38 @@ function jsonResponse(
   return Response.json(body, {
     status,
     headers: {
-      ...corsHeaders(request),
       'Cache-Control': 'no-store',
       ...extraHeaders,
     },
   });
 }
 
-function getPublishableKey() {
-  const currentKeys = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
-  if (currentKeys) {
-    try {
-      const parsed = JSON.parse(currentKeys) as Record<string, unknown>;
-      if (typeof parsed.default === 'string') return parsed.default;
-    } catch {
-      // Fall through to the legacy key used by existing Supabase projects.
-    }
+function firstEnvironmentValue(environment: ChachEnvironment, names: string[]) {
+  for (const name of names) {
+    const value = environment[name]?.trim();
+    if (value) return value;
   }
-  return Deno.env.get('SUPABASE_ANON_KEY') || '';
+  return '';
 }
 
-async function authenticateUser(request: Request): Promise<AuthResult> {
+async function authenticateUser(request: Request, environment: ChachEnvironment): Promise<AuthResult> {
   const authorization = request.headers.get('authorization');
   if (!authorization?.match(/^Bearer\s+\S+$/i)) {
     return { ok: false, status: 401, code: 'unauthorized' };
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')?.replace(/\/$/, '');
-  const publishableKey = getPublishableKey();
+  const supabaseUrl = firstEnvironmentValue(environment, [
+    'SUPABASE_URL',
+    'VITE_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_URL',
+  ]).replace(/\/$/, '');
+  const publishableKey = firstEnvironmentValue(environment, [
+    'SUPABASE_ANON_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'VITE_SUPABASE_ANON_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  ]);
   if (!supabaseUrl || !publishableKey) {
     return { ok: false, status: 500, code: 'service_not_configured' };
   }
@@ -159,7 +139,8 @@ function checkRateLimit(userId: string) {
 
 async function createSafetyIdentifier(userId: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
-  return `chach_${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}`;
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return `chach_${hex.slice(0, 58)}`;
 }
 
 function extractText(data: OpenAIResponse) {
@@ -172,67 +153,62 @@ function extractText(data: OpenAIResponse) {
     .trim();
 }
 
-Deno.serve(async (request: Request) => {
+export async function handleChachRequest(request: Request, environment: ChachEnvironment): Promise<Response> {
   const requestId = crypto.randomUUID();
 
-  if (!isOriginAllowed(request)) {
-    return jsonResponse(request, 403, { code: 'origin_not_allowed', requestId });
-  }
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders(request) });
+    return new Response(null, { status: 204, headers: { Allow: 'POST, OPTIONS' } });
   }
   if (request.method !== 'POST') {
-    return jsonResponse(request, 405, { code: 'method_not_allowed', requestId }, { Allow: 'POST, OPTIONS' });
+    return jsonResponse(405, { code: 'method_not_allowed', requestId }, { Allow: 'POST, OPTIONS' });
   }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
-    return jsonResponse(request, 415, { code: 'json_required', requestId });
+    return jsonResponse(415, { code: 'json_required', requestId });
   }
 
   const declaredLength = Number(request.headers.get('content-length') || 0);
   if (declaredLength > MAX_BODY_BYTES) {
-    return jsonResponse(request, 413, { code: 'request_too_large', requestId });
+    return jsonResponse(413, { code: 'request_too_large', requestId });
   }
 
   const rawBody = await request.text();
   if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(request, 413, { code: 'request_too_large', requestId });
+    return jsonResponse(413, { code: 'request_too_large', requestId });
   }
 
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(rawBody);
   } catch {
-    return jsonResponse(request, 400, { code: 'invalid_request', requestId });
+    return jsonResponse(400, { code: 'invalid_request', requestId });
   }
 
   if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-    return jsonResponse(request, 400, { code: 'invalid_request', requestId });
+    return jsonResponse(400, { code: 'invalid_request', requestId });
   }
   const body = parsedBody as { version?: unknown; language?: unknown; messages?: unknown };
-
   if (body.version !== 1 || (body.language !== 'ru' && body.language !== 'kk' && body.language !== 'en')) {
-    return jsonResponse(request, 400, { code: 'invalid_request', requestId });
+    return jsonResponse(400, { code: 'invalid_request', requestId });
   }
   const messages = parseMessages(body.messages);
   if (!messages) {
-    return jsonResponse(request, 400, { code: 'invalid_messages', requestId });
+    return jsonResponse(400, { code: 'invalid_messages', requestId });
   }
 
-  const auth = await authenticateUser(request);
+  const auth = await authenticateUser(request, environment);
   if (!auth.ok) {
-    return jsonResponse(request, auth.status, { code: auth.code, retryable: Boolean(auth.retryable), requestId });
+    return jsonResponse(auth.status, { code: auth.code, retryable: Boolean(auth.retryable), requestId });
   }
 
-  const apiKey = Deno.env.get('OPENAI_API_KEY')?.trim();
+  const apiKey = environment.OPENAI_API_KEY?.trim();
   if (!apiKey) {
-    return jsonResponse(request, 503, { code: 'service_not_configured', retryable: true, requestId });
+    return jsonResponse(503, { code: 'service_not_configured', retryable: true, requestId });
   }
 
   const retryAfter = checkRateLimit(auth.userId);
   if (retryAfter > 0 || activeUsers.has(auth.userId)) {
     const wait = retryAfter || 1;
     return jsonResponse(
-      request,
       429,
       { code: 'rate_limited', retryable: true, requestId },
       { 'Retry-After': String(wait) },
@@ -252,7 +228,7 @@ Deno.serve(async (request: Request) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: environment.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
         instructions: `${SYSTEM_PROMPT}\nThe current interface locale is ${localeNames[body.language]}.`,
         input: messages.map(({ role, text }) => ({ role, content: text })),
         reasoning: { effort: 'low' },
@@ -266,26 +242,26 @@ Deno.serve(async (request: Request) => {
     const data = await response.json().catch(() => null) as OpenAIResponse | null;
     if (!response.ok) {
       if (response.status === 429) {
-        return jsonResponse(request, 429, { code: 'rate_limited', retryable: true, requestId }, { 'Retry-After': '15' });
+        return jsonResponse(429, { code: 'rate_limited', retryable: true, requestId }, { 'Retry-After': '15' });
       }
       if (response.status >= 500) {
-        return jsonResponse(request, 503, { code: 'provider_unavailable', retryable: true, requestId });
+        return jsonResponse(503, { code: 'provider_unavailable', retryable: true, requestId });
       }
-      return jsonResponse(request, 502, { code: 'provider_error', retryable: false, requestId });
+      return jsonResponse(502, { code: 'provider_error', retryable: false, requestId });
     }
 
     const text = data ? extractText(data) : '';
     if (!text) {
-      return jsonResponse(request, 502, { code: 'empty_response', retryable: true, requestId });
+      return jsonResponse(502, { code: 'empty_response', retryable: true, requestId });
     }
-    return jsonResponse(request, 200, { text, requestId }, { 'X-Request-ID': requestId });
+    return jsonResponse(200, { text, requestId }, { 'X-Request-ID': requestId });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      return jsonResponse(request, 504, { code: 'timeout', retryable: true, requestId });
+      return jsonResponse(504, { code: 'timeout', retryable: true, requestId });
     }
-    return jsonResponse(request, 502, { code: 'provider_unavailable', retryable: true, requestId });
+    return jsonResponse(502, { code: 'provider_unavailable', retryable: true, requestId });
   } finally {
     clearTimeout(timeout);
     activeUsers.delete(auth.userId);
   }
-});
+}
