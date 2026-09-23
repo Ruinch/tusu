@@ -3,7 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { getEarliestTargetYear } from '../../utils/admissionCycle';
 import { AdmissionScope, StudyField, TargetCountry, BudgetTier, EducationLevel, UserProfile } from '../../types';
 import { ENT_COMBINATIONS, getEntCombination } from '../../data/entCombinations';
-import { useLanguage } from '../../context/LanguageContext';
+import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
+import { countryLabels, entCombinationCopy, studyFieldLabels, targetCountryOptions } from '../../i18n/localizedData';
 import {
   User,
   GraduationCap,
@@ -14,47 +15,72 @@ import {
   Check
 } from 'lucide-react';
 
-const STUDY_FIELDS: { id: StudyField; label: string }[] = [
-  { id: 'cs_it', label: 'Computer Science, AI, Data и кибербезопасность' },
-  { id: 'engineering', label: 'Инженерия, робототехника и технологии' },
-  { id: 'business_econ', label: 'Бизнес, экономика, финансы и менеджмент' },
-  { id: 'medicine_bio', label: 'Медицина, биология и биотехнологии' },
-  { id: 'design_media', label: 'Архитектура, дизайн и цифровые медиа' },
-  { id: 'humanities_law', label: 'Право, психология, языки и международные отношения' },
-  { id: 'creative_arts', label: 'Искусство: музыка, кино, театр, живопись и анимация' },
-  { id: 'sports_tourism', label: 'Спорт, фитнес, туризм и гостиничный бизнес' },
-  { id: 'military_security', label: 'Военное дело, оборона и государственная безопасность' },
-  { id: 'agriculture_environment', label: 'Агро, ветеринария, экология и продовольственные технологии' },
-  { id: 'aviation_transport', label: 'Авиация, пилотирование, воздушный и морской транспорт' },
+const STUDY_FIELD_IDS: StudyField[] = [
+  'cs_it', 'engineering', 'business_econ', 'medicine_bio', 'design_media', 'humanities_law',
+  'creative_arts', 'sports_tourism', 'military_security', 'agriculture_environment', 'aviation_transport',
 ];
 
-const TARGET_COUNTRIES: { id: TargetCountry; label: string; flag: string; hint: string }[] = [
-  { id: 'kz', label: 'Казахстан', flag: 'KZ', hint: 'NU, AITU, КБТУ, КазНУ (гранты МОН РК)' },
-  { id: 'eu_germany', label: 'Германия', flag: 'DE', hint: 'TUM, DAAD, семестровые сборы' },
-  { id: 'eu_italy', label: 'Италия', flag: 'IT', hint: 'Polimi, Sapienza, стипендия DSU до €7,500' },
-  { id: 'asia_korea', label: 'Южная Корея', flag: 'KR', hint: 'KAIST, UNIST, 100% стипендии' },
-  { id: 'usa', label: 'США', flag: 'US', hint: 'Georgia Tech, Minerva, Need-based aid' },
-  { id: 'canada', label: 'Канада', flag: 'CA', hint: 'Toronto, UBC, McGill' },
-  { id: 'eu_uk', label: 'Великобритания', flag: 'UK', hint: 'UCL, Manchester, Warwick' },
-  { id: 'eu_netherlands', label: 'Нидерланды', flag: 'NL', hint: 'TU Delft, Amsterdam, Eindhoven' },
-  { id: 'eu_france', label: 'Франция', flag: 'FR', hint: 'Paris-Saclay, Sciences Po, инженерные школы' },
-  { id: 'eu_finland', label: 'Финляндия', flag: 'FI', hint: 'Aalto, Helsinki, scholarships' },
-  { id: 'eu_sweden', label: 'Швеция', flag: 'SE', hint: 'KTH, Lund, Chalmers' },
-  { id: 'eu_poland', label: 'Польша', flag: 'PL', hint: 'Warsaw, Kraków, доступные расходы' },
-  { id: 'eu_czech', label: 'Чехия', flag: 'CZ', hint: 'Charles University, CTU Prague' },
-  { id: 'eu_hungary', label: 'Венгрия', flag: 'HU', hint: 'Stipendium Hungaricum, BME' },
-  { id: 'turkey', label: 'Турция', flag: 'TR', hint: 'METU, Sabancı, Türkiye Scholarships' },
-  { id: 'uae', label: 'ОАЭ', flag: 'AE', hint: 'Khalifa, AUS, Dubai' },
-  { id: 'china', label: 'Китай', flag: 'CN', hint: 'Tsinghua, Zhejiang, CSC' },
-  { id: 'japan', label: 'Япония', flag: 'JP', hint: 'Tokyo, Kyoto, MEXT' },
-  { id: 'singapore', label: 'Сингапур', flag: 'SG', hint: 'NUS, NTU, SMU' },
-  { id: 'malaysia', label: 'Малайзия', flag: 'MY', hint: 'UM, Monash Malaysia, affordable' },
-  { id: 'hong_kong', label: 'Гонконг', flag: 'HK', hint: 'HKU, HKUST, CityU' },
-];
+const STAGE2_COPY = {
+  ru: {
+    code: '02 / АНКЕТА ПРОФИЛЯ', mode: 'ДИНАМИЧЕСКИЙ РАСЧЁТ', namePlaceholder: 'Имя',
+    entLabel: 'ЕНТ (РК)', entAnnual: 'Баллы и конкурс на грант меняются ежегодно.', entSelectFirst: 'Сначала выберите комбинацию профильных предметов выше.',
+    averageScore: 'Средний балл (GPA)', scale5: 'Шкала 5.0', scale4: 'Шкала 4.0', no: 'Нет', notTakenYet: 'Пока не сдавал',
+    ieltsLevels: ['5.5 (B2 начальный)', '6.0 (B2 уверенный)', '6.5 (стандарт Европы)', '7.0 (C1 сильный)', '7.5 (отличный балл)', '8.0+ (near native)'],
+    toeflPlaceholder: '0–120, напр. 90', duolingoPlaceholder: '10–160, шаг 5', satPlaceholder: '800–1600, шаг 10', entPlaceholder: '0–140, напр. 115',
+    additionalTitle: 'Дополнительные экзамены', additionalText: 'Сохраняем их в профиле и учитываем там, где это уместно. Они не заменяют IELTS, SAT или ЕНТ автоматически.',
+    extraHints: ['Для маршрута Nazarbayev University', 'Итоговый балл IB', 'UCAS Tariff points', 'Обычно нужен для магистратуры', 'Обычно нужен для бизнес-магистратуры'],
+    olympiad: 'Олимпиадный уровень', olympiadLevels: ['Нет наград', 'Школьный уровень', 'Городской / районный призёр', 'Республиканская олимпиада', 'Международная олимпиада'],
+    activity: 'Есть пет-проекты, хакатоны или волонтёрство', activityHint: 'Усиливает holistic admissions при конкурсе стипендий',
+    kzBudgets: [
+      ['grant_only', 'Только государственный грант', 'Конкурс грантов РК и целевые гранты'], ['low_5k', 'Контракт до 2,5 млн ₸ / год', 'Региональные и частные вузы Казахстана'], ['mid_15k', 'Контракт 2,5–7,5 млн ₸ / год', 'Частные и международные программы в РК'], ['high_30k_plus', 'Бюджет не ограничен', 'Любой вариант в Казахстане'],
+    ],
+    globalBudgets: [
+      ['grant_only', '100% грант / $0', 'Только программы со стипендией или бюджетом'], ['low_5k', 'До $5,000 / год', 'Доступный контракт: РК, Италия, Германия'], ['mid_15k', 'До $15,000 / год', 'Средний бюджет в Европе и Азии'], ['high_30k_plus', '$30,000+ / год', 'США и ведущие международные программы'],
+    ],
+    incompleteKz: 'Укажите имя, направление и комбинацию ЕНТ, чтобы получить персональный расчёт.', incompleteGlobal: 'Укажите имя, направление и страну, чтобы получить персональный расчёт.', continue: 'Перейти к диагностике (этап 3)',
+  },
+  kk: {
+    code: '02 / ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ДИНАМИКАЛЫҚ ЕСЕП', namePlaceholder: 'Атыңыз',
+    entLabel: 'ҰБТ (ҚР)', entAnnual: 'Ұпайлар мен грант конкурсы жыл сайын өзгереді.', entSelectFirst: 'Алдымен жоғарыдан бейіндік пәндер комбинациясын таңдаңыз.',
+    averageScore: 'Орташа балл (GPA)', scale5: '5.0 шкаласы', scale4: '4.0 шкаласы', no: 'Жоқ', notTakenYet: 'Әлі тапсырмадым',
+    ieltsLevels: ['5.5 (бастапқы B2)', '6.0 (сенімді B2)', '6.5 (Еуропа стандарты)', '7.0 (жоғары C1)', '7.5 (өте жақсы балл)', '8.0+ (near native)'],
+    toeflPlaceholder: '0–120, мысалы 90', duolingoPlaceholder: '10–160, қадам 5', satPlaceholder: '800–1600, қадам 10', entPlaceholder: '0–140, мысалы 115',
+    additionalTitle: 'Қосымша емтихандар', additionalText: 'Нәтижелер профильде сақталады және орынды жерде ескеріледі. Олар IELTS, SAT немесе ҰБТ-ны автоматты түрде алмастырмайды.',
+    extraHints: ['Nazarbayev University бағыты үшін', 'IB қорытынды балы', 'UCAS Tariff ұпайлары', 'Әдетте магистратураға қажет', 'Әдетте бизнес-магистратураға қажет'],
+    olympiad: 'Олимпиада деңгейі', olympiadLevels: ['Марапат жоқ', 'Мектеп деңгейі', 'Қалалық / аудандық жүлдегер', 'Республикалық олимпиада', 'Халықаралық олимпиада'],
+    activity: 'Жеке жобалар, хакатондар немесе волонтёрлік тәжірибе бар', activityHint: 'Шәкіртақы конкурсында holistic admissions профилін күшейтеді',
+    kzBudgets: [
+      ['grant_only', 'Тек мемлекеттік грант', 'ҚР гранттары мен нысаналы гранттар конкурсы'], ['low_5k', 'Жылына 2,5 млн ₸ дейін', 'Қазақстандағы өңірлік және жекеменшік ЖОО'], ['mid_15k', 'Жылына 2,5–7,5 млн ₸', 'ҚР-дағы жекеменшік және халықаралық бағдарламалар'], ['high_30k_plus', 'Бюджет шектелмеген', 'Қазақстандағы кез келген нұсқа'],
+    ],
+    globalBudgets: [
+      ['grant_only', '100% грант / $0', 'Тек толық шәкіртақысы немесе бюджеті бар бағдарламалар'], ['low_5k', 'Жылына $5,000 дейін', 'Қолжетімді оқу: Қазақстан, Италия, Германия'], ['mid_15k', 'Жылына $15,000 дейін', 'Еуропа мен Азиядағы орташа бюджет'], ['high_30k_plus', 'Жылына $30,000+', 'АҚШ және жетекші халықаралық бағдарламалар'],
+    ],
+    incompleteKz: 'Жеке есепті алу үшін атыңызды, бағытыңызды және ҰБТ пәндер комбинациясын көрсетіңіз.', incompleteGlobal: 'Жеке есепті алу үшін атыңызды, бағытыңызды және елді көрсетіңіз.', continue: 'Диагностикаға өту (3-қадам)',
+  },
+  en: {
+    code: '02 / APPLICANT PROFILE', mode: 'DYNAMIC ASSESSMENT', namePlaceholder: 'Name',
+    entLabel: 'UNT (KZ)', entAnnual: 'Scores and the state-grant competition change every year.', entSelectFirst: 'Choose your UNT subject combination above first.',
+    averageScore: 'Grade point average (GPA)', scale5: '5.0 scale', scale4: '4.0 scale', no: 'No score', notTakenYet: 'Not taken yet',
+    ieltsLevels: ['5.5 (early B2)', '6.0 (solid B2)', '6.5 (common European threshold)', '7.0 (strong C1)', '7.5 (excellent score)', '8.0+ (near native)'],
+    toeflPlaceholder: '0–120, e.g. 90', duolingoPlaceholder: '10–160, step 5', satPlaceholder: '800–1600, step 10', entPlaceholder: '0–140, e.g. 115',
+    additionalTitle: 'Additional exams', additionalText: 'These scores stay in your profile and are used where relevant. They do not automatically replace IELTS, SAT or the UNT.',
+    extraHints: ['For the Nazarbayev University route', 'Final IB score', 'UCAS Tariff points', 'Usually required for graduate study', 'Usually required for a business master’s'],
+    olympiad: 'Olympiad level', olympiadLevels: ['No awards', 'School level', 'City / district prize winner', 'National olympiad', 'International olympiad'],
+    activity: 'I have personal projects, hackathons or volunteering', activityHint: 'Strengthens a holistic scholarship application',
+    kzBudgets: [
+      ['grant_only', 'State grant only', 'Kazakhstan state and targeted grant competitions'], ['low_5k', 'Up to ₸2.5M per year', 'Regional and private universities in Kazakhstan'], ['mid_15k', '₸2.5M–7.5M per year', 'Private and international programmes in Kazakhstan'], ['high_30k_plus', 'No fixed limit', 'Any option in Kazakhstan'],
+    ],
+    globalBudgets: [
+      ['grant_only', '100% grant / $0', 'Only fully funded or tuition-free programmes'], ['low_5k', 'Up to $5,000 per year', 'Affordable tuition in Kazakhstan, Italy and Germany'], ['mid_15k', 'Up to $15,000 per year', 'Mid-range budget in Europe and Asia'], ['high_30k_plus', '$30,000+ per year', 'United States and leading international programmes'],
+    ],
+    incompleteKz: 'Enter your name, study field and UNT subject combination to get a personalised assessment.', incompleteGlobal: 'Enter your name, study field and country to get a personalised assessment.', continue: 'Continue to diagnostics (Step 3)',
+  },
+} satisfies Record<AppLanguage, Record<string, unknown>>;
 
 export const Stage2Profile: React.FC = () => {
   const { profile, updateProfile, setCurrentStage } = useApp();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const copy = STAGE2_COPY[language];
   const targetYears = Array.from({ length: 3 }, (_, index) => getEarliestTargetYear() + index);
   const admissionScope = profile.admissionScope ?? (profile.targetCountries.includes('kz') && profile.targetCountries.some(country => country !== 'kz') ? 'both' : profile.targetCountries.includes('kz') ? 'kz' : 'international');
   const isKzOnly = admissionScope === 'kz';
@@ -109,17 +135,17 @@ export const Stage2Profile: React.FC = () => {
   };
 
   const visibleStudyFields = isKzOnly && selectedEntCombination
-    ? STUDY_FIELDS.filter(field => selectedEntCombination.fields.includes(field.id))
-    : STUDY_FIELDS;
+    ? STUDY_FIELD_IDS.filter(field => selectedEntCombination.fields.includes(field))
+    : STUDY_FIELD_IDS;
 
   return (
     <div className="profile-page py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Step Header */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
-          <span>02 / АНКЕТА ПРОФИЛЯ</span>
+          <span>{copy.code}</span>
           <span>•</span>
-          <span>ДИНАМИЧЕСКИЙ РАСЧЕТ</span>
+          <span>{copy.mode}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
           {t('profileTitle')}
@@ -146,7 +172,7 @@ export const Stage2Profile: React.FC = () => {
                 type="text"
                 value={profile.name}
                 onChange={(e) => updateProfile({ name: e.target.value })}
-                placeholder="Имя"
+                placeholder={copy.namePlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
               />
             </div>
@@ -160,11 +186,11 @@ export const Stage2Profile: React.FC = () => {
                 onChange={(e) => updateProfile({ level: e.target.value as EducationLevel })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
               >
-                <option value="grade_9">9 класс (ранняя подготовка)</option>
-                <option value="grade_10">10 класс (активный трек)</option>
-                <option value="grade_11">11 класс (выпуск 2026)</option>
-                <option value="graduate">Выпускник школы</option>
-                <option value="gap_year">Gap Year (повторное поступление)</option>
+                <option value="grade_9">{t('grade9')}</option>
+                <option value="grade_10">{t('grade10')}</option>
+                <option value="grade_11">{t('grade11')}</option>
+                <option value="graduate">{t('graduate')}</option>
+                <option value="gap_year">{t('gapYear')}</option>
               </select>
             </div>
 
@@ -178,7 +204,7 @@ export const Stage2Profile: React.FC = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
               >
                 {targetYears.map((year) => (
-                  <option key={year} value={year}>Осень {year}</option>
+                  <option key={year} value={year}>{t('autumn')} {year}</option>
                 ))}
               </select>
             </div>
@@ -199,7 +225,7 @@ export const Stage2Profile: React.FC = () => {
               { id: 'both' as AdmissionScope, title: t('both'), text: t('scopeBoth') },
             ].map(item => <button key={item.id} type="button" aria-pressed={admissionScope === item.id} onClick={() => chooseAdmissionScope(item.id)} className={`choice-card p-4 rounded-xl border text-left transition-all ${admissionScope === item.id ? 'choice-card--selected text-white' : 'bg-zinc-950/70 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}><div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{item.title}</span>{admissionScope === item.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div><div className="mt-1 text-[11px] leading-relaxed">{item.text}</div></button>)}
           </div>
-          {!isInternationalOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4"><div className="text-sm font-semibold text-sky-200">Выберите комбинацию профильных предметов ЕНТ</div><p className="mt-1 text-xs text-zinc-400">Подаваться можно только на группы образовательных программ с той же комбинацией, что указана в сертификате ЕНТ.</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ENT_COMBINATIONS.map(combo => <button key={combo.id} type="button" onClick={() => chooseEntCombination(combo.id)} className={`rounded-lg border p-3 text-left ${profile.entCombination === combo.id ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'}`}><div className="text-xs font-semibold">{combo.subjects}</div><div className="mt-1 text-[11px] text-sky-300">{combo.title}</div><div className="mt-1 text-[10px] leading-relaxed text-zinc-400">{combo.groups}</div>{combo.specialNote && <div className="mt-1 text-[10px] text-amber-300">{combo.specialNote}</div>}</button>)}</div></div>}
+          {!isInternationalOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4"><div className="text-sm font-semibold text-sky-200">{t('entTitle')}</div><p className="mt-1 text-xs text-zinc-400">{t('entDescription')}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ENT_COMBINATIONS.map(combo => { const localized = entCombinationCopy[language][combo.id]; return <button key={combo.id} type="button" onClick={() => chooseEntCombination(combo.id)} className={`rounded-lg border p-3 text-left ${profile.entCombination === combo.id ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'}`}><div className="text-xs font-semibold">{localized.subjects}</div><div className="mt-1 text-[11px] text-sky-300">{localized.title}</div><div className="mt-1 text-[10px] leading-relaxed text-zinc-400">{localized.groups}</div>{localized.specialNote && <div className="mt-1 text-[10px] text-amber-300">{localized.specialNote}</div>}</button>; })}</div></div>}
         </div>
 
         {/* Section 3: Направления */}
@@ -207,26 +233,26 @@ export const Stage2Profile: React.FC = () => {
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
             <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300">
               <BookOpen className="w-3.5 h-3.5 text-zinc-400" />
-              <span>03. Приоритетные специальности</span>
+              <span>03. {t('subjects')}</span>
             </div>
-            <span className="text-[11px] font-mono text-zinc-400">Мультивыбор</span>
+            <span className="text-[11px] font-mono text-zinc-400">{t('multiSelect')}</span>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {visibleStudyFields.map((field) => {
-              const isSelected = profile.fields.includes(field.id);
+              const isSelected = profile.fields.includes(field);
               return (
                 <button
-                  key={field.id}
+                  key={field}
                   type="button"
-                  onClick={() => handleFieldToggle(field.id)}
+                  onClick={() => handleFieldToggle(field)}
                   className={`choice-card p-3 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${
                     isSelected
                       ? 'choice-card--selected text-white shadow-sm'
                       : 'bg-zinc-950/70 border-zinc-800/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                   }`}
                 >
-                  <span className="text-xs font-medium">{field.label}</span>
+                  <span className="text-xs font-medium">{studyFieldLabels[language][field]}</span>
                   {isSelected && <span className="choice-selection-mark shrink-0 ml-2"><Check className="w-3.5 h-3.5" /></span>}
                 </button>
               );
@@ -238,14 +264,14 @@ export const Stage2Profile: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
-            <span>04. Академическая успеваемость и экзамены</span>
+            <span>04. {t('academic')}</span>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* GPA */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-zinc-400 font-medium">Средний балл (GPA)</span>
+                <span className="text-xs text-zinc-400 font-medium">{copy.averageScore}</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">{profile.gpa.toFixed(2)}</span>
               </div>
               <input
@@ -271,8 +297,8 @@ export const Stage2Profile: React.FC = () => {
                 }}
                 className="w-full px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-[11px]"
               >
-                <option value="5.0">Шкала 5.0</option>
-                <option value="4.0">Шкала 4.0</option>
+                <option value="5.0">{copy.scale5}</option>
+                <option value="4.0">{copy.scale4}</option>
               </select>
             </div>
 
@@ -282,7 +308,7 @@ export const Stage2Profile: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs text-zinc-400 font-medium">IELTS</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">
-                  {hasIelts ? parsedIelts.toFixed(1) : 'Не сдан'}
+                  {hasIelts ? parsedIelts.toFixed(1) : t('notTaken')}
                 </span>
               </div>
               <select
@@ -292,13 +318,8 @@ export const Stage2Profile: React.FC = () => {
                 }
                 className="w-full px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs"
               >
-                <option value="">Пока не сдавал</option>
-                <option value="5.5">5.5 (B2 начальный)</option>
-                <option value="6.0">6.0 (B2 уверенный)</option>
-                <option value="6.5">6.5 (Стандарт Европы)</option>
-                <option value="7.0">7.0 (С1 сильный)</option>
-                <option value="7.5">7.5 (Отличный балл)</option>
-                <option value="8.0">8.0+ (Near native)</option>
+                <option value="">{copy.notTakenYet}</option>
+                {['5.5', '6.0', '6.5', '7.0', '7.5', '8.0'].map((score, index) => <option key={score} value={score}>{copy.ieltsLevels[index]}</option>)}
               </select>
             </div>
 
@@ -306,18 +327,18 @@ export const Stage2Profile: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-zinc-400 font-medium">TOEFL iBT</span>
-                <span className="text-xs font-mono font-bold text-zinc-100">{profile.toefl ?? 'Нет'}</span>
+                <span className="text-xs font-mono font-bold text-zinc-100">{profile.toefl ?? copy.no}</span>
               </div>
-              <input type="number" min="0" max="120" value={profile.toefl ?? ''} onChange={(e) => canKeepScore(e.target.value, 120) && updateProfile({ toefl: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ toefl: clampScore(e.target.value, 0, 120) })} placeholder="0–120, напр. 90" className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <input type="number" min="0" max="120" value={profile.toefl ?? ''} onChange={(e) => canKeepScore(e.target.value, 120) && updateProfile({ toefl: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ toefl: clampScore(e.target.value, 0, 120) })} placeholder={copy.toeflPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
             </div>
 
             {/* Duolingo */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-zinc-400 font-medium">Duolingo English Test</span>
-                <span className="text-xs font-mono font-bold text-zinc-100">{profile.duolingo ?? 'Нет'}</span>
+                <span className="text-xs font-mono font-bold text-zinc-100">{profile.duolingo ?? copy.no}</span>
               </div>
-              <input type="number" min="10" max="160" step="5" value={profile.duolingo ?? ''} onChange={(e) => canKeepScore(e.target.value, 160) && updateProfile({ duolingo: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ duolingo: clampScore(e.target.value, 10, 160, 5) })} placeholder="10–160, шаг 5" className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <input type="number" min="10" max="160" step="5" value={profile.duolingo ?? ''} onChange={(e) => canKeepScore(e.target.value, 160) && updateProfile({ duolingo: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ duolingo: clampScore(e.target.value, 10, 160, 5) })} placeholder={copy.duolingoPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
             </div>
 
             {/* SAT */}
@@ -325,7 +346,7 @@ export const Stage2Profile: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs text-zinc-400 font-medium">SAT Digital</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">
-                  {profile.sat ? profile.sat : 'Нет'}
+                  {profile.sat ? profile.sat : copy.no}
                 </span>
               </div>
               <input
@@ -336,7 +357,7 @@ export const Stage2Profile: React.FC = () => {
                 value={profile.sat || ''}
                 onChange={(e) => canKeepScore(e.target.value, 1600) && updateProfile({ sat: e.target.value ? parseInt(e.target.value) : null })}
                 onBlur={(e) => updateProfile({ sat: clampScore(e.target.value, 800, 1600, 10) })}
-                placeholder="800–1600, шаг 10"
+                placeholder={copy.satPlaceholder}
                 className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs"
               />
             </div>
@@ -345,9 +366,9 @@ export const Stage2Profile: React.FC = () => {
             {/* ЕНТ */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-zinc-400 font-medium">ЕНТ (РК)</span>
+                <span className="text-xs text-zinc-400 font-medium">{copy.entLabel}</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">
-                  {profile.ent ? `${profile.ent}/140` : 'Нет'}
+                  {profile.ent ? `${profile.ent}/140` : copy.no}
                 </span>
               </div>
               <input
@@ -357,32 +378,32 @@ export const Stage2Profile: React.FC = () => {
                 value={profile.ent || ''}
                 onChange={(e) => canKeepScore(e.target.value, 140) && updateProfile({ ent: e.target.value ? parseInt(e.target.value) : null })}
                 onBlur={(e) => updateProfile({ ent: clampScore(e.target.value, 0, 140) })}
-                placeholder="0–140, напр. 115"
+                placeholder={copy.entPlaceholder}
                 className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs"
               />
-              {!isInternationalOnly && <div className="text-[10px] leading-relaxed text-sky-300">{selectedEntCombination ? `${selectedEntCombination.subjects}. ${selectedEntCombination.specialNote ?? 'Баллы и конкурс на грант меняются ежегодно.'}` : 'Сначала выберите комбинацию профильных предметов выше.'}</div>}
+              {!isInternationalOnly && <div className="text-[10px] leading-relaxed text-sky-300">{selectedEntCombination ? `${entCombinationCopy[language][selectedEntCombination.id].subjects}. ${entCombinationCopy[language][selectedEntCombination.id].specialNote ?? copy.entAnnual}` : copy.entSelectFirst}</div>}
             </div>
           </div>
 
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950/45 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">Дополнительные экзамены</h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">Сохраняем их в профиле и учитываем там, где это уместно. Они не заменяют IELTS, SAT или ЕНТ автоматически.</p>
+                <h3 className="text-sm font-semibold text-zinc-100">{copy.additionalTitle}</h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{copy.additionalText}</p>
               </div>
-              <span className="text-[10px] font-mono text-zinc-500">необязательно</span>
+              <span className="text-[10px] font-mono text-zinc-500">{t('optional')}</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {([
-                ['nuet', 'NUET', '0–120', 0, 120, 'Для маршрута Nazarbayev University'],
-                ['ib', 'IB Diploma', '24–45', 24, 45, 'Итоговый балл IB'],
-                ['a_level_ucas', 'A-Level', '0–168', 0, 168, 'UCAS Tariff points'],
-                ['gre', 'GRE', '260–340', 260, 340, 'Обычно нужен для магистратуры'],
-                ['gmat', 'GMAT', '205–805', 205, 805, 'Обычно нужен для бизнес-магистратуры'],
-              ] as const).map(([key, label, placeholder, min, max, hint]) => (
+                ['nuet', 'NUET', '0–120', 0, 120],
+                ['ib', 'IB Diploma', '24–45', 24, 45],
+                ['a_level_ucas', 'A-Level', '0–168', 0, 168],
+                ['gre', 'GRE', '260–340', 260, 340],
+                ['gmat', 'GMAT', '205–805', 205, 805],
+              ] as const).map(([key, label, placeholder, min, max], index) => (
                 <label key={key} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
                   <span className="block text-xs font-medium text-zinc-200">{label}</span>
-                  <span className="mt-0.5 block text-[10px] text-zinc-500">{hint}</span>
+                  <span className="mt-0.5 block text-[10px] text-zinc-500">{copy.extraHints[index]}</span>
                   <input
                     type="number"
                     min={min}
@@ -402,7 +423,7 @@ export const Stage2Profile: React.FC = () => {
           <div className="grid sm:grid-cols-2 gap-3 pt-1">
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                Олимпиадный уровень
+                {copy.olympiad}
               </label>
               <select
                 value={profile.olympiadLevel}
@@ -413,11 +434,11 @@ export const Stage2Profile: React.FC = () => {
                 }
                 className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-xs"
               >
-                <option value="none">Нет наград</option>
-                <option value="school">Школьный уровень</option>
-                <option value="city">Городской / Районный призер</option>
-                <option value="republic">Республиканская олимпиада (Дарын, Жаутыков)</option>
-                <option value="international">Международные олимпиады (IOI, IMO, IPhO)</option>
+                <option value="none">{copy.olympiadLevels[0]}</option>
+                <option value="school">{copy.olympiadLevels[1]}</option>
+                <option value="city">{copy.olympiadLevels[2]}</option>
+                <option value="republic">{copy.olympiadLevels[3]}</option>
+                <option value="international">{copy.olympiadLevels[4]}</option>
               </select>
             </div>
 
@@ -433,10 +454,10 @@ export const Stage2Profile: React.FC = () => {
                 />
                 <div>
                   <div className="text-xs font-medium text-zinc-200">
-                    Есть пет-проекты, хакатоны или волонтерство
+                    {copy.activity}
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    Усиливает holistic admissions при конкурсе стипендий
+                    {copy.activityHint}
                   </div>
                 </div>
               </label>
@@ -457,29 +478,19 @@ export const Stage2Profile: React.FC = () => {
               {t('budget')}
             </label>
             <div className="grid sm:grid-cols-4 gap-2.5">
-              {(isKzOnly ? [
-                { id: 'grant_only', label: 'Только государственный грант', desc: 'Конкурс грантов РК и целевые гранты' },
-                { id: 'low_5k', label: 'Контракт до 2,5 млн ₸ / год', desc: 'Региональные и частные вузы Казахстана' },
-                { id: 'mid_15k', label: 'Контракт 2,5–7,5 млн ₸ / год', desc: 'Частные и международные программы в РК' },
-                { id: 'high_30k_plus', label: 'Бюджет не ограничен', desc: 'Любой вариант в Казахстане' },
-              ] : [
-                { id: 'grant_only', label: '100% Грант / $0', desc: 'Только программы со стипендией или бюджетом' },
-                { id: 'low_5k', label: 'До $5,000 / год', desc: 'Доступный контракт (вузы РК, Италия, Германия)' },
-                { id: 'mid_15k', label: 'До $15,000 / год', desc: 'Средний бюджет в Европе и Азии' },
-                { id: 'high_30k_plus', label: '$30,000+ / год', desc: 'США и топовые международные программы' },
-              ]).map((b) => (
+              {(isKzOnly ? copy.kzBudgets : copy.globalBudgets).map(([id, label, desc]) => (
                 <button
-                  key={b.id}
+                  key={id}
                   type="button"
-                  onClick={() => updateProfile({ budget: b.id as BudgetTier })}
+                  onClick={() => updateProfile({ budget: id as BudgetTier })}
                   className={`choice-card p-3 rounded-xl text-left border transition-all cursor-pointer ${
-                    profile.budget === b.id
+                    profile.budget === id
                       ? 'choice-card--selected text-white shadow-sm'
                       : 'bg-zinc-950/70 border-zinc-800/80 text-zinc-400 hover:border-zinc-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-200"><span>{b.label}</span>{profile.budget === b.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
-                  <div className="text-[11px] text-zinc-400 mt-0.5">{b.desc}</div>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-200"><span>{label}</span>{profile.budget === id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
+                  <div className="text-[11px] text-zinc-400 mt-0.5">{desc}</div>
                 </button>
               ))}
             </div>
@@ -491,7 +502,7 @@ export const Stage2Profile: React.FC = () => {
               {t('countries')}
             </label>
             <div className="grid sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-              {TARGET_COUNTRIES.filter(tc => admissionScope === 'both' || tc.id !== 'kz').map((tc) => {
+              {targetCountryOptions.filter(tc => admissionScope === 'both' || tc.id !== 'kz').map((tc) => {
                 const isSelected = profile.targetCountries.includes(tc.id);
                 return (
                   <button
@@ -508,8 +519,8 @@ export const Stage2Profile: React.FC = () => {
                       <span className="font-mono text-[10px] text-zinc-400 font-bold">{tc.flag}</span>
                       {isSelected && <span className="choice-selection-mark"><Check className="w-3 h-3" /></span>}
                     </div>
-                    <div className="text-xs font-semibold text-zinc-200 mt-1">{tc.label}</div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">{tc.hint}</div>
+                    <div className="text-xs font-semibold text-zinc-200 mt-1">{countryLabels[language][tc.id]}</div>
+                    <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">{tc.hint[language]}</div>
                   </button>
                 );
               })}
@@ -531,7 +542,7 @@ export const Stage2Profile: React.FC = () => {
         <div className="flex flex-col items-end gap-1.5">
           {!isProfileComplete && (
             <p className="text-right text-[11px] text-amber-300">
-              Укажите имя, направление и {isKzOnly ? 'комбинацию ЕНТ' : 'страну'}, чтобы получить персональный расчёт.
+              {isKzOnly ? copy.incompleteKz : copy.incompleteGlobal}
             </p>
           )}
           <button
@@ -539,7 +550,7 @@ export const Stage2Profile: React.FC = () => {
           disabled={!isProfileComplete}
           className="px-6 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
         >
-          <span>Перейти к диагностике (Этап 3)</span>
+          <span>{copy.continue}</span>
           <ArrowRight className="w-4 h-4" />
           </button>
         </div>

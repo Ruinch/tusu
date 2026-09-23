@@ -669,6 +669,7 @@
 .oxide-shell .language-switcher { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--oxide-line); border-radius: .7rem; background: #101212; }
 .oxide-shell .language-switcher button { min-width: 2rem; padding: .32rem .38rem; border: 0 !important; border-radius: .48rem !important; background: transparent !important; color: var(--oxide-muted) !important; font: 700 .62rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .03em; }
 .oxide-shell .language-switcher button:hover { color: var(--oxide-text) !important; background: rgba(255,255,255,.06) !important; }
+.oxide-shell .language-switcher button:focus-visible { outline: 2px solid var(--oxide-teal); outline-offset: 2px; }
 .oxide-shell .language-switcher .language-switcher__active { color: #0d1110 !important; background: var(--oxide-teal) !important; box-shadow: 0 0 13px rgba(94, 161, 255, .25); }
 
 /* The product uses the industrial palette, but surfaces are intentionally soft and modern. */

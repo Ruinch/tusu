@@ -1,81 +1,197 @@
-import { UserProfile, ScoredRecommendation, RoadmapTask } from '../types';
+import type { AppLanguage } from '../context/LanguageContext';
+import { getEntCombination } from '../data/entCombinations';
+import { entCombinationCopy, formatDate } from '../i18n/localizedData';
+import type { RoadmapTask, ScoredRecommendation, UserProfile } from '../types';
+import { getAdmissionChecklist } from './admissionChecklist';
 import { getDeadlineForTargetYear } from './admissionCycle';
 import { getBestLanguageTest } from './recommendationEngine';
-import { getAdmissionChecklist } from './admissionChecklist';
-import { getEntCombination } from '../data/entCombinations';
 
 const createTask = (data: Omit<RoadmapTask, 'isCompleted'>): RoadmapTask => ({ ...data, isCompleted: false });
 
+const roadmapCopy = {
+  ru: {
+    quarters: (prepYear: number, targetYear: number) => ({ Q1: `Q1 (сентябрь — ноябрь ${prepYear}): подготовка`, Q2: 'Q2 (декабрь — февраль): документы и заявки', Q3: `Q3 (март — май ${targetYear}): экзамены и финансирование`, Q4: `Q4 (июнь — август ${targetYear}): зачисление` }),
+    entTitle: (subjects: string) => `Закрепить трек ЕНТ: ${subjects}`,
+    entDescription: (groups: string) => `Этот сертификат открывает группы программ: ${groups}. Не смешивайте его с несовпадающими группами при подаче.`,
+    entGuide: 'Сверяйте актуальный список групп образовательных программ и профильных предметов на сайте НЦТ.',
+    languageTitle: (score: number) => `Сдать IELTS / TOEFL: ориентир IELTS ${score}+`,
+    certificateFor: (names: string) => `Сертификат нужен для: ${names}.`,
+    languageGuide: 'До регистрации проверьте, какие сертификаты принимает каждая программа.',
+    satTitle: (score: number) => `Подготовиться к SAT Digital: ориентир ${score}+`,
+    satDescription: (names: string) => `SAT относится к целям: ${names}. Для программ РК без SAT эта задача не создаётся.`,
+    satGuide: 'Используйте официальные тесты Bluebook и требования конкретной программы.',
+    portfolioTitle: 'Собрать творческое портфолио', cvTitle: 'Упаковать достижения в академическое CV',
+    portfolioDescription: 'Отберите работы, покажите процесс и свою роль; формат портфолио сверяйте у конкретного вуза.',
+    cvDescription: 'Соберите проекты, олимпиады, волонтёрство и достижения для международных заявок.',
+    evidenceGuide: 'Каждая работа должна подтверждать конкретный навык или результат.',
+    translationsTitle: 'Подготовить транскрипт и переводы документов',
+    translationsDescription: 'Запросите школьный транскрипт и подготовьте только требуемые программой переводы и заверения.',
+    translationsGuide: 'Сначала откройте требования каждой программы: язык и заверение документов различаются.',
+    essaysTitle: 'Подготовить эссе и рекомендации, если их запрашивает вуз',
+    internationalTargets: (names: string) => `Международные цели: ${names}.`,
+    essaysGuide: 'Не все программы требуют эссе или рекомендации — сверяйтесь с официальным списком.',
+    entExamTitle: (score: number) => `Подготовиться к ЕНТ: ориентир от ${score}`,
+    entExamDescription: (names: string) => `ЕНТ относится к целям: ${names}. Проходной на грант меняется ежегодно.`,
+    entExamGuide: 'Выберите профильные предметы под группу программ и следите за сроками НЦТ.',
+    dsuTitle: 'Подготовить пакет на DSU / региональную стипендию Италии',
+    dsuDescription: 'Соберите документы о доходах семьи, проверьте перевод и легализацию для выбранного региона.',
+    dsuGuide: 'Требования различаются по регионам и меняются по циклам.',
+    kzGrantTitle: 'Подать документы на конкурс государственных грантов РК',
+    kzGrantDescription: 'Подайте заявление через eGov или приёмную комиссию, выбирая только группы программ, совместимые с комбинацией ЕНТ.',
+    kzGrantGuide: 'Распределите выбор между амбициозным, целевыми и резервным вариантами в одном треке ЕНТ. Следите за ежегодным приказом о сроках.',
+    checklistTitle: (name: string) => `Чек-лист подачи: ${name}`,
+    officialSource: (summary: string, url: string) => `${summary}. Официальный источник: ${url}`,
+    collect: (documents: string[], note: string) => `Собрать: ${documents.join(' • ')}. ${note}`,
+    visaTitle: 'Оформить визу и бронь общежития после оффера',
+    visaDescription: 'После Letter of Acceptance подготовьте финансы, страховку и запись в консульство.',
+    visaGuide: 'Проверяйте список документов только на сайте консульства страны назначения.',
+  },
+  kk: {
+    quarters: (prepYear: number, targetYear: number) => ({ Q1: `Q1 (${prepYear} қыркүйек — қараша): дайындық`, Q2: 'Q2 (желтоқсан — ақпан): құжаттар мен өтінімдер', Q3: `Q3 (${targetYear} наурыз — мамыр): емтихандар мен қаржыландыру`, Q4: `Q4 (${targetYear} маусым — тамыз): оқуға қабылдану` }),
+    entTitle: (subjects: string) => `ҰБТ бағытын бекіту: ${subjects}`,
+    entDescription: (groups: string) => `Бұл сертификат келесі бағдарлама топтарын ашады: ${groups}. Өтінімде сәйкес келмейтін топтарды араластырмаңыз.`,
+    entGuide: 'Бағдарлама топтары мен бейіндік пәндердің өзекті тізімін Ұлттық тестілеу орталығының сайтынан тексеріңіз.',
+    languageTitle: (score: number) => `IELTS / TOEFL тапсыру: IELTS бағдары ${score}+`,
+    certificateFor: (names: string) => `Сертификат қажет бағдарламалар: ${names}.`,
+    languageGuide: 'Тіркелмей тұрып әр бағдарламаның қандай сертификаттарды қабылдайтынын тексеріңіз.',
+    satTitle: (score: number) => `SAT Digital-ға дайындалу: бағдар ${score}+`,
+    satDescription: (names: string) => `SAT қажет мақсаттар: ${names}. SAT талап етпейтін ҚР бағдарламалары үшін міндет құрылмайды.`,
+    satGuide: 'Ресми Bluebook тесттерін және нақты бағдарлама талабын пайдаланыңыз.',
+    portfolioTitle: 'Шығармашылық портфолио жинау', cvTitle: 'Жетістіктерді академиялық CV-ге жинақтау',
+    portfolioDescription: 'Жұмыстарды іріктеп, үдеріс пен өз рөліңізді көрсетіңіз; форматты университеттен тексеріңіз.',
+    cvDescription: 'Халықаралық өтінімдер үшін жобалар, олимпиадалар, волонтёрлік және жетістіктерді жинаңыз.',
+    evidenceGuide: 'Әр жұмыс нақты дағдыны немесе нәтижені дәлелдеуі керек.',
+    translationsTitle: 'Транскрипт пен құжат аудармаларын дайындау',
+    translationsDescription: 'Мектеп транскриптін сұратып, бағдарлама талап ететін аударма мен растауды ғана дайындаңыз.',
+    translationsGuide: 'Алдымен әр бағдарламаның талабын ашыңыз: құжат тілі мен растау тәртібі әртүрлі.',
+    essaysTitle: 'Университет сұраса, эссе мен ұсынымдарды дайындау',
+    internationalTargets: (names: string) => `Халықаралық мақсаттар: ${names}.`,
+    essaysGuide: 'Барлық бағдарлама эссе немесе ұсыным сұрамайды — ресми тізімді тексеріңіз.',
+    entExamTitle: (score: number) => `ҰБТ-ға дайындалу: бағдар ${score}+`,
+    entExamDescription: (names: string) => `ҰБТ қажет мақсаттар: ${names}. Гранттың өту балы жыл сайын өзгереді.`,
+    entExamGuide: 'Бағдарлама тобына сай бейіндік пәндерді таңдап, ҰТО мерзімдерін бақылаңыз.',
+    dsuTitle: 'DSU / Италияның өңірлік шәкіртақысына құжат дайындау',
+    dsuDescription: 'Отбасы табысы туралы құжаттарды жинап, таңдалған өңір үшін аударма мен заңдастыруды тексеріңіз.',
+    dsuGuide: 'Талаптар өңірге қарай өзгереді және әр циклде жаңаруы мүмкін.',
+    kzGrantTitle: 'ҚР мемлекеттік гранттар конкурсына құжат тапсыру',
+    kzGrantDescription: 'eGov немесе қабылдау комиссиясы арқылы өтінім беріп, ҰБТ комбинациясына сай бағдарлама топтарын ғана таңдаңыз.',
+    kzGrantGuide: 'Бір ҰБТ бағыты ішінде амбициялық, мақсатты және резервтік нұсқаларды бөліңіз. Жыл сайынғы мерзімдер туралы бұйрықты бақылаңыз.',
+    checklistTitle: (name: string) => `Өтінім чек-листі: ${name}`,
+    officialSource: (summary: string, url: string) => `${summary}. Ресми дереккөз: ${url}`,
+    collect: (documents: string[], note: string) => `Жинау керек: ${documents.join(' • ')}. ${note}`,
+    visaTitle: 'Офферден кейін виза мен жатақхана орнын рәсімдеу',
+    visaDescription: 'Letter of Acceptance алғаннан кейін қаржы, сақтандыру және консулдыққа жазылуды дайындаңыз.',
+    visaGuide: 'Құжаттар тізімін тек баратын елдің консулдық сайтынан тексеріңіз.',
+  },
+  en: {
+    quarters: (prepYear: number, targetYear: number) => ({ Q1: `Q1 (September — November ${prepYear}): preparation`, Q2: 'Q2 (December — February): documents and applications', Q3: `Q3 (March — May ${targetYear}): exams and funding`, Q4: `Q4 (June — August ${targetYear}): enrolment` }),
+    entTitle: (subjects: string) => `Confirm your UNT route: ${subjects}`,
+    entDescription: (groups: string) => `This certificate opens these programme groups: ${groups}. Do not mix it with incompatible groups in your application.`,
+    entGuide: 'Check the current programme-group and profile-subject list on the National Testing Centre website.',
+    languageTitle: (score: number) => `Take IELTS / TOEFL: target IELTS ${score}+`,
+    certificateFor: (names: string) => `The certificate is required for: ${names}.`,
+    languageGuide: 'Before registering, check which certificates each programme accepts.',
+    satTitle: (score: number) => `Prepare for SAT Digital: target ${score}+`,
+    satDescription: (names: string) => `SAT applies to: ${names}. No SAT task is created for Kazakhstan programmes that do not require it.`,
+    satGuide: 'Use official Bluebook practice tests and the requirements of each programme.',
+    portfolioTitle: 'Build a creative portfolio', cvTitle: 'Turn achievements into an academic CV',
+    portfolioDescription: 'Select your work, explain the process and your role, and check each university’s portfolio format.',
+    cvDescription: 'Collect projects, olympiads, volunteering and achievements for international applications.',
+    evidenceGuide: 'Every item should demonstrate a specific skill or result.',
+    translationsTitle: 'Prepare the transcript and document translations',
+    translationsDescription: 'Request your school transcript and prepare only the translations and certifications required by each programme.',
+    translationsGuide: 'Open each programme’s requirements first: document language and certification rules vary.',
+    essaysTitle: 'Prepare essays and references if the university asks for them',
+    internationalTargets: (names: string) => `International targets: ${names}.`,
+    essaysGuide: 'Not every programme requires essays or references; use the official checklist.',
+    entExamTitle: (score: number) => `Prepare for the UNT: target ${score}+`,
+    entExamDescription: (names: string) => `The UNT applies to: ${names}. State-grant cut-offs change every year.`,
+    entExamGuide: 'Choose profile subjects that match your programme group and monitor National Testing Centre dates.',
+    dsuTitle: 'Prepare the DSU / Italian regional scholarship package',
+    dsuDescription: 'Collect family-income documents and check translation and legalisation rules for the selected region.',
+    dsuGuide: 'Requirements vary by region and may change between cycles.',
+    kzGrantTitle: 'Apply for Kazakhstan’s state-grant competition',
+    kzGrantDescription: 'Apply through eGov or an admissions office and select only programme groups compatible with your UNT combination.',
+    kzGrantGuide: 'Balance a reach, target options and a safety within one UNT route. Monitor the annual order that confirms the dates.',
+    checklistTitle: (name: string) => `Application checklist: ${name}`,
+    officialSource: (summary: string, url: string) => `${summary}. Official source: ${url}`,
+    collect: (documents: string[], note: string) => `Prepare: ${documents.join(' • ')}. ${note}`,
+    visaTitle: 'Arrange the visa and accommodation after receiving an offer',
+    visaDescription: 'After the Letter of Acceptance, prepare financial evidence, insurance and the consular appointment.',
+    visaGuide: 'Check the document list only on the destination country’s official consular website.',
+  },
+};
+
 /** Builds a plan from the student's explicitly selected programmes. */
-export function generatePersonalRoadmap(profile: UserProfile, recommendations: ScoredRecommendation[], selectedUniversityIds: string[] = []): RoadmapTask[] {
+export function generatePersonalRoadmap(
+  profile: UserProfile,
+  recommendations: ScoredRecommendation[],
+  selectedUniversityIds: string[] = [],
+  language: AppLanguage = 'ru',
+): RoadmapTask[] {
   const targetYear = profile.targetYear;
   const prepYear = targetYear - 1;
   const languageTest = getBestLanguageTest(profile);
   const selectedIds = new Set(selectedUniversityIds);
-  const targets = recommendations
-    .filter(({ university }) => selectedIds.has(university.id))
-    .map(item => item.university);
+  const targets = recommendations.filter(({ university }) => selectedIds.has(university.id)).map(item => item.university);
+  const targetNames = (filter: (university: (typeof targets)[number]) => boolean) => targets.filter(filter).map(university => university.name).join(', ');
   const hasKz = profile.targetCountries.includes('kz');
   const hasInternational = profile.targetCountries.some(country => country !== 'kz');
-  const minLanguage = Math.max(0, ...targets.map(uni => uni.minIelts));
-  const minSat = Math.max(0, ...targets.filter(uni => uni.country !== 'kz').map(uni => uni.minSat ?? 0));
-  const minEnt = Math.max(0, ...targets.filter(uni => uni.country === 'kz').map(uni => uni.minEnt ?? 0));
-  const q1 = `Q1 (Сентябрь — Ноябрь ${prepYear}): подготовка`;
-  const q2 = `Q2 (Декабрь — Февраль): документы и заявки`;
-  const q3 = `Q3 (Март — Май ${targetYear}): экзамены и финансирование`;
-  const q4 = `Q4 (Июнь — Август ${targetYear}): зачисление`;
+  const minLanguage = Math.max(0, ...targets.map(university => university.minIelts));
+  const minSat = Math.max(0, ...targets.filter(university => university.country !== 'kz').map(university => university.minSat ?? 0));
+  const minEnt = Math.max(0, ...targets.filter(university => university.country === 'kz').map(university => university.minEnt ?? 0));
+  const copy = roadmapCopy[language];
+  const quarters = copy.quarters(prepYear, targetYear);
   const tasks: RoadmapTask[] = [];
   const entCombination = getEntCombination(profile.entCombination);
+  const due = (date: string) => formatDate(date, language);
 
   if (hasKz && entCombination) {
-    tasks.push(createTask({ id: 'ent-combination', quarter: 'Q1', quarterTitle: q1, title: `Закрепить трек ЕНТ: ${entCombination.subjects}`, description: `Этот сертификат открывает группы программ: ${entCombination.groups}. Не смешивайте его с несовпадающими группами при подаче.`, category: 'exams', dueDate: `${prepYear}-09-20`, dueLabel: `до 20 сентября ${prepYear}`, priority: 'critical', actionGuide: entCombination.specialNote ?? 'Сверяйте актуальный список групп образовательных программ и профильных предметов на сайте НЦТ.' }));
+    const entCopy = entCombinationCopy[language][entCombination.id];
+    tasks.push(createTask({ id: 'ent-combination', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.entTitle(entCopy.subjects), description: copy.entDescription(entCopy.groups), category: 'exams', dueDate: `${prepYear}-09-20`, dueLabel: due(`${prepYear}-09-20`), priority: 'critical', actionGuide: entCopy.specialNote ?? copy.entGuide }));
   }
 
   if (minLanguage > 0 && (!languageTest || languageTest.ieltsEquivalent < minLanguage)) {
-    tasks.push(createTask({ id: 'language-test', quarter: 'Q1', quarterTitle: q1, title: `Сдать IELTS / TOEFL: ориентир IELTS ${minLanguage}+`, description: `Сертификат нужен для: ${targets.filter(uni => uni.minIelts > 0).map(uni => uni.name).join(', ')}.`, category: 'exams', dueDate: `${prepYear}-10-25`, dueLabel: `до 25 октября ${prepYear}`, priority: 'critical', actionGuide: 'Сверьте, какие именно сертификаты принимает каждая программа, до регистрации.' }));
+    tasks.push(createTask({ id: 'language-test', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.languageTitle(minLanguage), description: copy.certificateFor(targetNames(university => university.minIelts > 0)), category: 'exams', dueDate: `${prepYear}-10-25`, dueLabel: due(`${prepYear}-10-25`), priority: 'critical', actionGuide: copy.languageGuide }));
   }
 
-  // SAT never appears merely because Kazakhstan is selected.
   if (minSat > 0 && (!profile.sat || profile.sat < minSat)) {
-    tasks.push(createTask({ id: 'sat', quarter: 'Q1', quarterTitle: q1, title: `Подготовиться к SAT Digital: ориентир ${minSat}+`, description: `SAT относится к целям: ${targets.filter(uni => (uni.minSat ?? 0) > 0).map(uni => uni.name).join(', ')}. Для программ РК без SAT задача не создаётся.`, category: 'exams', dueDate: `${prepYear}-11-05`, dueLabel: `до 5 ноября ${prepYear}`, priority: 'important', actionGuide: 'Используйте официальные тесты Bluebook и требование конкретной программы.' }));
+    tasks.push(createTask({ id: 'sat', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.satTitle(minSat), description: copy.satDescription(targetNames(university => (university.minSat ?? 0) > 0)), category: 'exams', dueDate: `${prepYear}-11-05`, dueLabel: due(`${prepYear}-11-05`), priority: 'important', actionGuide: copy.satGuide }));
   }
 
   const needsPortfolio = profile.fields.some(field => ['creative_arts', 'design_media'].includes(field));
   if (hasInternational || needsPortfolio) {
-    tasks.push(createTask({ id: 'portfolio', quarter: 'Q1', quarterTitle: q1, title: needsPortfolio ? 'Собрать творческое портфолио' : 'Упаковать достижения в академическое CV', description: needsPortfolio ? 'Отберите работы, покажите процесс и вашу роль; формат портфолио сверяйте у конкретного вуза.' : 'Соберите проекты, олимпиады, волонтерство и достижения для международных заявок.', category: 'activities', dueDate: `${prepYear}-11-20`, dueLabel: `до 20 ноября ${prepYear}`, priority: 'important', actionGuide: 'Каждая работа должна подтверждать конкретный навык или результат.' }));
+    tasks.push(createTask({ id: 'portfolio', quarter: 'Q1', quarterTitle: quarters.Q1, title: needsPortfolio ? copy.portfolioTitle : copy.cvTitle, description: needsPortfolio ? copy.portfolioDescription : copy.cvDescription, category: 'activities', dueDate: `${prepYear}-11-20`, dueLabel: due(`${prepYear}-11-20`), priority: 'important', actionGuide: copy.evidenceGuide }));
   }
 
   if (hasInternational) {
-    tasks.push(createTask({ id: 'translations', quarter: 'Q2', quarterTitle: q2, title: 'Подготовить транскрипт и переводы документов', description: 'Запросите школьный транскрипт и подготовьте только требуемые программой переводы/заверения.', category: 'documents', dueDate: `${prepYear}-12-15`, dueLabel: `до 15 декабря ${prepYear}`, priority: 'critical', actionGuide: 'Сначала откройте требования каждой программы: язык и заверение документов различаются.' }));
-    tasks.push(createTask({ id: 'essays', quarter: 'Q2', quarterTitle: q2, title: 'Подготовить эссе и рекомендации, если их запрашивает вуз', description: `Международные цели: ${targets.filter(uni => uni.country !== 'kz').map(uni => uni.name).join(', ')}.`, category: 'documents', dueDate: `${targetYear}-01-20`, dueLabel: `до 20 января ${targetYear}`, priority: 'important', actionGuide: 'Не все программы требуют эссе или рекомендации — сверяйтесь с официальным списком.' }));
+    tasks.push(createTask({ id: 'translations', quarter: 'Q2', quarterTitle: quarters.Q2, title: copy.translationsTitle, description: copy.translationsDescription, category: 'documents', dueDate: `${prepYear}-12-15`, dueLabel: due(`${prepYear}-12-15`), priority: 'critical', actionGuide: copy.translationsGuide }));
+    tasks.push(createTask({ id: 'essays', quarter: 'Q2', quarterTitle: quarters.Q2, title: copy.essaysTitle, description: copy.internationalTargets(targetNames(university => university.country !== 'kz')), category: 'documents', dueDate: `${targetYear}-01-20`, dueLabel: due(`${targetYear}-01-20`), priority: 'important', actionGuide: copy.essaysGuide }));
   }
 
   if (hasKz && minEnt > 0 && (!profile.ent || profile.ent < minEnt)) {
-    tasks.push(createTask({ id: 'ent', quarter: 'Q3', quarterTitle: q3, title: `Подготовиться к ЕНТ: ориентир от ${minEnt}`, description: `ЕНТ относится к целям: ${targets.filter(uni => uni.country === 'kz' && (uni.minEnt ?? 0) > 0).map(uni => uni.name).join(', ')}. Проходной на грант меняется ежегодно.`, category: 'exams', dueDate: `${targetYear}-05-25`, dueLabel: `до 25 мая ${targetYear}`, priority: 'critical', actionGuide: 'Выберите профильные предметы под группу программ и следите за сроками НЦТ.' }));
+    tasks.push(createTask({ id: 'ent', quarter: 'Q3', quarterTitle: quarters.Q3, title: copy.entExamTitle(minEnt), description: copy.entExamDescription(targetNames(university => university.country === 'kz' && (university.minEnt ?? 0) > 0)), category: 'exams', dueDate: `${targetYear}-05-25`, dueLabel: due(`${targetYear}-05-25`), priority: 'critical', actionGuide: copy.entExamGuide }));
   }
 
-  if (targets.some(uni => uni.country === 'eu_italy')) {
-    tasks.push(createTask({ id: 'italy-dsu', quarter: 'Q3', quarterTitle: q3, title: 'Подготовить пакет на DSU / региональную стипендию Италии', description: 'Соберите документы о доходах семьи, проверьте перевод и легализацию для выбранного региона.', category: 'finance', dueDate: `${targetYear}-05-15`, dueLabel: `до 15 мая ${targetYear}`, priority: 'important', actionGuide: 'Требования различаются по регионам и меняются по циклам.' }));
+  if (targets.some(university => university.country === 'eu_italy')) {
+    tasks.push(createTask({ id: 'italy-dsu', quarter: 'Q3', quarterTitle: quarters.Q3, title: copy.dsuTitle, description: copy.dsuDescription, category: 'finance', dueDate: `${targetYear}-05-15`, dueLabel: due(`${targetYear}-05-15`), priority: 'important', actionGuide: copy.dsuGuide }));
   }
 
-  if (hasKz && targets.some(uni => !uni.admissionRoute || uni.admissionRoute === 'kz_grant')) {
-    tasks.push(createTask({ id: 'kz-grant', quarter: 'Q4', quarterTitle: q4, title: 'Подать документы на конкурс государственных грантов РК', description: 'Подайте заявление через eGov или приемную комиссию, выбирая только группы программ, совместимые с комбинацией ЕНТ.', category: 'finance', dueDate: `${targetYear}-07-18`, dueLabel: `13–20 июля ${targetYear}`, priority: 'critical', actionGuide: 'Распределите выбор: мечта, реалистичные и надежный вариант в одном треке ЕНТ. Следите за ежегодным приказом о сроках.' }));
+  if (hasKz && targets.some(university => !university.admissionRoute || university.admissionRoute === 'kz_grant')) {
+    tasks.push(createTask({ id: 'kz-grant', quarter: 'Q4', quarterTitle: quarters.Q4, title: copy.kzGrantTitle, description: copy.kzGrantDescription, category: 'finance', dueDate: `${targetYear}-07-18`, dueLabel: due(`${targetYear}-07-18`), priority: 'critical', actionGuide: copy.kzGrantGuide }));
   }
 
-  // A university-specific checklist exists only after the student explicitly adds
-  // that recommendation to comparison. This avoids presenting unchosen universities
-  // as though they were part of the student's admission plan.
-  targets.forEach(uni => {
-    const deadline = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, targetYear);
-    const checklist = getAdmissionChecklist(uni);
+  targets.forEach(university => {
+    const deadline = getDeadlineForTargetYear(university.applicationDeadline, university.deadlineLabel, targetYear);
+    const checklist = getAdmissionChecklist(university, language);
     const quarter = deadline.date.slice(5, 7) <= '02' ? 'Q2' : deadline.date.slice(5, 7) <= '05' ? 'Q3' : 'Q4';
-    const quarterTitle = quarter === 'Q2' ? q2 : quarter === 'Q3' ? q3 : q4;
-    tasks.push(createTask({ id: `apply-${uni.id}`, quarter, quarterTitle, title: `Чек-лист подачи: ${uni.name}`, description: `${checklist.summary}. Официальный источник: ${uni.officialSourceUrl}`, category: 'documents', dueDate: deadline.date, dueLabel: deadline.label, priority: 'critical', relatedUniversityId: uni.id, actionGuide: `Собрать: ${checklist.documents.join(' • ')}. ${checklist.note}` }));
+    tasks.push(createTask({ id: `apply-${university.id}`, quarter, quarterTitle: quarters[quarter], title: copy.checklistTitle(university.name), description: copy.officialSource(checklist.summary, university.officialSourceUrl), category: 'documents', dueDate: deadline.date, dueLabel: due(deadline.date), priority: 'critical', relatedUniversityId: university.id, actionGuide: copy.collect(checklist.documents, checklist.note) }));
   });
 
   if (hasInternational) {
-    tasks.push(createTask({ id: 'visa-housing', quarter: 'Q4', quarterTitle: q4, title: 'Оформить визу и бронь общежития после оффера', description: 'После Letter of Acceptance подготовьте финансы, страховку и запись в консульство.', category: 'documents', dueDate: `${targetYear}-08-10`, dueLabel: `до 10 августа ${targetYear}`, priority: 'critical', actionGuide: 'Проверяйте список документов только на сайте консульства страны назначения.' }));
+    tasks.push(createTask({ id: 'visa-housing', quarter: 'Q4', quarterTitle: quarters.Q4, title: copy.visaTitle, description: copy.visaDescription, category: 'documents', dueDate: `${targetYear}-08-10`, dueLabel: due(`${targetYear}-08-10`), priority: 'critical', actionGuide: copy.visaGuide }));
   }
+
   return tasks;
 }
 

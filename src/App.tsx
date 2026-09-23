@@ -15,7 +15,7 @@ import { AuthGate } from './components/extra/AuthGate';
 import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
 const CalendarExportModal = lazy(() => import('./components/extra/CalendarExportModal').then(module => ({ default: module.CalendarExportModal })));
@@ -46,6 +46,7 @@ const MainContent: React.FC = () => {
 
 const AppFrame: React.FC = () => {
   const { isCampusExplorerOpen } = useApp();
+  const { t } = useLanguage();
   const [theme, setTheme] = useState<ColorTheme>(() => localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark');
   useEffect(() => {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -56,9 +57,9 @@ const AppFrame: React.FC = () => {
       <div className={`punch-shell theme-${theme} oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans`}>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
-          <div className="punch-masthead" aria-label={isCampusExplorerOpen ? 'TYSU AI campus research workspace' : 'TYSU AI admissions control plane'}>
+          <div className="punch-masthead" aria-label={isCampusExplorerOpen ? t('mastheadCampusLabel') : t('mastheadAdmissionsLabel')}>
             <div className="punch-masthead-mark">◉</div>
-            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isCampusExplorerOpen ? 'CAMPUS RESEARCH · OPEN SOURCES' : 'ADMISSIONS CONTROL PLANE · KZ / GLOBAL'}</div></div>
+            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
           </div>
           {!isCampusExplorerOpen && <Stepper />}
           <MainContent />

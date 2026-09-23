@@ -12,6 +12,7 @@ import { computeRecommendations, generateDiagnostics } from '../utils/recommenda
 import { generatePersonalRoadmap } from '../utils/roadmapGenerator';
 import { getEarliestTargetYear } from '../utils/admissionCycle';
 import { getStoredSession, isSupabaseConfigured, loadUserRoute, saveUserRoute } from '../lib/supabase';
+import { useLanguage } from './LanguageContext';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -109,6 +110,7 @@ const ROADMAP_INPUT_KEYS: (keyof UserProfile)[] = [
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { language, t } = useLanguage();
   // Загрузка состояния из localStorage
   const [currentStage, setCurrentStageState] = useState<StageNumber>(() => {
     const saved = getStoredValue(STORAGE_KEY_STAGE, LEGACY_STORAGE_KEY_STAGE);
@@ -226,30 +228,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetAll = () => {
-    // Очищаем также данные AccountHub, которые живут в localStorage отдельно.
-    localStorage.clear();
+    // Route/account data is reset, while the user's interface preferences stay intact.
+    const preservedKeys = new Set(['tysu_language_v1', 'tysu_theme_v1']);
+    try {
+      const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+        .filter((key): key is string => Boolean(key));
+      keys.forEach((key) => {
+        if ((key.startsWith('tysu_') || key.startsWith('tusu_')) && !preservedKeys.has(key)) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch {
+      // A reload still resets in-memory state if browser storage is unavailable.
+    }
     // Сбрасываем всё состояние компонентов за один раз, как при первом открытии сайта.
     window.location.reload();
   };
 
   // Реактивный пересчет рекомендаций
   const recommendations = useMemo(() => {
-    return computeRecommendations(profile, UNIVERSITIES);
-  }, [profile]);
+    return computeRecommendations(profile, UNIVERSITIES, language);
+  }, [profile, language]);
 
   // Реактивный расчет диагностики
   const diagnostics = useMemo(() => {
-    return generateDiagnostics(profile, recommendations);
-  }, [profile, recommendations]);
+    return generateDiagnostics(profile, recommendations, language);
+  }, [profile, recommendations, language]);
 
   // Реактивная генерация дорожной карты
   const roadmapTasks = useMemo(() => {
-    const rawTasks = generatePersonalRoadmap(profile, recommendations, comparedUniIds);
+    const rawTasks = generatePersonalRoadmap(profile, recommendations, comparedUniIds, language);
     return rawTasks.map(task => ({
       ...task,
       isCompleted: completedTaskIds.includes(task.id)
     }));
-  }, [profile, recommendations, comparedUniIds, completedTaskIds]);
+  }, [profile, recommendations, comparedUniIds, completedTaskIds, language]);
 
   const toggleTaskCompletion = (taskId: string) => {
     setCompletedTaskIds(prev =>
@@ -259,7 +272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleCompareUni = (uniId: string) => {
     if (!comparedUniIds.includes(uniId) && comparedUniIds.length >= MAX_COMPARED_UNIVERSITIES) {
-      window.alert(`В одном сравнении можно открыть до ${MAX_COMPARED_UNIVERSITIES} программ. Удалите вариант, чтобы добавить другой.`);
+      window.alert(t('compareLimit', { count: MAX_COMPARED_UNIVERSITIES }));
       return;
     }
 

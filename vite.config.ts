@@ -1,7 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-import translateHandler from './api/translate.js'
 
 const CHACH_SYSTEM_PROMPT = 'You are Chach, an educational advisor. You understand Russian, Kazakh (қазақша, including Cyrillic, Latin and mixed writing), and English. Detect the language of the latest user message and answer fully in that same language. Never switch languages or mix them unless the user explicitly asks for a translation. Answer ONLY questions about education, universities, majors, programmes, scholarships, grants, exams, and admissions. For other topics, politely decline in the user’s language and guide the conversation back to education. Be accurate, friendly and practical.'
 
@@ -22,21 +21,6 @@ export default defineConfig(({ mode }) => {
       {
         name: 'chach-gemini-api',
         configureServer(server) {
-          server.middlewares.use('/api/translate', (req, res) => {
-            if (req.method !== 'POST') { res.statusCode = 405; res.setHeader('Allow', 'POST'); res.end(); return }
-            let body = ''
-            req.on('data', chunk => { body += chunk })
-            req.on('end', () => {
-              let parsed: unknown = {}
-              try { parsed = JSON.parse(body) } catch { res.statusCode = 400; res.end(JSON.stringify({ error: 'Invalid JSON' })); return }
-              const responder = {
-                status: (code: number) => { res.statusCode = code; return responder },
-                setHeader: (name: string, value: string) => { res.setHeader(name, value); return responder },
-                json: (payload: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(payload)) }
-              }
-              void translateHandler({ method: req.method, body: parsed as { language?: unknown; texts?: unknown }, apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }, responder)
-            })
-          })
           server.middlewares.use('/api/chach', async (req, res) => {
             if (req.method !== 'POST') { res.statusCode = 405; res.end(); return }
             if (!env.GEMINI_API_KEY) { res.statusCode = 503; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ error: 'GEMINI_API_KEY is not configured' })); return }

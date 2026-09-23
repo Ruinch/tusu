@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
+import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
 import {
   ArrowRight,
   ArrowLeft,
@@ -119,7 +120,7 @@ export const Stage5Compare: React.FC = () => {
                   <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.location}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
-                      {uni.city}, {uni.countryName}
+                      {uni.city}, {getLocalizedUniversityData(uni, language).countryName}
                     </td>
                   ))}
                 </tr>
@@ -129,7 +130,7 @@ export const Stage5Compare: React.FC = () => {
                   <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.tuition}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 font-semibold text-zinc-100">
-                      {uni.tuitionUsdPerYear === 0 ? '100% Грант ($0)' : `$${uni.tuitionUsdPerYear.toLocaleString()}`}
+                      {uni.tuitionUsdPerYear === 0 ? `${copy.grant} ($0)` : `$${uni.tuitionUsdPerYear.toLocaleString()}`}
                     </td>
                   ))}
                 </tr>
@@ -143,7 +144,7 @@ export const Stage5Compare: React.FC = () => {
                       <div className="mt-0.5 text-[10px] font-mono text-amber-300">
                         {uni.scholarshipCoverage === 'full' ? copy.full : uni.scholarshipCoverage === 'partial' ? copy.partial : copy.competitive}
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5">{uni.scholarshipDetails}</div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">{getLocalizedUniversityData(uni, language).scholarshipDetails}</div>
                     </td>
                   ))}
                 </tr>
@@ -165,7 +166,7 @@ export const Stage5Compare: React.FC = () => {
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 space-y-1">
                       <div>IELTS: <strong className="text-white">{uni.minIelts}+</strong></div>
                       {uni.minSat && <div>SAT: <strong className="text-white">{uni.minSat}+</strong></div>}
-                      {uni.minEnt && <div>ЕНТ: <strong className="text-white">{uni.minEnt}+</strong></div>}
+                      {uni.minEnt && <div>{language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'}: <strong className="text-white">{uni.minEnt}+</strong></div>}
                     </td>
                   ))}
                 </tr>
@@ -175,7 +176,7 @@ export const Stage5Compare: React.FC = () => {
                   <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.deadline}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 font-mono text-zinc-200">
-                      {getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).label}
+                      {formatDate(getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).date, language)}
                     </td>
                   ))}
                 </tr>
@@ -185,7 +186,7 @@ export const Stage5Compare: React.FC = () => {
                   <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.career}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 text-zinc-400 leading-relaxed">
-                      {uni.careerProspects}
+                      {getLocalizedUniversityData(uni, language).careerProspects}
                     </td>
                   ))}
                 </tr>

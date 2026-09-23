@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { useLanguage, useTranslatedBlocks } from '../../context/LanguageContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Activity,
   Check,
@@ -14,19 +14,11 @@ import {
 export const Stage3Diagnostic: React.FC = () => {
   const { diagnostics, profile, setCurrentStage } = useApp();
   const { language } = useLanguage();
-  const { blocks: translatedBlocks, isTranslating } = useTranslatedBlocks([
-    diagnostics.summary,
-    diagnostics.educationalGoal,
-    ...diagnostics.strengths,
-    ...diagnostics.limitations,
-    diagnostics.recommendedStrategy
-  ]);
-  let translationIndex = 0;
-  const translatedSummary = translatedBlocks[translationIndex++];
-  const translatedGoal = translatedBlocks[translationIndex++];
-  const translatedStrengths = diagnostics.strengths.map(() => translatedBlocks[translationIndex++]);
-  const translatedLimitations = diagnostics.limitations.map(() => translatedBlocks[translationIndex++]);
-  const translatedStrategy = translatedBlocks[translationIndex];
+  const translatedSummary = diagnostics.summary;
+  const translatedGoal = diagnostics.educationalGoal;
+  const translatedStrengths = diagnostics.strengths;
+  const translatedLimitations = diagnostics.limitations;
+  const translatedStrategy = diagnostics.recommendedStrategy;
   const copy = language === 'kk' ? {
     code: '03 / ҚАБЫЛДАУ АУДИТІ', report: 'СТРАТЕГИЯЛЫҚ ЕСЕП', title: 'Талапкердің диагностикалық аудиті', description: 'Академиялық нәтижелер, тәуекелдер және ұсынылған өтініш стратегиясының объективті бағасы.', edit: 'Параметрлерді өңдеу', applicant: 'Профиль', applicantFallback: 'Талапкер', goal: 'Қалыптастырылған білім беру мақсаты', readiness: 'Дайындық индексі', high: 'Жоғары бәсекеге қабілеттілік', baseline: 'Негізгі шек жабық', improve: 'Ерте толықтыру қажет', strengths: 'БӘСЕКЕЛЕСТІК АРТЫҚШЫЛЫҚТАР', risks: 'ӘЛСІЗ ТҰСТАР ЖӘНЕ МЕРЗІМ ТӘУЕКЕЛДЕРІ', strategy: 'БАҒДАРЛАМАЛАР ПОРТФЕЛІНІҢ ҰСЫНЫЛҒАН СТРАТЕГИЯСЫ', back: 'Сауалнамаға оралу', forward: 'Университет ұсыныстары (4-қадам)', translating: 'Есеп аударылуда…'
   } : language === 'en' ? {
@@ -71,7 +63,7 @@ export const Stage3Diagnostic: React.FC = () => {
               <span>{copy.applicant}: {profile.name || copy.applicantFallback}</span>
             </div>
             <p className="text-sm sm:text-base text-zinc-200 leading-relaxed font-normal">
-              {isTranslating ? copy.translating : translatedSummary}
+              {translatedSummary}
             </p>
 
             {/* Formulated Goal */}
@@ -82,7 +74,7 @@ export const Stage3Diagnostic: React.FC = () => {
                   {copy.goal}
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-zinc-100 mt-0.5">
-                  {isTranslating ? copy.translating : translatedGoal}
+                  {translatedGoal}
                 </div>
               </div>
             </div>
@@ -125,7 +117,7 @@ export const Stage3Diagnostic: React.FC = () => {
           </div>
 
           <ul className="space-y-2.5">
-            {(isTranslating ? [copy.translating] : translatedStrengths).map((item, idx) => (
+            {translatedStrengths.map((item, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-3 p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 text-xs sm:text-sm text-zinc-200 leading-relaxed"
@@ -147,7 +139,7 @@ export const Stage3Diagnostic: React.FC = () => {
           </div>
 
           <ul className="space-y-2.5">
-            {(isTranslating ? [copy.translating] : translatedLimitations).map((item, idx) => (
+            {translatedLimitations.map((item, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-3 p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 text-xs sm:text-sm text-zinc-200 leading-relaxed"
@@ -167,7 +159,7 @@ export const Stage3Diagnostic: React.FC = () => {
             {copy.strategy}
           </div>
           <p className="text-sm text-zinc-200 leading-relaxed">
-            {isTranslating ? copy.translating : translatedStrategy}
+            {translatedStrategy}
           </p>
         </div>
       </div>

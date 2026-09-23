@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { AppLanguage, useLanguage } from '../../context/LanguageContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { DEMO_PRESETS } from '../../data/presets';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import {
   Calendar,
   RotateCcw,
@@ -18,7 +19,7 @@ import {
 type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const {
     currentStage,
@@ -49,18 +50,12 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
         {/* Action Controls */}
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
-          <div className="language-switcher" data-no-auto-translate aria-label={t('language')}>
-            {(['ru', 'kk', 'en'] as AppLanguage[]).map((option) => (
-              <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option} className={language === option ? 'language-switcher__active' : ''}>
-                {option.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <LanguageSwitcher />
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
-            title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
+            title={theme === 'dark' ? t('lightTheme') : t('darkTheme')}
             className="punch-theme-toggle flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition hover:border-emerald-700 hover:text-emerald-400"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -68,10 +63,10 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           <button
             onClick={() => setCampusExplorerOpen(true)}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium cursor-pointer"
-            title="Исследовать кампус и открытые источники"
+            title={t('openCampus')}
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden lg:inline">Кампус</span>
+            <span className="hidden lg:inline">{t('campus')}</span>
           </button>
 
           <div className="hidden items-center gap-2 sm:flex sm:gap-3">
@@ -153,12 +148,12 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           {/* Reset */}
           <button
             onClick={() => {
-              if (window.confirm('Очистить анкету, прогресс и тестовые данные? Приложение откроется как для нового пользователя.')) {
+              if (window.confirm(t('resetConfirm'))) {
                 resetAll();
               }
             }}
-            title="Начать заново: очистить все данные"
-            aria-label="Начать заново и очистить все данные"
+            title={t('resetTitle')}
+            aria-label={t('resetTitle')}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -168,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           <button
             onClick={() => window.dispatchEvent(new Event('open-account-hub'))}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
-            title="Открыть личный кабинет"
+            title={t('openAccount')}
           >
             <UserRound className="w-3.5 h-3.5 text-zinc-400" />
             <span className="hidden md:inline">{t('account')}</span>
@@ -179,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             <button
               type="button"
               onClick={() => setMobileActionsOpen((open) => !open)}
-              aria-label="Открыть дополнительные действия"
+              aria-label={t('moreActions')}
               aria-expanded={mobileActionsOpen}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800"
             >
@@ -206,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('Очистить анкету, прогресс и тестовые данные? Приложение откроется как для нового пользователя.')) resetAll();
+                    if (window.confirm(t('resetConfirm'))) resetAll();
                     setMobileActionsOpen(false);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-900"

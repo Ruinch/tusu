@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react';
 import { getStoredSession, isSupabaseConfigured } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
+import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 
 const ACCOUNT_KEY = 'tysu_account_v1';
 const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
@@ -35,8 +36,11 @@ export const AuthGate: React.FC = () => {
         <div className="relative border-b border-zinc-800 px-8 py-9 sm:px-14 sm:py-12">
           <div className="punch-auth-rail left-5" />
           <div className="punch-auth-rail right-5" />
-          <div className="relative flex h-11 w-11 items-center justify-center bg-emerald-400 text-zinc-950">
-            <Sparkles className="h-6 w-6" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="flex h-11 w-11 items-center justify-center bg-emerald-400 text-zinc-950">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <LanguageSwitcher />
           </div>
           <div className="relative mt-6 text-xs font-mono uppercase tracking-[0.18em] text-emerald-400">{copy.auth}</div>
           <h1 className="relative mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">{copy.title}</h1>

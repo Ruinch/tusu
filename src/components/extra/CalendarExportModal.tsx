@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { exportTasksToICalendar } from '../../utils/icsExport';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   X,
   Calendar,
@@ -10,6 +11,14 @@ import {
 } from 'lucide-react';
 
 export const CalendarExportModal: React.FC = () => {
+  const { language } = useLanguage();
+  const copy = language === 'kk' ? {
+    title: 'Бақылау мерзімдерінің күнтізбесі', subtitle: 'Жеке кестені iCal / Google Calendar форматына экспорттау', count: (value: number) => `${value} мерзім бір файлда`, includes: 'Емтихан күндері, университет пен шәкіртақы мерзімдері кіреді.', download: '.ICS жүктеу', guide: 'Синхрондау нұсқаулығы:', apple: 'Жүктелген .ics файлын ашып, «Барлығын қосу» түймесін басыңыз.', google: 'Google Calendar параметрлері → «Импорт және экспорт» → Файлды жүктеу.', events: 'Оқиғалар тізімі:', close: 'Жабу', closeLabel: 'Күнтізбе терезесін жабу',
+  } : language === 'en' ? {
+    title: 'Milestone calendar', subtitle: 'Export your personalised schedule to iCal / Google Calendar', count: (value: number) => `${value} deadlines in one file`, includes: 'Includes test dates, university deadlines and scholarship milestones.', download: 'Download .ICS', guide: 'How to sync:', apple: 'Open the downloaded .ics file and choose “Add All”.', google: 'Google Calendar settings → “Import & export” → Upload a file.', events: 'Event list:', close: 'Close', closeLabel: 'Close calendar window',
+  } : {
+    title: 'Календарь контрольных дедлайнов', subtitle: 'Экспорт персонального расписания в iCal / Google Calendar', count: (value: number) => `${value} дедлайнов в одном файле`, includes: 'Включает даты тестов, дедлайны вузов и стипендий.', download: 'Скачать .ICS', guide: 'Инструкция по синхронизации:', apple: 'Откройте скачанный файл .ics и нажмите «Добавить все».', google: 'Настройки Google Календаря → «Импорт и экспорт» → Загрузить файл.', events: 'Список событий:', close: 'Закрыть', closeLabel: 'Закрыть окно календаря',
+  };
   const {
     isCalendarModalOpen,
     setIsCalendarModalOpen,
@@ -20,7 +29,7 @@ export const CalendarExportModal: React.FC = () => {
   if (!isCalendarModalOpen) return null;
 
   const handleDownload = () => {
-    exportTasksToICalendar(roadmapTasks, profile.name);
+    exportTasksToICalendar(roadmapTasks, profile.name, language);
   };
 
   return (
@@ -31,15 +40,16 @@ export const CalendarExportModal: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <Calendar className="w-5 h-5 text-zinc-300" />
             <div>
-              <h3 className="text-base font-bold text-white">Календарь контрольных дедлайнов</h3>
+              <h3 className="text-base font-bold text-white">{copy.title}</h3>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Экспорт персонального расписания в iCal / Google Calendar
+                {copy.subtitle}
               </p>
             </div>
           </div>
 
           <button
             onClick={() => setIsCalendarModalOpen(false)}
+            aria-label={copy.closeLabel}
             className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -52,10 +62,10 @@ export const CalendarExportModal: React.FC = () => {
           <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-4">
             <div>
               <div className="font-semibold text-zinc-100">
-                {roadmapTasks.length} дедлайнов в одном файле
+                {copy.count(roadmapTasks.length)}
               </div>
               <p className="text-zinc-400 text-[11px] mt-0.5">
-                Включает даты тестов, дедлайны вузов и стипендий.
+                {copy.includes}
               </p>
             </div>
 
@@ -64,7 +74,7 @@ export const CalendarExportModal: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-colors shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Скачать .ICS</span>
+              <span>{copy.download}</span>
             </button>
           </div>
 
@@ -72,20 +82,20 @@ export const CalendarExportModal: React.FC = () => {
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
               <Smartphone className="w-3.5 h-3.5" />
-              <span>Инструкция по синхронизации:</span>
+              <span>{copy.guide}</span>
             </div>
             <div className="grid sm:grid-cols-2 gap-2.5">
               <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
                 <div className="font-semibold text-zinc-200">Apple Calendar / iOS:</div>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Откройте скачанный файл <code className="text-zinc-300">.ics</code> и нажмите «Добавить все».
+                  {copy.apple}
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
                 <div className="font-semibold text-zinc-200">Google Calendar:</div>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Настройки Google Календаря → «Импорт и экспорт» → Загрузить файл.
+                  {copy.google}
                 </p>
               </div>
             </div>
@@ -94,7 +104,7 @@ export const CalendarExportModal: React.FC = () => {
           {/* List */}
           <div className="space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-              Список событий:
+              {copy.events}
             </div>
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
               {roadmapTasks.map((t) => (
@@ -121,7 +131,7 @@ export const CalendarExportModal: React.FC = () => {
             onClick={() => setIsCalendarModalOpen(false)}
             className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
           >
-            Закрыть
+            {copy.close}
           </button>
         </div>
       </div>

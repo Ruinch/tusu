@@ -70,6 +70,7 @@ export interface UserProfile {
 }
 
 export type RecommendationTier = 'dream' | 'target' | 'safety';
+export type ChanceCategory = 'requirements_met' | 'requirements_missing' | 'competition_uncertain';
 
 export interface UniversityProgram {
   id: string;
@@ -109,7 +110,7 @@ export interface ScoredRecommendation {
   university: UniversityProgram;
   tier: RecommendationTier;
   matchScore: number; // Индекс соответствия профиля, не вероятность зачисления
-  chanceCategory: 'Требования закрыты' | 'Нужно закрыть требования' | 'Высокая неопределённость конкурса';
+  chanceCategory: ChanceCategory;
   whyItFits: {
     title: string;
     points: string[];

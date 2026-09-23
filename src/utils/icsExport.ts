@@ -1,9 +1,16 @@
 import { RoadmapTask } from '../types';
+import type { AppLanguage } from '../context/LanguageContext';
 
 /**
  * Создание и скачивание .ics файла для добавления дедлайнов в календарь
  */
-export function exportTasksToICalendar(tasks: RoadmapTask[], studentName: string = 'Абитуриент') {
+export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', language: AppLanguage = 'ru') {
+  const copy = language === 'kk'
+    ? { applicant: 'Талапкер', prefix: 'Оқуға түсу', priority: 'Басымдық', calendar: 'Оқуға түсу жолы', product: 'Жеке оқуға түсу жоспары', priorities: { critical: 'Шұғыл', important: 'Маңызды', recommended: 'Ұсынылған' } }
+    : language === 'en'
+      ? { applicant: 'Applicant', prefix: 'Admissions', priority: 'Priority', calendar: 'Admissions roadmap', product: 'Personal Admissions Roadmap', priorities: { critical: 'Critical', important: 'Important', recommended: 'Recommended' } }
+      : { applicant: 'Абитуриент', prefix: 'Поступление', priority: 'Приоритет', calendar: 'Маршрут поступления', product: 'Персональный план поступления', priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендованный' } };
+  const displayName = studentName.trim() || copy.applicant;
   const exportedAt = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const events = tasks.map((task) => {
     // Форматирование даты в формат YYYYMMDD
@@ -17,8 +24,8 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName: string
       `DTSTAMP:${exportedAt}`,
       `DTSTART;VALUE=DATE:${cleanDate}`,
       `DTEND;VALUE=DATE:${endDate}`,
-      `SUMMARY:${escapeIcsText(`[Поступление] ${task.title}`)}`,
-      `DESCRIPTION:${escapeIcsText(`${task.description}\nПриоритет: ${task.priority.toUpperCase()}`)}`,
+      `SUMMARY:${escapeIcsText(`[${copy.prefix}] ${task.title}`)}`,
+      `DESCRIPTION:${escapeIcsText(`${task.description}\n${copy.priority}: ${copy.priorities[task.priority]}`)}`,
       `STATUS:${task.isCompleted ? 'COMPLETED' : 'CONFIRMED'}`,
       'END:VEVENT'
     ].join('\r\n');
@@ -27,10 +34,10 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName: string
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//TYSU.AI//Personal Admission Roadmap//RU',
+    `PRODID:-//TYSU.AI//${copy.product}//${language.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeIcsText(`Маршрут поступления — ${studentName}`)}`,
+    `X-WR-CALNAME:${escapeIcsText(`${copy.calendar} — ${displayName}`)}`,
     'X-WR-TIMEZONE:Asia/Almaty',
     events,
     'END:VCALENDAR'
@@ -40,7 +47,7 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName: string
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `tysu-ai-deadlines-${cleanFilename(studentName)}.ics`);
+  link.setAttribute('download', `tysu-ai-deadlines-${cleanFilename(displayName)}.ics`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -64,5 +71,5 @@ function escapeIcsText(value: string): string {
 }
 
 function cleanFilename(str: string): string {
-  return str.toLowerCase().replace(/[^a-zа-я0-9]/gi, '-');
+  return str.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 }

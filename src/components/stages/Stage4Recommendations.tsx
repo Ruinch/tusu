@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { useLanguage } from '../../context/LanguageContext';
-import { RecommendationTier } from '../../types';
+import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
+import { ChanceCategory, RecommendationTier, TargetCountry } from '../../types';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { getAdmissionRoute } from '../../utils/admissionRoute';
+import { countryLabels, formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
 import {
   ExternalLink,
   GitCompare,
@@ -20,12 +21,50 @@ import {
   Building2
 } from 'lucide-react';
 
-const COUNTRY_FILTER_OPTIONS = [
-  ['kz', 'Казахстан'], ['usa', 'США'], ['canada', 'Канада'], ['eu_uk', 'Великобритания'], ['eu_germany', 'Германия'], ['eu_italy', 'Италия'], ['eu_france', 'Франция'], ['eu_netherlands', 'Нидерланды'], ['eu_finland', 'Финляндия'], ['eu_sweden', 'Швеция'], ['eu_poland', 'Польша'], ['eu_czech', 'Чехия'], ['eu_hungary', 'Венгрия'], ['turkey', 'Турция'], ['uae', 'ОАЭ'], ['asia_korea', 'Южная Корея'], ['china', 'Китай'], ['japan', 'Япония'], ['singapore', 'Сингапур'], ['malaysia', 'Малайзия'], ['hong_kong', 'Гонконг'], ['australia', 'Австралия']
-] as const;
+const COUNTRY_FILTER_OPTIONS: TargetCountry[] = ['kz', 'usa', 'canada', 'eu_uk', 'eu_germany', 'eu_italy', 'eu_france', 'eu_netherlands', 'eu_finland', 'eu_sweden', 'eu_poland', 'eu_czech', 'eu_hungary', 'turkey', 'uae', 'asia_korea', 'china', 'japan', 'singapore', 'malaysia', 'hong_kong', 'australia'];
+
+const STAGE4_COPY = {
+  ru: {
+    code: '04 / ПОДБОР ПРОГРАММ', mode: 'МАТРИЦА СООТВЕТСТВИЯ', type: 'Тип:', selectedSuffix: 'выбрано',
+    tiers: { all: 'Все', target: 'Целевые', dream: 'Амбициозные', safety: 'Резервные' },
+    badges: { dream: 'Требуется усиление', target: 'Требования в работе', safety: 'Базовые требования закрыты' },
+    chance: { requirements_met: 'Требования закрыты', requirements_missing: 'Нужно закрыть требования', competition_uncertain: 'Высокая неопределённость конкурса' },
+    campus: 'Кампус', exploreCampus: 'Исследовать кампус', selected: 'Выбран', compare: 'Сравнить', collapse: 'Свернуть', details: 'Детали', requirementStatus: 'Статус требований:',
+    applicationRoute: 'Маршрут подачи', nextActions: 'Что сделать дальше', profileFit: 'Обоснование соответствия профилю:', academic: 'Академический критерий:', financial: 'Финансовая модель:', career: 'Карьерный трек:',
+    annualTuition: 'Стоимость в год', fullGrant: '100% грант ($0)', tests: 'Пороги тестов', noLanguageTest: 'Языковой тест не заявлен', minGpa: 'Мин. GPA:', deadline: 'Дедлайн', verification: 'Верификация', universitySite: 'Сайт вуза', verifiedProgramme: 'Данные программы проверены по официальному источнику',
+    inComparison: 'В сравнении', addComparison: 'Добавить к сравнению', essayGuide: 'Гид по эссе', officialRules: 'Официальные правила приёма',
+    loadMore: (count: number, left: number) => `Показать ещё ${count} из ${left}`, back: 'Назад к диагностике', forward: 'Сравнение вариантов (этап 5)',
+    scholarship: { full: 'Полное финансирование', partial: 'Частичное финансирование', competitive: 'Конкурсное финансирование' },
+  },
+  kk: {
+    code: '04 / БАҒДАРЛАМА ТАҢДАУ', mode: 'СӘЙКЕСТІК МАТРИЦАСЫ', type: 'Санат:', selectedSuffix: 'таңдалды',
+    tiers: { all: 'Барлығы', target: 'Мақсатты', dream: 'Амбициялы', safety: 'Қауіпсіз' },
+    badges: { dream: 'Профильді күшейту қажет', target: 'Талаптар орындалу үстінде', safety: 'Негізгі талаптар орындалды' },
+    chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
+    campus: 'Кампус', exploreCampus: 'Кампусты зерттеу', selected: 'Таңдалды', compare: 'Салыстыру', collapse: 'Жинау', details: 'Толығырақ', requirementStatus: 'Талаптар мәртебесі:',
+    applicationRoute: 'Өтінім беру жолы', nextActions: 'Келесі әрекеттер', profileFit: 'Профильге сәйкестік негіздемесі:', academic: 'Академиялық өлшем:', financial: 'Қаржылық модель:', career: 'Мансап бағыты:',
+    annualTuition: 'Жылдық оқу құны', fullGrant: '100% грант ($0)', tests: 'Емтихан шектері', noLanguageTest: 'Тіл тесті көрсетілмеген', minGpa: 'Мин. GPA:', deadline: 'Мерзім', verification: 'Тексеру', universitySite: 'Университет сайты', verifiedProgramme: 'Бағдарлама деректері ресми дереккөзбен тексерілді',
+    inComparison: 'Салыстыруда', addComparison: 'Салыстыруға қосу', essayGuide: 'Эссе нұсқаулығы', officialRules: 'Ресми қабылдау ережелері',
+    loadMore: (count: number, left: number) => `Тағы ${count} көрсету, қалғаны ${left}`, back: 'Диагностикаға оралу', forward: 'Нұсқаларды салыстыру (5-қадам)',
+    scholarship: { full: 'Толық қаржыландыру', partial: 'Ішінара қаржыландыру', competitive: 'Конкурстық қаржыландыру' },
+  },
+  en: {
+    code: '04 / PROGRAMME SELECTION', mode: 'FIT MATRIX', type: 'Type:', selectedSuffix: 'selected',
+    tiers: { all: 'All', target: 'Target', dream: 'Reach', safety: 'Safety' },
+    badges: { dream: 'Profile needs strengthening', target: 'Requirements in progress', safety: 'Core requirements met' },
+    chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements still to complete', competition_uncertain: 'Competition outcome uncertain' },
+    campus: 'Campus', exploreCampus: 'Explore campus', selected: 'Selected', compare: 'Compare', collapse: 'Collapse', details: 'Details', requirementStatus: 'Requirement status:',
+    applicationRoute: 'Application route', nextActions: 'What to do next', profileFit: 'Why this fits your profile:', academic: 'Academic fit:', financial: 'Financial model:', career: 'Career path:',
+    annualTuition: 'Annual tuition', fullGrant: '100% grant ($0)', tests: 'Test thresholds', noLanguageTest: 'No language test published', minGpa: 'Min. GPA:', deadline: 'Deadline', verification: 'Verification', universitySite: 'University website', verifiedProgramme: 'Programme data checked against an official source',
+    inComparison: 'In comparison', addComparison: 'Add to comparison', essayGuide: 'Essay guide', officialRules: 'Official admission rules',
+    loadMore: (count: number, left: number) => `Show ${count} more of ${left}`, back: 'Back to diagnostics', forward: 'Compare options (Step 5)',
+    scholarship: { full: 'Full funding', partial: 'Partial funding', competitive: 'Competitive funding' },
+  },
+} satisfies Record<AppLanguage, Record<string, unknown>>;
 
 export const Stage4Recommendations: React.FC = () => {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const copy = STAGE4_COPY[language];
   const {
     recommendations,
     comparedUniIds,
@@ -56,19 +95,19 @@ export const Stage4Recommendations: React.FC = () => {
       case 'dream':
         return (
           <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-zinc-800 text-zinc-300 border border-zinc-700">
-            Требуется усиление
+            {copy.badges.dream}
           </span>
         );
       case 'target':
         return (
           <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-zinc-800 text-zinc-200 border border-zinc-600">
-            Требования в работе
+            {copy.badges.target}
           </span>
         );
       case 'safety':
         return (
           <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-950/40 text-emerald-400 border border-emerald-800/60">
-            Базовые требования закрыты
+            {copy.badges.safety}
           </span>
         );
     }
@@ -80,9 +119,9 @@ export const Stage4Recommendations: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
-            <span>04 / ПОДБОР ПРОГРАММ</span>
+            <span>{copy.code}</span>
             <span>•</span>
-            <span>МАТРИЦА СООТВЕТСТВИЯ</span>
+            <span>{copy.mode}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             {t('recommendedPrograms')}
@@ -109,7 +148,7 @@ export const Stage4Recommendations: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
         {/* Tier Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-xs text-zinc-400 mr-1 font-mono">Тип:</span>
+          <span className="text-xs text-zinc-400 mr-1 font-mono">{copy.type}</span>
           {(['all', 'target', 'dream', 'safety'] as const).map((tier) => (
             <button
               key={tier}
@@ -120,7 +159,7 @@ export const Stage4Recommendations: React.FC = () => {
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {tier === 'all' ? t('all') : tier}
+              {copy.tiers[tier]}
             </button>
           ))}
         </div>
@@ -134,7 +173,7 @@ export const Stage4Recommendations: React.FC = () => {
             className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 focus:outline-none"
           >
             <option value="all">{t('allRegions')}</option>
-            {COUNTRY_FILTER_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}{profile.targetCountries.includes(id) ? ' · выбрано' : ''}</option>)}
+            {COUNTRY_FILTER_OPTIONS.map((id) => <option key={id} value={id}>{countryLabels[language][id]}{profile.targetCountries.includes(id) ? ` · ${copy.selectedSuffix}` : ''}</option>)}
           </select>
         </div>
       </div>
@@ -144,7 +183,9 @@ export const Stage4Recommendations: React.FC = () => {
         {filteredRecommendations.slice(0, visibleCount).map((rec) => {
           const uni = rec.university;
           const deadline = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear);
-          const admissionRoute = getAdmissionRoute(uni);
+          const formattedDeadline = formatDate(deadline.date, language);
+          const admissionRoute = getAdmissionRoute(uni, language);
+          const localizedUniversity = getLocalizedUniversityData(uni, language);
           const isCompared = comparedUniIds.includes(uni.id);
 
           return (
@@ -168,44 +209,44 @@ export const Stage4Recommendations: React.FC = () => {
                     {uni.programName}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400 font-mono pt-1">
-                    <span>{uni.city}, {uni.countryName}</span>
+                    <span>{uni.city}, {localizedUniversity.countryName}</span>
                     <span>•</span>
-                    <span>{uni.language}</span>
+                    <span>{localizedUniversity.language}</span>
                     <span>•</span>
-                    <span>{uni.ranking}</span>
+                    <span>{language === 'ru' ? uni.ranking : copy.verifiedProgramme}</span>
                   </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
                   <button
-                    onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName })}
+                    onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName })}
                     className="rounded-lg border border-emerald-900/80 bg-emerald-950/30 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-700 hover:bg-emerald-950/60"
-                    title={`Исследовать кампус ${uni.name}`}
+                    title={`${copy.exploreCampus}: ${uni.name}`}
                   >
-                    <Building2 className="mr-1 inline h-3.5 w-3.5" />Кампус
+                    <Building2 className="mr-1 inline h-3.5 w-3.5" />{copy.campus}
                   </button>
                   <button
                     onClick={() => toggleCompareUni(uni.id)}
                     className={`rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${isCompared ? 'border-zinc-100 bg-zinc-100 text-zinc-950' : 'border-zinc-700 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-800'}`}
                   >
-                    <GitCompare className="mr-1 inline h-3.5 w-3.5" />{isCompared ? 'Выбран' : 'Сравнить'}
+                    <GitCompare className="mr-1 inline h-3.5 w-3.5" />{isCompared ? copy.selected : copy.compare}
                   </button>
                   <button
                     onClick={() => setExpandedUniId(current => current === uni.id ? null : uni.id)}
                     aria-expanded={expandedUniId === uni.id}
                     className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-2.5 py-2 text-xs text-zinc-300 hover:bg-zinc-800"
                   >
-                    {expandedUniId === uni.id ? 'Свернуть' : 'Детали'} <ChevronDown className={`ml-1 inline h-3.5 w-3.5 transition-transform ${expandedUniId === uni.id ? 'rotate-180' : ''}`} />
+                    {expandedUniId === uni.id ? copy.collapse : copy.details} <ChevronDown className={`ml-1 inline h-3.5 w-3.5 transition-transform ${expandedUniId === uni.id ? 'rotate-180' : ''}`} />
                   </button>
                   <div className="hidden rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:block">
                     <div className="text-[11px] text-zinc-400 font-mono">
-                      Статус требований: <span className="text-zinc-200 font-medium">{rec.chanceCategory}</span>
+                      {copy.requirementStatus} <span className="text-zinc-200 font-medium">{copy.chance[rec.chanceCategory as ChanceCategory]}</span>
                     </div>
                   </div>
                 </div>
                 <div className="shrink-0 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:hidden">
                   <div className="text-[11px] text-zinc-400 font-mono">
-                    Статус требований: <span className="text-zinc-200 font-medium">{rec.chanceCategory}</span>
+                    {copy.requirementStatus} <span className="text-zinc-200 font-medium">{copy.chance[rec.chanceCategory as ChanceCategory]}</span>
                   </div>
                 </div>
               </div>
@@ -214,13 +255,13 @@ export const Stage4Recommendations: React.FC = () => {
               {expandedUniId === uni.id && <div className="p-5 sm:p-6 space-y-4">
                 <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                   <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-1.5">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Маршрут подачи</div>
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{copy.applicationRoute}</div>
                     <div className="text-sm font-semibold text-zinc-100">{admissionRoute.title}</div>
                     <p className="text-xs leading-relaxed text-zinc-400">{admissionRoute.steps}</p>
                     <p className="text-[11px] leading-relaxed text-amber-300">{admissionRoute.disclaimer}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Что сделать дальше</div>
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{copy.nextActions}</div>
                     <ul className="mt-2 space-y-1.5 text-xs text-zinc-300">
                       {rec.risksAndBottlenecks.slice(0, 3).map((risk, index) => <li key={index} className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />{risk}</li>)}
                     </ul>
@@ -229,20 +270,20 @@ export const Stage4Recommendations: React.FC = () => {
                 {/* Why it fits */}
                 <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-2.5">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                    Обоснование соответствия профилю:
+                    {copy.profileFit}
                   </div>
 
                   <div className="grid sm:grid-cols-3 gap-3 text-xs text-zinc-300">
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">Академический критерий:</span>
+                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">{copy.academic}</span>
                       <p className="mt-0.5 text-zinc-300">{rec.whyItFits.academicFit}</p>
                     </div>
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">Финансовая модель:</span>
+                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">{copy.financial}</span>
                       <p className="mt-0.5 text-zinc-300">{rec.whyItFits.financialFit}</p>
                     </div>
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">Карьерный трек:</span>
+                      <span className="text-zinc-500 block text-[10px] font-mono uppercase">{copy.career}</span>
                       <p className="mt-0.5 text-zinc-300">{rec.whyItFits.careerFit}</p>
                     </div>
                   </div>
@@ -266,49 +307,49 @@ export const Stage4Recommendations: React.FC = () => {
                   <div className="p-3 rounded-xl bg-zinc-950/50 border border-zinc-800/60">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[10px] font-mono uppercase mb-0.5">
                       <DollarSign className="w-3 h-3 text-zinc-400" />
-                      <span>Стоимость в год</span>
+                      <span>{copy.annualTuition}</span>
                     </div>
                     <div className="font-semibold text-zinc-100">
-                      {uni.tuitionUsdPerYear === 0 ? '100% Грант ($0)' : `$${uni.tuitionUsdPerYear.toLocaleString()}`}
+                      {uni.tuitionUsdPerYear === 0 ? copy.fullGrant : `$${uni.tuitionUsdPerYear.toLocaleString()}`}
                     </div>
                     <div className="text-[10px] text-zinc-400 truncate mt-0.5">
-                      {uni.scholarshipName}
+                      {language === 'ru' ? uni.scholarshipName : copy.scholarship[uni.scholarshipCoverage]}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-xl bg-zinc-950/50 border border-zinc-800/60">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[10px] font-mono uppercase mb-0.5">
                       <GraduationCap className="w-3 h-3 text-zinc-400" />
-                      <span>Пороги тестов</span>
+                      <span>{copy.tests}</span>
                     </div>
                     <div className="font-semibold text-zinc-100">
-                      {uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : 'Языковой тест не заявлен'} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ЕНТ ${uni.minEnt}+` : ''}
+                      {uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : copy.noLanguageTest} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${uni.minEnt}+` : ''}
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
-                      Мин. GPA: {uni.minGpa}
+                      {copy.minGpa} {uni.minGpa}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-xl bg-zinc-950/50 border border-zinc-800/60">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[10px] font-mono uppercase mb-0.5">
                       <Calendar className="w-3 h-3 text-zinc-400" />
-                      <span>Дедлайн</span>
+                      <span>{copy.deadline}</span>
                     </div>
                     <div className="font-semibold text-zinc-100 truncate">
-                      {deadline.label.split(' ')[0]} {deadline.label.split(' ')[1]}
+                      {formattedDeadline}
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
-                      {deadline.label}
+                      {formattedDeadline}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-xl bg-zinc-950/50 border border-zinc-800/60">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[10px] font-mono uppercase mb-0.5">
                       <ShieldCheck className="w-3 h-3 text-zinc-400" />
-                      <span>Верификация</span>
+                      <span>{copy.verification}</span>
                     </div>
                     <div className="text-zinc-200 text-xs truncate">
-                      {uni.dataSourceNotice}
+                      {localizedUniversity.dataSourceNotice}
                     </div>
                     <a
                       href={uni.officialSourceUrl}
@@ -316,7 +357,7 @@ export const Stage4Recommendations: React.FC = () => {
                       rel="noreferrer"
                       className="text-[10px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1 mt-0.5"
                     >
-                      <span>Сайт вуза</span>
+                      <span>{copy.universitySite}</span>
                       <ExternalLink className="w-2.5 h-2.5" />
                     </a>
                   </div>
@@ -326,11 +367,11 @@ export const Stage4Recommendations: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800/60">
                 <div className="flex items-center gap-2">
                     <button
-                      onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName })}
+                      onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName })}
                       className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 border border-emerald-900/80 transition-colors cursor-pointer"
                     >
                       <Building2 className="w-3.5 h-3.5" />
-                      <span>Исследовать кампус</span>
+                      <span>{copy.exploreCampus}</span>
                     </button>
                     <button
                       onClick={() => toggleCompareUni(uni.id)}
@@ -341,7 +382,7 @@ export const Stage4Recommendations: React.FC = () => {
                       }`}
                     >
                       <GitCompare className="w-3.5 h-3.5" />
-                      <span>{isCompared ? 'В сравнении' : 'Добавить к сравнению'}</span>
+                      <span>{isCompared ? copy.inComparison : copy.addComparison}</span>
                     </button>
 
                     <button
@@ -352,7 +393,7 @@ export const Stage4Recommendations: React.FC = () => {
                       className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5 text-zinc-400" />
-                      <span>Гид по эссе</span>
+                      <span>{copy.essayGuide}</span>
                     </button>
                   </div>
 
@@ -362,7 +403,7 @@ export const Stage4Recommendations: React.FC = () => {
                     rel="noreferrer"
                     className="text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
                   >
-                    <span>Официальные правила приема</span>
+                    <span>{copy.officialRules}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -371,7 +412,7 @@ export const Stage4Recommendations: React.FC = () => {
           );
         })}
       </div>
-      {filteredRecommendations.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount(count => count + 12)} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-emerald-700 hover:text-white">Показать ещё {Math.min(12, filteredRecommendations.length - visibleCount)} из {filteredRecommendations.length - visibleCount}</button></div>}
+      {filteredRecommendations.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount(count => count + 12)} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-emerald-700 hover:text-white">{copy.loadMore(Math.min(12, filteredRecommendations.length - visibleCount), filteredRecommendations.length - visibleCount)}</button></div>}
 
       {/* Navigation */}
       <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
@@ -380,14 +421,14 @@ export const Stage4Recommendations: React.FC = () => {
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Назад к диагностике</span>
+          <span>{copy.back}</span>
         </button>
 
         <button
           onClick={() => setCurrentStage(5)}
           className="px-6 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
         >
-          <span>Сравнение вариантов (Этап 5)</span>
+          <span>{copy.forward}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

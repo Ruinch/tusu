@@ -1,6 +1,8 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
+import { useLanguage } from '../../context/LanguageContext';
+import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
 import {
   X,
   ExternalLink,
@@ -11,6 +13,14 @@ import {
 } from 'lucide-react';
 
 export const UniversityDetailModal: React.FC = () => {
+  const { language } = useLanguage();
+  const copy = language === 'kk' ? {
+    closeLabel: 'Университет мәліметтерін жабу', programmeInfo: 'Бағдарлама деректері ресми дереккөзбен тексерілді', strengths: 'Бағдарламаның артықшылықтары:', funding: 'Қаржыландыру', thresholds: 'Қабылдау шектері:', minGpa: 'Мин. GPA', admissions: 'Қабылдау мерзімі:', semester: 'Оқу басталуы:', autumn: 'Күз', career: 'Мансап бағыты:', official: 'Ресми сайт', explore: 'Кампусты зерттеу', essay: 'Эссе дайындау', close: 'Жабу', full: 'Толық қаржыландыру', partial: 'Ішінара қаржыландыру', competitive: 'Конкурстық қаржыландыру',
+  } : language === 'en' ? {
+    closeLabel: 'Close university details', programmeInfo: 'Programme data checked against an official source', strengths: 'Programme strengths:', funding: 'Funding', thresholds: 'Entry thresholds:', minGpa: 'Min. GPA', admissions: 'Admission deadline:', semester: 'Start term:', autumn: 'Autumn', career: 'Career direction:', official: 'Official website', explore: 'Explore campus', essay: 'Draft an essay', close: 'Close', full: 'Full funding', partial: 'Partial funding', competitive: 'Competitive funding',
+  } : {
+    closeLabel: 'Закрыть детали университета', programmeInfo: 'Данные программы проверены по официальному источнику', strengths: 'Преимущества программы:', funding: 'Финансирование', thresholds: 'Входные пороги:', minGpa: 'Мин. GPA', admissions: 'Сроки приёма:', semester: 'Семестр начала:', autumn: 'Осень', career: 'Карьерный вектор:', official: 'Официальный сайт', explore: 'Исследовать кампус', essay: 'Составить эссе', close: 'Закрыть', full: 'Полное финансирование', partial: 'Частичное финансирование', competitive: 'Конкурсное финансирование',
+  };
   const {
     selectedUniForDetail,
     setSelectedUniForDetail,
@@ -22,6 +32,9 @@ export const UniversityDetailModal: React.FC = () => {
   if (!selectedUniForDetail) return null;
 
   const uni = selectedUniForDetail;
+  const localizedUniversity = getLocalizedUniversityData(uni, language);
+  const deadline = formatDate(getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).date, language);
+  const strengths = language === 'ru' ? uni.keyStrengths : [localizedUniversity.careerProspects, localizedUniversity.scholarshipDetails];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -35,12 +48,13 @@ export const UniversityDetailModal: React.FC = () => {
             </div>
             <div className="text-xs font-semibold text-zinc-300 mt-0.5">{uni.programName}</div>
             <div className="text-[11px] font-mono text-zinc-500 mt-1">
-              {uni.city}, {uni.countryName} • {uni.ranking}
+              {uni.city}, {localizedUniversity.countryName} • {language === 'ru' ? uni.ranking : copy.programmeInfo}
             </div>
           </div>
 
           <button
             onClick={() => setSelectedUniForDetail(null)}
+            aria-label={copy.closeLabel}
             className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -52,10 +66,10 @@ export const UniversityDetailModal: React.FC = () => {
           {/* Key Strengths */}
           <div className="space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
-              Преимущества программы:
+              {copy.strengths}
             </div>
             <div className="space-y-1.5">
-              {uni.keyStrengths.map((s, idx) => (
+              {strengths.map((s, idx) => (
                 <div
                   key={idx}
                   className="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-zinc-300 leading-relaxed"
@@ -70,40 +84,40 @@ export const UniversityDetailModal: React.FC = () => {
           {/* Scholarship & Funding */}
           <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
-              Финансирование: {uni.scholarshipName}
+              {copy.funding}: {language === 'ru' ? uni.scholarshipName : copy[uni.scholarshipCoverage]}
             </div>
             <p className="text-zinc-300 leading-relaxed">
-              {uni.scholarshipDetails}
+              {localizedUniversity.scholarshipDetails}
             </p>
           </div>
 
           {/* Requirements & Deadlines */}
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1 font-mono text-[11px]">
-              <div className="text-zinc-400 font-semibold uppercase text-[10px]">Входные пороги:</div>
-              <div className="text-zinc-200">• Мин. GPA: {uni.minGpa}</div>
+              <div className="text-zinc-400 font-semibold uppercase text-[10px]">{copy.thresholds}</div>
+              <div className="text-zinc-200">• {copy.minGpa}: {uni.minGpa}</div>
               <div className="text-zinc-200">• IELTS: {uni.minIelts}+</div>
               {uni.minSat && <div className="text-zinc-200">• SAT: {uni.minSat}+</div>}
-              {uni.minEnt && <div className="text-zinc-200">• ЕНТ: {uni.minEnt}+</div>}
+              {uni.minEnt && <div className="text-zinc-200">• {language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'}: {uni.minEnt}+</div>}
             </div>
 
             <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
-              <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">Сроки приема:</div>
-              <div className="font-semibold text-zinc-200">{getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).label}</div>
+              <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">{copy.admissions}</div>
+              <div className="font-semibold text-zinc-200">{deadline}</div>
               <div className="text-[11px] text-zinc-400 mt-1">
-                Семестр начала: Осень {profile.targetYear}
+                {copy.semester} {copy.autumn} {profile.targetYear}
               </div>
             </div>
           </div>
 
           {/* Career */}
           <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
-            <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">Карьерный вектор:</div>
-            <p className="text-zinc-300 leading-relaxed">{uni.careerProspects}</p>
+            <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">{copy.career}</div>
+            <p className="text-zinc-300 leading-relaxed">{localizedUniversity.careerProspects}</p>
             <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[10px] font-mono text-zinc-400">
               <div className="flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                <span>{uni.dataSourceNotice}</span>
+                <span>{localizedUniversity.dataSourceNotice}</span>
               </div>
               <a
                 href={uni.officialSourceUrl}
@@ -111,7 +125,7 @@ export const UniversityDetailModal: React.FC = () => {
                 rel="noreferrer"
                 className="text-zinc-300 hover:text-white underline flex items-center gap-1"
               >
-                <span>Официальный сайт</span>
+                <span>{copy.official}</span>
                 <ExternalLink className="w-2.5 h-2.5" />
               </a>
             </div>
@@ -124,12 +138,12 @@ export const UniversityDetailModal: React.FC = () => {
             <button
               onClick={() => {
                 setSelectedUniForDetail(null);
-                setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: uni.countryName });
+                setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName });
               }}
               className="px-3.5 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex items-center gap-1.5 cursor-pointer"
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Исследовать кампус</span>
+              <span>{copy.explore}</span>
             </button>
             <button
               onClick={() => {
@@ -139,7 +153,7 @@ export const UniversityDetailModal: React.FC = () => {
               className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex items-center gap-1.5 cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Составить эссе</span>
+              <span>{copy.essay}</span>
             </button>
           </div>
 
@@ -147,7 +161,7 @@ export const UniversityDetailModal: React.FC = () => {
             onClick={() => setSelectedUniForDetail(null)}
             className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer"
           >
-            Закрыть
+            {copy.close}
           </button>
         </div>
       </div>

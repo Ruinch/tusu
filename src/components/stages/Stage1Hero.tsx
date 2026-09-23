@@ -48,7 +48,7 @@ export const Stage1Hero: React.FC = () => {
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800/80 text-zinc-300 border border-zinc-800 hover:border-zinc-700 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <Building2 className="w-4 h-4 text-emerald-400" />
-            <span>Посмотреть кампус</span>
+            <span>{t('viewCampus')}</span>
           </button>
         </div>
 
