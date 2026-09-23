@@ -21,7 +21,15 @@ import {
   type CareerTrack,
   type QuizQuestion,
 } from '../../i18n/accountContent';
-import { isSupabaseConfigured, saveUserProfile, storeSession, supabaseAuth } from '../../lib/supabase';
+import {
+  isSupabaseConfigured,
+  requestChach,
+  saveUserProfile,
+  storeSession,
+  SupabaseRequestError,
+  supabaseAuth,
+  type ChachMessage,
+} from '../../lib/supabase';
 
 type Account = {
   firstName: string;
@@ -41,7 +49,6 @@ type Portfolio = {
   files: string[];
 };
 
-type ChatMessage = { role: 'user' | 'assistant'; text: string };
 type AccountView = 'auth' | 'login' | 'tour' | 'hub' | 'chat' | 'profile' | 'mbti' | 'career' | null;
 type RegistrationErrorKey =
   | 'acceptPrivacyError'
@@ -145,7 +152,7 @@ export const AccountHub: React.FC = () => {
       return { experience: '', skills: '', achievements: '', volunteering: '', hobbies: '', files: [] };
     }
   });
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChachMessage[]>([]);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [registrationError, setRegistrationError] = useState<RegistrationError | null>(null);
@@ -160,7 +167,7 @@ export const AccountHub: React.FC = () => {
     prompt,
     careerTrackOptions[index].map(track => copy.careerTracks[track]),
   ]), [copy]);
-  const visibleMessages: ChatMessage[] = messages.length > 0 ? messages : [{ role: 'assistant', text: copy.chatGreeting }];
+  const visibleMessages: ChachMessage[] = messages.length > 0 ? messages : [{ role: 'assistant', text: copy.chatGreeting }];
   const registrationErrorText = registrationError
     ? ('key' in registrationError ? copy[registrationError.key] : registrationError.message)
     : null;
@@ -273,20 +280,15 @@ export const AccountHub: React.FC = () => {
     setMessages(nextMessages);
     setLoading(true);
     try {
-      const response = await fetch('/api/chach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: nextMessages, language }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setMessages([...nextMessages, { role: 'assistant', text: data.text }]);
+      const answer = await requestChach(nextMessages, language);
+      setMessages([...nextMessages, { role: 'assistant', text: answer }]);
     } catch (error) {
-      const reason = error instanceof Error && error.message ? error.message : copy.serverUnavailable;
-      const isBusy = /high demand|temporar|503|429|unavailable/i.test(reason);
+      const isBusy = !(error instanceof SupabaseRequestError)
+        || error.retryable
+        || [429, 502, 503, 504].includes(error.status);
       setMessages([...nextMessages, {
         role: 'assistant',
-        text: isBusy ? copy.geminiBusy : `${copy.chachFailed}: ${reason}.`,
+        text: isBusy ? copy.aiBusy : copy.chachFailed,
       }]);
     } finally {
       setLoading(false);
@@ -519,7 +521,7 @@ export const AccountHub: React.FC = () => {
             {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
           </div>
           <div className="mt-3 flex gap-2">
-            <input value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
+            <input maxLength={2000} value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
             <button type="button" onClick={askChach} aria-label={copy.askChach} className="rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
           </div>
         </Modal>

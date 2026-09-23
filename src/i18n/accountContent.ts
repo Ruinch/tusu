@@ -60,7 +60,7 @@ export type AccountContent = {
   typing: string;
   chatPlaceholder: string;
   serverUnavailable: string;
-  geminiBusy: string;
+  aiBusy: string;
   chachFailed: string;
   mbtiTitle: string;
   mbtiSubtitle: string;
@@ -168,7 +168,7 @@ const ru: AccountContent = {
   typing: 'Chach печатает…',
   chatPlaceholder: 'Спросите об учёбе или поступлении',
   serverUnavailable: 'Не удалось связаться с сервером',
-  geminiBusy: 'Gemini временно недоступен — повторите вопрос через несколько секунд.',
+  aiBusy: 'AI-сервис временно недоступен — повторите вопрос через несколько секунд.',
   chachFailed: 'Chach пока не ответил',
   mbtiTitle: 'Тест психотипа MBTI',
   mbtiSubtitle: '40 вопросов по четырём шкалам. Это профориентационный ориентир, а не психологическая диагностика.',
@@ -289,7 +289,7 @@ const kk: AccountContent = {
   typing: 'Chach жазып жатыр…',
   chatPlaceholder: 'Оқу немесе оқуға түсу туралы сұраңыз',
   serverUnavailable: 'Сервермен байланысу мүмкін болмады',
-  geminiBusy: 'Gemini уақытша қолжетімсіз — бірнеше секундтан кейін қайталап көріңіз.',
+  aiBusy: 'AI сервисі уақытша қолжетімсіз — бірнеше секундтан кейін қайталап көріңіз.',
   chachFailed: 'Chach әзірге жауап бермеді',
   mbtiTitle: 'MBTI психотип тесті',
   mbtiSubtitle: 'Төрт шкала бойынша 40 сұрақ. Бұл психологиялық диагноз емес, кәсіптік бағдарға арналған нұсқау.',
@@ -410,7 +410,7 @@ const en: AccountContent = {
   typing: 'Chach is typing…',
   chatPlaceholder: 'Ask about studying or admissions',
   serverUnavailable: 'Could not reach the server',
-  geminiBusy: 'Gemini is temporarily unavailable — try again in a few seconds.',
+  aiBusy: 'The AI service is temporarily unavailable — try again in a few seconds.',
   chachFailed: 'Chach could not answer yet',
   mbtiTitle: 'MBTI personality-style assessment',
   mbtiSubtitle: '40 questions across four scales. This is a career-guidance aid, not a psychological diagnosis.',

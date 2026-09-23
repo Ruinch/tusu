@@ -124,16 +124,31 @@ npm run preview
 - Сервис фокусируется на этапе выбора стратегии, программ и подготовки документов и не заменяет собой государственные порталы подачи (egov, Universitaly, Common App).
 - Скоринг вероятности поступления носит индикативно-диагностический характер и стимулирует абитуриента закрывать пробелы в тестах до дедлайнов.
 
-## Chach: Gemini API
+## Chach: OpenAI через Supabase
 
-Для локальной разработки создайте файл `.env.local` в корне проекта:
+Chach обращается к защищённой Supabase Edge Function `chach`, а она вызывает OpenAI Responses API. По умолчанию используется компактная модель `gpt-6-luna` с низким уровнем reasoning. Браузер отправляет только Supabase JWT пользователя; OpenAI-ключ в клиентскую сборку не попадает.
+
+В **Supabase Dashboard → Edge Functions → Secrets** добавьте:
 
 ```env
-GEMINI_API_KEY=ваш_ключ_gemini
-GEMINI_MODEL=gemini-3.5-flash-lite
+OPENAI_API_KEY=ваш_ключ_openai
 ```
 
-Команда `npm run dev` поднимает server-side endpoint `/api/chach`. Ключ не передаётся в браузер. По умолчанию используется `gemini-3.5-flash-lite`; при необходимости модель можно поменять через серверную переменную `GEMINI_MODEL`. Для production перенесите обработчик из `vite.config.ts` в серверную или serverless-функцию вашего хостинга и сохраните `GEMINI_API_KEY` и `GEMINI_MODEL` в его secrets.
+Опционально можно задать совместимую модель и ограничить разрешённые адреса сайта:
+
+```env
+OPENAI_MODEL=gpt-6-luna
+CHACH_ALLOWED_ORIGINS=http://localhost:5173,https://ваш-домен.kz
+```
+
+Затем самостоятельно разверните функцию из `supabase/functions/chach`. Эквивалентные команды Supabase CLI:
+
+```bash
+supabase secrets set OPENAI_API_KEY=ваш_ключ_openai
+supabase functions deploy chach
+```
+
+Не помещайте `OPENAI_API_KEY` в `.env.local`, переменную с префиксом `VITE_` или исходный код. `OPENAI_MODEL` хранится на стороне Supabase и по умолчанию не требуется. Функция требует авторизованного пользователя, ограничивает размер диалога, использует `store: false`, короткий таймаут и не возвращает браузеру текст ошибок провайдера. Перед публичным запуском задайте `CHACH_ALLOWED_ORIGINS`, лимит бюджета OpenAI и постоянный rate limit на уровне проекта.
 
 ## Защита регистрации
 
