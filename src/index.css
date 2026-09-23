@@ -722,14 +722,18 @@
 .theme-light.oxide-shell [class*="bg-zinc-900"],
 .theme-light.oxide-shell [class*="bg-zinc-800"] { background-color: var(--oxide-panel) !important; }
 
-/* Light palette: neutral white surfaces and cool teal accents, with no warm beige or dark leftovers. */
+/* Light palette: neutral white surfaces with one soft-blue accent recipe. */
 .theme-light.oxide-shell {
   --oxide-bg: #f6f8fb;
   --oxide-panel: #ffffff;
   --oxide-line: #cbd5e1;
   --oxide-text: #16202a;
   --oxide-muted: #5e6b7a;
-  --oxide-teal: #2563eb;
+  --oxide-teal: #3f6f9f;
+  --oxide-accent-fill: #dbeafe;
+  --oxide-accent-fill-hover: #bfdbfe;
+  --oxide-accent-border: #60a5fa;
+  --oxide-accent-ink: #0d1110;
   background: #eef2f6 !important;
 }
 .theme-light.oxide-shell .punch-terminal {
@@ -742,15 +746,15 @@
 .theme-light.oxide-shell .punch-card,
 .theme-light.oxide-shell .punch-modal-surface,
 .theme-light.oxide-shell .punch-auth-card { background: #ffffff !important; }
-.theme-light.oxide-shell .punch-card:hover { box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .35); }
+.theme-light.oxide-shell .punch-card:hover { box-shadow: inset 0 0 0 1px rgba(96, 165, 250, .42); }
 .theme-light.oxide-shell .oxide-hero {
   background-color: #ffffff !important;
-  background-image: linear-gradient(rgba(37, 99, 235, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 235, .09) 1px, transparent 1px) !important;
+  background-image: linear-gradient(rgba(96, 165, 250, .10) 1px, transparent 1px), linear-gradient(90deg, rgba(96, 165, 250, .10) 1px, transparent 1px) !important;
 }
 .theme-light.oxide-shell .oxide-hero::before {
-  background: repeating-radial-gradient(circle, transparent 0 68px, rgba(37, 99, 235, .15) 69px 70px, transparent 71px 112px), repeating-conic-gradient(from 0deg, transparent 0deg 14.4deg, rgba(37, 99, 235, .09) 14.5deg 14.7deg, transparent 14.8deg 30deg);
+  background: repeating-radial-gradient(circle, transparent 0 68px, rgba(96, 165, 250, .20) 69px 70px, transparent 71px 112px), repeating-conic-gradient(from 0deg, transparent 0deg 14.4deg, rgba(96, 165, 250, .12) 14.5deg 14.7deg, transparent 14.8deg 30deg);
 }
-.theme-light.oxide-shell .oxide-hero::after { border-color: rgba(37, 99, 235, .22); }
+.theme-light.oxide-shell .oxide-hero::after { border-color: rgba(96, 165, 250, .34); }
 .theme-light.oxide-shell :is(input, select, textarea),
 .theme-light.oxide-shell .language-switcher,
 .theme-light.oxide-shell .punch-auth-action { background: #ffffff !important; }
@@ -759,9 +763,11 @@
   background-image: linear-gradient(rgba(94, 107, 122, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(94, 107, 122, .09) 1px, transparent 1px);
 }
 .theme-light.oxide-shell .choice-card--selected {
-  background: linear-gradient(135deg, rgba(37, 99, 235, .16), rgba(255, 255, 255, .98) 58%) !important;
+  color: var(--oxide-accent-ink) !important;
+  border-color: var(--oxide-accent-border) !important;
+  background: var(--oxide-accent-fill) !important;
 }
-.theme-light.oxide-shell .choice-card--selected::after { background: linear-gradient(90deg, transparent, rgba(37, 99, 235, .20), transparent); }
+.theme-light.oxide-shell .choice-card--selected::after { background: linear-gradient(90deg, transparent, rgba(96, 165, 250, .24), transparent); }
 .theme-light.oxide-shell .compare-matrix { background: #ffffff !important; }
 .theme-light.oxide-shell .compare-matrix thead,
 .theme-light.oxide-shell .compare-matrix thead tr,
@@ -770,13 +776,45 @@
 .theme-light.oxide-shell .compare-matrix tbody tr:nth-child(odd) { background: #ffffff !important; }
 .theme-light.oxide-shell .compare-matrix .sticky { background: #e8eef4 !important; }
 
-/* Selected information cards must stay readable on the light canvas. */
+/* Every accent surface in the light theme uses the same pale blue as selected cards. */
+.theme-light.oxide-shell .punch-logo,
+.theme-light.oxide-shell .punch-primary,
+.theme-light.oxide-shell .punch-auth-action[class*="bg-zinc-100"],
+.theme-light.oxide-shell .choice-selection-mark,
+.theme-light.oxide-shell .language-switcher .language-switcher__active,
+.theme-light.oxide-shell [class*="bg-zinc-100"],
+.theme-light.oxide-shell [class*="bg-emerald-"],
+.theme-light.oxide-shell [class*="bg-sky-"],
+.theme-light.oxide-shell [class*="bg-blue-"] {
+  color: var(--oxide-accent-ink) !important;
+  border-color: var(--oxide-accent-border) !important;
+  background: var(--oxide-accent-fill) !important;
+  box-shadow: none !important;
+}
+.theme-light.oxide-shell .punch-primary:hover,
+.theme-light.oxide-shell .punch-auth-action[class*="bg-zinc-100"]:hover,
+.theme-light.oxide-shell [class*="bg-zinc-100"]:hover,
+.theme-light.oxide-shell [class*="bg-emerald-"]:hover,
+.theme-light.oxide-shell [class*="bg-sky-"]:hover,
+.theme-light.oxide-shell [class*="bg-blue-"]:hover {
+  background: var(--oxide-accent-fill-hover) !important;
+  filter: none;
+}
+.theme-light.oxide-shell [class*="from-sky-"] {
+  background-image: linear-gradient(135deg, var(--oxide-accent-fill), #ffffff) !important;
+}
 .theme-light.oxide-shell [class*="bg-sky-950"],
-.theme-light.oxide-shell [class*="bg-sky-900"] { background-color: #dbeafe !important; }
-.theme-light.oxide-shell [class*="border-sky-"] { border-color: #60a5fa !important; }
-.theme-light.oxide-shell [class*="text-sky-"] { color: #1d4ed8 !important; }
-.theme-light.oxide-shell [class*="bg-emerald-950"] { background-color: #dbeafe !important; }
-.theme-light.oxide-shell [class*="border-emerald-"] { border-color: #60a5fa !important; }
+.theme-light.oxide-shell [class*="bg-sky-900"] { background-color: var(--oxide-accent-fill) !important; }
+.theme-light.oxide-shell [class*="border-sky-"],
+.theme-light.oxide-shell [class*="border-emerald-"],
+.theme-light.oxide-shell [class*="border-blue-"] { border-color: var(--oxide-accent-border) !important; }
+.theme-light.oxide-shell [class*="bg-emerald-950"] { background-color: var(--oxide-accent-fill) !important; }
+.theme-light.oxide-shell [class*="accent-emerald-"],
+.theme-light.oxide-shell [class*="accent-sky-"],
+.theme-light.oxide-shell [class*="accent-blue-"] { accent-color: var(--oxide-accent-border); }
+.theme-light.oxide-shell [class*="decoration-emerald-"],
+.theme-light.oxide-shell [class*="decoration-sky-"],
+.theme-light.oxide-shell [class*="decoration-blue-"] { text-decoration-color: var(--oxide-accent-border) !important; }
 .theme-light.oxide-shell .punch-footer {
   background: #f6f8fb !important;
   border-top-color: var(--oxide-line) !important;
