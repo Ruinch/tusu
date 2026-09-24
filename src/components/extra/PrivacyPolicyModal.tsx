@@ -1,18 +1,619 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, Database, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Cloud,
+  ExternalLink,
+  HardDrive,
+  MessageCircle,
+  ShieldCheck,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLanguage, type AppLanguage } from '../../context/LanguageContext';
+import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
 
-const policyVersion = '1.0';
-const effectiveDate = '22 сентября 2026 года';
 const operatorName = import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim();
+const operatorId = import.meta.env.VITE_TYSU_OPERATOR_ID?.trim();
 const operatorAddress = import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim();
 const privacyEmail = import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim();
 const kzResidencyConfirmed = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ';
 const supportTelegramUrl = 'https://t.me/Chach_ruina';
+const supabasePrivacyUrl = 'https://supabase.com/privacy';
+const openAiDataControlsUrl = 'https://developers.openai.com/api/docs/guides/your-data';
 
-function ContactValue() {
-  if (!privacyEmail) return <span className="text-amber-200">будет указан оператором до публичного запуска</span>;
-  return <a className="text-emerald-400 hover:text-emerald-300" href={`mailto:${privacyEmail}`}>{privacyEmail}</a>;
+type DetailItem = readonly [title: string, text: string];
+type ProviderItem = {
+  name: string;
+  purpose: string;
+  data: string;
+  note: string;
+  href?: string;
+  linkLabel?: string;
+};
+type SectionCopy = {
+  title: string;
+  intro?: string;
+  items?: readonly DetailItem[];
+  bullets?: readonly string[];
+  note?: string;
+};
+type PolicyCopy = {
+  close: string;
+  label: string;
+  title: string;
+  effectiveDate: string;
+  intro: (version: string, date: string) => string;
+  warningTitle: string;
+  warning: string;
+  cards: readonly [DetailItem, DetailItem, DetailItem, DetailItem];
+  operatorTitle: string;
+  operatorIntro: string;
+  operatorLabels: readonly [name: string, id: string, address: string, contact: string];
+  pending: string;
+  supportLead: string;
+  supportNote: string;
+  sectionsBeforeProviders: readonly SectionCopy[];
+  providersTitle: string;
+  providersIntro: string;
+  providers: readonly ProviderItem[];
+  crossBorder: string;
+  residencyConfirmed: string;
+  residencyPending: string;
+  noSale: string;
+  sectionsAfterProviders: readonly [SectionCopy, SectionCopy, SectionCopy, SectionCopy];
+  rightsTitle: string;
+  rights: readonly string[];
+  requestText: string;
+  responseTerms: string;
+  lawTitle: string;
+  lawText: string;
+  lawLabel: string;
+  rulesLabel: string;
+  lawUrl: string;
+  rulesUrl: string;
+  understood: string;
+};
+
+const POLICY_COPY = {
+  ru: {
+    close: 'Закрыть политику конфиденциальности',
+    label: 'TYSU.AI · PRIVACY',
+    title: 'Политика конфиденциальности и обработки данных',
+    effectiveDate: '24 сентября 2026 года',
+    intro: (version, date) => `Без юридического тумана: что остаётся на вашем устройстве, что попадает в облако и что вы отправляете AI‑сервисам. Версия ${version}, действует с ${date}.`,
+    warningTitle: 'Публичный запуск ещё не готов',
+    warning: 'Не заполнены все реквизиты оператора или не подтверждено размещение основной базы в Казахстане. Поэтому регистрация новых аккаунтов в публичной версии заблокирована.',
+    cards: [
+      ['Локально по умолчанию', 'Анкета, тесты, портфолио и настройки сначала хранятся в браузере.'],
+      ['Облако для синхронизации', 'При входе маршрут и прогресс сохраняются в Supabase для восстановления на другом устройстве.'],
+      ['AI — только по вашей команде', 'После отправки Chach получает до 12 последних сообщений диалога, язык и псевдонимный ID.'],
+      ['Без продажи и рекламы', 'Мы не продаём данные, не передаём их рекламным сетям и не используем аналитические cookies.'],
+    ],
+    operatorTitle: '1. Кто отвечает за данные',
+    operatorIntro: 'Оператор TYSU.AI определяет цели и способы обработки персональных данных.',
+    operatorLabels: ['Оператор', 'БИН/ИИН оператора', 'Адрес', 'Запросы по данным'],
+    pending: 'будет указано до публичного запуска',
+    supportLead: 'Техническая поддержка: Рамазан · @Chach_ruina.',
+    supportNote: 'Не отправляйте в Telegram паспорта, ИИН, пароли или запросы на удаление — для этого используйте email оператора.',
+    sectionsBeforeProviders: [
+      {
+        title: '2. Какие данные мы обрабатываем',
+        intro: 'Состав данных зависит от того, какие функции вы используете.',
+        items: [
+          ['Аккаунт и согласие', 'Имя, фамилия, отчество (если указано), никнейм, возраст, email, версия и время согласия. Пароль передаётся в Supabase Auth и не записывается TYSU.AI в браузер или базу маршрутов.'],
+          ['Маршрут поступления', 'Уровень образования, год, направления, GPA, баллы IELTS/SAT/ЕНТ/TOEFL/Duolingo, предметы, олимпиады, проекты, бюджет, страны, заметки, выполненные задачи и идентификаторы сравниваемых университетов.'],
+          ['По желанию', 'Итоги тестов, текст портфолио и названия выбранных файлов. Содержимое файлов не читается и не загружается.'],
+          ['Chach и «Кампусы»', 'До 12 последних сообщений Chach, язык и псевдонимный ID. Для кампусов — название вуза, ROR ID и вопрос.'],
+          ['Технические', 'Язык, тема, токены сессии, ID запроса и ошибки. Хостинг и внешние сервисы могут обрабатывать IP‑адрес, браузер, время и заголовки запроса.'],
+        ],
+        note: 'Не вводите в TYSU.AI ИИН, паспорта, банковские реквизиты, пароли, медицинские или чужие персональные данные.',
+      },
+      {
+        title: '3. Зачем это нужно',
+        bullets: [
+          'Создать аккаунт, поддерживать вход и синхронизировать маршрут.',
+          'Рассчитать на устройстве рекомендации, риски и дорожную карту.',
+          'Сформировать CV и календарь без загрузки файлов на сервер.',
+          'Ответить через Chach и показать открытые материалы о кампусах.',
+          'Защищать сервис, исправлять ошибки и отвечать на обращения.',
+        ],
+        note: 'Правовое основание — ваше согласие при регистрации. Отдельные операции выполняются только по вашему запросу; в прямо предусмотренных законом случаях обработка может продолжаться без согласия. Согласие действует до достижения целей или отзыва. Данные не публикуются. Рекомендации — ориентир, а не диагноз или гарантия поступления.',
+      },
+      {
+        title: '4. Где данные находятся',
+        items: [
+          ['На устройстве', 'Профиль, этап маршрута, задачи, локальная копия аккаунта, портфолио, тесты, тема, язык, согласие и сессия хранятся в localStorage.'],
+          ['В Supabase', 'Email, аутентификация, отображаемое имя, согласие, маршрут и задачи. Портфолио и файлы в текущей версии туда не отправляются.'],
+          ['Временно', 'История Chach живёт в памяти страницы до перезагрузки. TYSU.AI не создаёт свой серверный архив диалогов.'],
+        ],
+      },
+    ],
+    providersTitle: '5. Кому мы передаём данные',
+    providersIntro: 'Только сервисам, без которых не работает выбранная вами функция.',
+    providers: [
+      { name: 'Supabase', purpose: 'Аккаунт и синхронизация', data: 'Email и пароль для аутентификации, ID, имя, согласие, маршрут и прогресс. Supabase Auth хранит пароль в виде защищённого хэша; TYSU.AI его не сохраняет.', note: 'Доступ к строкам ограничен аккаунтом.', href: supabasePrivacyUrl, linkLabel: 'Правила Supabase' },
+      { name: 'OpenAI API', purpose: 'Ответы Chach', data: 'Текст последних сообщений, язык и псевдонимный safety ID.', note: 'Запрос уходит с store: false и по умолчанию не идёт на обучение. Защитные журналы могут хранить содержимое до 30 дней.', href: openAiDataControlsUrl, linkLabel: 'Обработка API‑данных OpenAI' },
+      { name: 'Vercel и серверные платформы', purpose: 'Передача запросов Chach и CampusTrace', data: 'Для Chach — сессионный токен, язык и до 12 сообщений; для стандартного CampusTrace — поисковый текст, ROR ID и вопрос. Также обрабатываются IP‑адрес и заголовки.', note: 'Токен нужен для проверки входа и не передаётся OpenAI. Конкретная платформа зависит от конфигурации оператора.' },
+      { name: 'CampusTrace и источники', purpose: 'Поиск кампусов', data: 'Поисковый текст, ROR ID и вопрос; профиль поступающего не передаётся.', note: 'Ответ доступен из кэша до 6 часов. Вопрос попадает в URL и может дольше сохраняться в технических журналах хостинга. Не включайте личные данные.' },
+      { name: 'Groq и/или Cerebras', purpose: 'AI‑ответ о кампусе', data: 'Если AI‑модуль CampusTrace включён — ваш вопрос и пронумерованные фрагменты открытых источников; профиль поступающего и данные аккаунта не передаются.', note: 'Сначала используется Groq; при ошибке или лимите тот же запрос может быть передан резервному провайдеру Cerebras.' },
+      { name: 'Хостинг, CDN, Google Fonts и внешние изображения', purpose: 'Доставка сайта, шрифтов и медиаматериалов', data: 'IP‑адрес, URL ресурса, заголовки, время, браузер и диагностические записи.', note: 'При открытии сайта браузер напрямую обращается к Google Fonts, а при просмотре кампуса — к хосту изображения. Сроки журналов задают провайдеры.' },
+    ],
+    crossBorder: 'Зарубежные AI‑ и инфраструктурные сервисы могут обрабатывать данные за пределами Казахстана. Устанавливая отметку при регистрации, вы явно соглашаетесь на описанные сбор, обработку, передачу получателям и трансграничную передачу данных в объёме, нужном для выбранной функции.',
+    residencyConfirmed: 'Для этой сборки оператор подтвердил регион основной базы в Казахстане. Трансграничная передача в описанные выше сервисы при этом сохраняется.',
+    residencyPending: 'Размещение основной базы в Казахстане не подтверждено; до подтверждения новые аккаунты в публичной версии не создаются.',
+    noSale: 'Мы не продаём и не сдаём в аренду данные, не строим рекламные профили и не передаём данные рекламным сетям.',
+    sectionsAfterProviders: [
+      {
+        title: '6. Сроки хранения',
+        items: [
+          ['Браузер', 'До сброса маршрута, очистки данных сайта или удаления с устройства.'],
+          ['Аккаунт', 'До удаления аккаунта, отзыва согласия или прекращения цели. Автоматического срока удаления неактивного аккаунта сейчас нет.'],
+          ['Chach', 'До перезагрузки страницы в интерфейсе; до 30 дней в защитных журналах OpenAI при стандартных настройках.'],
+          ['«Кампусы» и журналы', 'Ответ доступен из кэша до 6 часов. Вопрос также попадает в URL и может храниться в технических журналах в течение срока, установленного хостингом. Закон может требовать более долгого хранения.'],
+        ],
+      },
+      {
+        title: '8. Безопасность',
+        bullets: ['HTTPS и Supabase Auth с хэшированием паролей.', 'Доступ аккаунта только к своим строкам базы.', 'Ограничения размера, частоты и длительности Chach‑запросов.', 'Нет загрузки файлов портфолио и серверного архива Chach.'],
+        note: 'Абсолютную безопасность гарантировать нельзя. Используйте уникальный пароль и не передавайте секреты или оригиналы документов.',
+      },
+      {
+        title: '9. Несовершеннолетние',
+        intro: 'Сервис создан для абитуриентов, среди которых есть несовершеннолетние. Если по закону вы не можете сами дать действительное согласие, покажите политику родителю или опекуну и не создавайте аккаунт без их участия и согласия.',
+      },
+      {
+        title: '10. Изменения политики',
+        intro: 'Мы обновляем версию и дату в начале документа. Если существенно изменятся цели, данные, получатели или трансграничная передача, попросим новое согласие.',
+      },
+    ],
+    rightsTitle: '7. Ваши права',
+    rights: [
+      'узнать о наличии, составе, целях, источниках, способах и сроках обработки;',
+      'получить доступ, исправить данные, потребовать блокирования или удаления;',
+      'отозвать согласие и прекратить будущую обработку, если закон не требует иного;',
+      'обратиться в уполномоченный орган или суд.',
+    ],
+    requestText: 'Напишите оператору с email аккаунта, укажите суть запроса. Мы можем попросить подтвердить владение аккаунтом. Сброс очищает браузер, но не удаляет облачный аккаунт.',
+    responseTerms: 'Сведения предоставляются либо мотивированный отказ направляется в течение 3 рабочих дней, если закон не установил иной срок. После отзыва согласия обработка прекращается либо направляется мотивированный отказ в течение 15 рабочих дней.',
+    lawTitle: '11. Применимое право',
+    lawText: 'Для пользователей в Казахстане политика применяется с учётом Закона РК «О персональных данных и их защите», правил сбора и обработки и других применимых норм.',
+    lawLabel: 'Закон в ИПС «Әділет»',
+    rulesLabel: 'Правила сбора и обработки',
+    lawUrl: 'https://adilet.zan.kz/rus/docs/Z1300000094',
+    rulesUrl: 'https://adilet.zan.kz/rus/docs/V2000021498',
+    understood: 'Понятно',
+  },
+  kk: {
+    close: 'Құпиялылық және деректерді өңдеу саясатын жабу',
+    label: 'TYSU.AI · ҚҰПИЯЛЫЛЫҚ',
+    title: 'Құпиялылық және деректерді өңдеу саясаты',
+    effectiveDate: '2026 жылғы 24 қыркүйек',
+    intro: (version, date) => `Қарапайым тілмен: қандай ақпарат құрылғыңызда қалады, бұлтқа не түседі және AI сервистеріне нені өзіңіз жібересіз. ${version} нұсқасы. Күшіне ену күні: ${date}.`,
+    warningTitle: 'Жария іске қосуға әлі дайын емес',
+    warning: 'Оператордың барлық деректемелері толтырылмаған немесе негізгі деректер базасының Қазақстанда орналасуы расталмаған. Сондықтан жария нұсқада жаңа аккаунттарды тіркеу бұғатталған.',
+    cards: [
+      ['Әдепкіде — құрылғыда', 'Сауалнама, тесттер, портфолио және баптаулар алдымен браузерде сақталады.'],
+      ['Синхрондауға арналған бұлт', 'Аккаунтқа кіргенде бағыт пен ілгерілеу басқа құрылғыда қалпына келтіру үшін Supabase-те сақталады.'],
+      ['AI — тек сіздің пәрменіңізбен', 'Сұрауыңыздан кейін Chach ағымдағы диалогтың соңғы 12 хабарламасына дейін, интерфейс тілін және псевдонимделген идентификаторды алады.'],
+      ['Деректер сатылмайды', 'Біз деректерді сатпаймыз, жарнама желілеріне бермейміз және аналитикалық cookies қолданбаймыз.'],
+    ],
+    operatorTitle: '1. Деректерге кім жауап береді',
+    operatorIntro: 'TYSU.AI операторы дербес деректерді жинау және өңдеу мақсаттары мен тәсілдерін айқындайды.',
+    operatorLabels: ['Оператор', 'Оператордың БСН/ЖСН-і', 'Мекенжай', 'Деректер жөніндегі сұраулар'],
+    pending: 'жария іске қосылғанға дейін көрсетіледі',
+    supportLead: 'Техникалық қолдау: Рамазан · @Chach_ruina.',
+    supportNote: 'Telegram арқылы паспорт, ЖСН, пароль немесе жою туралы сұрау жібермеңіз — ол үшін оператордың email-ін пайдаланыңыз.',
+    sectionsBeforeProviders: [
+      {
+        title: '2. Қандай деректерді өңдейміз',
+        intro: 'Деректер құрамы сіз қолданатын функцияларға байланысты.',
+        items: [
+          ['Аккаунт және келісім', 'Аты, тегі, әкесінің аты (көрсетілсе), никнейм, жас, email, келісімнің нұсқасы мен уақыты. Пароль Supabase Auth-қа беріледі және TYSU.AI оны браузерге немесе бағыттар базасына жазбайды.'],
+          ['Оқуға түсу бағыты', 'Білім деңгейі, жыл, бағыттар, GPA, IELTS/SAT/ҰБТ/TOEFL/Duolingo балдары, пәндер, олимпиадалар, жобалар, бюджет, елдер, жазбалар, орындалған тапсырмалар және салыстырылатын ЖОО идентификаторлары.'],
+          ['Қалауыңыз бойынша', 'Тест нәтижелері, портфолио мәтіні және таңдалған файлдардың атаулары. Файлдардың мазмұны оқылмайды және жүктелмейді.'],
+          ['Chach және «Кампустар»', 'Chach-тағы соңғы 12 хабарламаға дейін, тіл және псевдонимделген идентификатор. Кампустар үшін — ЖОО атауы, ROR ID және сұрақ.'],
+          ['Техникалық деректер', 'Тіл, интерфейс тақырыбы, сессия токендері, сұрау ID-сі және қателер. Хостинг пен сыртқы сервистер IP-мекенжайды, браузерді, уақытты және сұрау тақырыптарын өңдеуі мүмкін.'],
+        ],
+        note: 'TYSU.AI-ға ЖСН, паспорт, банк деректемелері, пароль, медициналық немесе басқа адамның дербес деректерін енгізбеңіз.',
+      },
+      {
+        title: '3. Деректер не үшін керек',
+        bullets: [
+          'Аккаунт құру, кіруді қолдау және бағытты синхрондау.',
+          'Құрылғыда ұсынымдар, тәуекелдер және жол картасын есептеу.',
+          'Файлдарды серверге жүктемей CV және күнтізбе жасау.',
+          'Chach арқылы жауап беру және кампустар туралы ашық материалдарды көрсету.',
+          'Сервисті қорғау, қателерді түзету және өтініштерге жауап беру.',
+        ],
+        note: 'Құқықтық негіз — тіркелу кезіндегі келісіміңіз. Жекелеген операциялар тек сіздің сұрауыңыз бойынша орындалады; заңда тікелей көзделген жағдайларда өңдеу келісімсіз жалғасуы мүмкін. Келісім мақсаттарға жеткенге немесе кері қайтарып алынғанға дейін қолданылады. Деректер жария етілмейді. Ұсынымдар — бағдар, диагноз немесе оқуға түсу кепілдігі емес.',
+      },
+      {
+        title: '4. Деректер қайда орналасады',
+        items: [
+          ['Құрылғыда', 'Профиль, бағыт кезеңі, тапсырмалар, аккаунттың жергілікті көшірмесі, портфолио, тесттер, интерфейс тақырыбы, тіл, келісім және сессия localStorage-та сақталады.'],
+          ['Supabase-те', 'Email, аутентификация, көрсетілетін ат, келісім, бағыт және тапсырмалар. Қазіргі нұсқада портфолио мен файлдар ол жаққа жіберілмейді.'],
+          ['Уақытша', 'Chach тарихы бет қайта жүктелгенге дейін жадыда болады. TYSU.AI диалогтардың жеке серверлік мұрағатын құрмайды.'],
+        ],
+      },
+    ],
+    providersTitle: '5. Деректерді кімге береміз',
+    providersIntro: 'Тек сіз таңдаған функцияның жұмысына қажет сервистерге.',
+    providers: [
+      { name: 'Supabase', purpose: 'Аккаунт және синхрондау', data: 'Аутентификацияға арналған email мен пароль, ID, ат, келісім, бағыт және ілгерілеу. Supabase Auth парольді қорғалған хэш түрінде сақтайды; TYSU.AI оны сақтамайды.', note: 'Әр аккаунт дерекқордағы тек өз жазбаларына қол жеткізе алады.', href: supabasePrivacyUrl, linkLabel: 'Supabase құпиялылық саясаты' },
+      { name: 'OpenAI API', purpose: 'Chach жауаптары', data: 'Соңғы хабарламалардың мәтіні, тіл және псевдонимделген қауіпсіздік идентификаторы.', note: 'Сұрау store: false параметрімен жіберіледі және әдепкіде модельдерді оқытуға қолданылмайды. Қауіпсіздік журналдары мазмұнды 30 күнге дейін сақтауы мүмкін.', href: openAiDataControlsUrl, linkLabel: 'OpenAI API деректерін өңдеу' },
+      { name: 'Vercel және серверлік платформалар', purpose: 'Chach және CampusTrace сұрауларын жеткізу', data: 'Chach үшін — сессия токені, тіл және 12 хабарламаға дейін; стандартты CampusTrace үшін — іздеу мәтіні, ROR ID және сұрақ. IP-мекенжай мен сұрау тақырыптары да өңделеді.', note: 'Токен кіруді тексеруге қажет және OpenAI-ға берілмейді. Нақты платформа оператор баптауларына байланысты.' },
+      { name: 'CampusTrace және дереккөздер', purpose: 'Кампустарды іздеу', data: 'Іздеу мәтіні, ROR ID және сұрақ; талапкердің профилі берілмейді.', note: 'Жауап кэштен 6 сағатқа дейін қолжетімді. Сұрақ URL-ға түседі және хостингтің техникалық журналдарында ұзағырақ сақталуы мүмкін. Дербес деректерді қоспаңыз.' },
+      { name: 'Groq және/немесе Cerebras', purpose: 'Кампус туралы AI жауабы', data: 'CampusTrace AI модулі қосылса — сұрағыңыз және ашық дереккөздердің нөмірленген үзінділері; талапкер профилі мен аккаунт деректері берілмейді.', note: 'Алдымен Groq қолданылады; қате немесе лимит болса, сол сұрау резервтік Cerebras провайдеріне берілуі мүмкін.' },
+      { name: 'Хостинг, CDN, Google Fonts және сыртқы суреттер', purpose: 'Сайтты, қаріптер мен медианы жеткізу', data: 'IP-мекенжай, ресурс URL-ы, сұрау тақырыптары, уақыт, браузер және диагностикалық жазбалар.', note: 'Сайт ашылғанда браузер Google Fonts-қа, ал кампус қаралғанда сурет хостына тікелей қосылады. Журнал мерзімдерін провайдерлер белгілейді.' },
+    ],
+    crossBorder: 'Шетелдік AI және инфрақұрылым сервистері деректерді Қазақстаннан тыс жерде өңдеуі мүмкін. Тіркелу кезінде белгі қою арқылы сіз таңдалған функцияға қажетті көлемде сипатталған жинауға, өңдеуге, алушыларға беруге және трансшекаралық беруге тікелей келісесіз.',
+    residencyConfirmed: 'Оператор осы жинақ үшін негізгі деректер базасының Қазақстандағы өңірін растады. Жоғарыда сипатталған сервистерге трансшекаралық беру жалғасуы мүмкін.',
+    residencyPending: 'Негізгі деректер базасының Қазақстанда орналасуы расталмаған; расталғанға дейін жария нұсқада жаңа аккаунттар құрылмайды.',
+    noSale: 'Біз деректерді сатпаймыз немесе жалға бермейміз, жарнамалық профиль құрмаймыз және жарнама желілеріне бермейміз.',
+    sectionsAfterProviders: [
+      {
+        title: '6. Сақтау мерзімдері',
+        items: [
+          ['Браузер', 'Бағытты бастапқы күйге қайтарғанға, сайт деректерін тазалағанға немесе құрылғыдан жойғанға дейін.'],
+          ['Аккаунт', 'Аккаунт жойылғанға, келісім кері қайтарып алынғанға немесе мақсат тоқтағанға дейін. Қазір белсенді емес аккаунттарды автоматты жою мерзімі жоқ.'],
+          ['Chach', 'Интерфейсте бет қайта жүктелгенге дейін; стандартты баптауларда OpenAI қауіпсіздік журналдарында 30 күнге дейін.'],
+          ['«Кампустар» және журналдар', 'Жауап кэштен 6 сағатқа дейін қолжетімді. Сұрақ URL-ға да түседі және хостинг белгілеген мерзім бойы техникалық журналдарда сақталуы мүмкін. Заң ұзағырақ сақтауды талап етуі мүмкін.'],
+        ],
+      },
+      {
+        title: '8. Қауіпсіздік',
+        bullets: ['HTTPS және парольдерді хэштейтін Supabase Auth.', 'Аккаунттың дерекқордағы тек өз жазбаларына қол жеткізуі.', 'Chach сұрауларының көлемін, жиілігін және ұзақтығын шектеу.', 'Портфолио файлдарын жүктемеу және Chach-тың серверлік мұрағатының болмауы.'],
+        note: 'Толық қауіпсіздікке кепілдік беру мүмкін емес. Бірегей пароль қолданыңыз және құпияларды немесе құжаттардың түпнұсқаларын жібермеңіз.',
+      },
+      {
+        title: '9. Кәмелетке толмағандар',
+        intro: 'Сервис талапкерлерге арналған, олардың арасында кәмелетке толмағандар да бар. Егер заң бойынша өзіңіз жарамды келісім бере алмасаңыз, саясатты ата-анаңызға немесе қамқоршыңызға көрсетіп, олардың қатысуы мен келісімінсіз аккаунт құрмаңыз.',
+      },
+      {
+        title: '10. Саясаттағы өзгерістер',
+        intro: 'Құжаттың басындағы нұсқа мен күнді жаңартамыз. Мақсаттар, деректер, алушылар немесе трансшекаралық беру елеулі өзгерсе, жаңа келісім сұраймыз.',
+      },
+    ],
+    rightsTitle: '7. Сіздің құқықтарыңыз',
+    rights: [
+      'деректердің бар-жоғын, құрамын, мақсаттарын, көздерін, өңдеу тәсілдері мен мерзімдерін білу;',
+      'өз деректеріңізге қол жеткізу, оларды түзету, бұғаттау немесе жоюды талап ету;',
+      'заң өзгеше талап етпесе, келісімді кері қайтарып алып, болашақ өңдеуді тоқтату;',
+      'уәкілетті органға немесе сотқа жүгіну.',
+    ],
+    requestText: 'Аккаунттың email-інен операторға жазып, сұрау мәнін көрсетіңіз. Аккаунтқа иелік ететініңізді растауды сұрауымыз мүмкін. Бағытты нөлдеу браузердегі деректерді тазартады, бірақ бұлттағы аккаунтты жоймайды.',
+    responseTerms: 'Заңда өзге мерзім көзделмесе, ақпарат беріледі немесе дәлелді бас тарту 3 жұмыс күні ішінде жіберіледі. Келісім кері қайтарып алынғаннан кейін өңдеу тоқтатылады не 15 жұмыс күні ішінде дәлелді бас тарту жіберіледі.',
+    lawTitle: '11. Қолданылатын құқық',
+    lawText: 'Қазақстандағы пайдаланушылар үшін саясат ҚР «Дербес деректер және оларды қорғау туралы» Заңы, деректерді жинау және өңдеу қағидалары және басқа қолданылатын нормалар ескеріле отырып қолданылады.',
+    lawLabel: '«Әділет» жүйесіндегі заң',
+    rulesLabel: 'Жинау және өңдеу қағидалары',
+    lawUrl: 'https://adilet.zan.kz/kaz/docs/Z1300000094',
+    rulesUrl: 'https://adilet.zan.kz/kaz/docs/V2000021498',
+    understood: 'Түсінікті',
+  },
+  en: {
+    close: 'Close the privacy and data processing policy',
+    label: 'TYSU.AI · PRIVACY',
+    title: 'Privacy and Data Processing Policy',
+    effectiveDate: '24 September 2026',
+    intro: (version, date) => `No legal fog: what stays on your device, what goes to the cloud, and what you send to AI services. Version ${version}, effective ${date}.`,
+    warningTitle: 'Not ready for public launch yet',
+    warning: 'The operator details are incomplete or primary database residency in Kazakhstan has not been confirmed. New account registration is therefore blocked in the public version.',
+    cards: [
+      ['Local by default', 'Your questionnaire, tests, portfolio and settings are first stored in the browser.'],
+      ['Cloud for sync', 'When you sign in, your route and progress are stored in Supabase so they can be restored on another device.'],
+      ['AI only when you ask', 'After you submit, Chach receives up to the 12 latest dialogue messages, language and a pseudonymous ID.'],
+      ['No sale or advertising', 'We do not sell data, share it with ad networks or use analytics cookies.'],
+    ],
+    operatorTitle: '1. Who is responsible for the data',
+    operatorIntro: 'The TYSU.AI operator determines the purposes and methods of personal-data processing.',
+    operatorLabels: ['Operator', 'Operator business/personal ID', 'Address', 'Data requests'],
+    pending: 'will be provided before public launch',
+    supportLead: 'Technical support: Ramazan · @Chach_ruina.',
+    supportNote: 'Do not send passports, national ID numbers, passwords or deletion requests through Telegram; use the operator email instead.',
+    sectionsBeforeProviders: [
+      {
+        title: '2. Data we process',
+        intro: 'The data depends on the features you use.',
+        items: [
+          ['Account and consent', 'First and last name, middle name if provided, nickname, age, email, and the consent version and time. Your password goes to Supabase Auth and is not written by TYSU.AI to the browser or route database.'],
+          ['Admissions route', 'Education level, year, fields, GPA, IELTS/SAT/UNT/TOEFL/Duolingo scores, subjects, competitions, projects, budget, countries, notes, completed tasks and IDs of compared universities.'],
+          ['Optional', 'Test results, portfolio text and the names of selected files. File contents are neither read nor uploaded.'],
+          ['Chach and Campuses', 'Up to the 12 most recent Chach messages, language and a pseudonymous ID. For campuses: university name, ROR ID and your question.'],
+          ['Technical', 'Language, theme, session tokens, request IDs and errors. Hosting and external services may process your IP address, browser, time and request headers.'],
+        ],
+        note: 'Do not enter national ID numbers, passports, bank details, passwords, medical data or another person’s personal data into TYSU.AI.',
+      },
+      {
+        title: '3. Why we need it',
+        bullets: [
+          'Create an account, maintain sign-in and synchronise your route.',
+          'Calculate recommendations, risks and your roadmap on your device.',
+          'Generate a CV and calendar without uploading files to the server.',
+          'Answer through Chach and show public campus information.',
+          'Protect the service, fix errors and respond to requests.',
+        ],
+        note: 'The legal basis is your registration consent. Individual operations run only when you request them; where the law expressly allows it, processing may continue without consent. Consent lasts until the purposes are achieved or you withdraw it. Data is not made public. Recommendations are guidance, not a diagnosis or an admission guarantee.',
+      },
+      {
+        title: '4. Where data is held',
+        items: [
+          ['On your device', 'Your profile, route stage, tasks, local account copy, portfolio, tests, theme, language, consent and session are stored in localStorage.'],
+          ['In Supabase', 'Email, authentication, display name, consent, route and tasks. The current version does not send your portfolio or files there.'],
+          ['Temporarily', 'Chach history stays in page memory until reload. TYSU.AI does not create its own server-side archive of conversations.'],
+        ],
+      },
+    ],
+    providersTitle: '5. Who receives data',
+    providersIntro: 'Only services required for the feature you choose to use.',
+    providers: [
+      { name: 'Supabase', purpose: 'Account and synchronisation', data: 'Email and authentication password, ID, name, consent, route and progress. Supabase Auth stores the password as a protected hash; TYSU.AI does not retain it.', note: 'Row access is restricted to the account owner.', href: supabasePrivacyUrl, linkLabel: 'Supabase privacy policy' },
+      { name: 'OpenAI API', purpose: 'Chach answers', data: 'Recent message text, language and a pseudonymous safety ID.', note: 'The request uses store: false and is not used to train models by default. Safety logs may retain content for up to 30 days.', href: openAiDataControlsUrl, linkLabel: 'OpenAI API data controls' },
+      { name: 'Vercel and server platforms', purpose: 'Relaying Chach and CampusTrace requests', data: 'For Chach: session token, language and up to 12 messages; for the default CampusTrace service: search text, ROR ID and question. IP address and headers are also processed.', note: 'The token verifies sign-in and is not sent to OpenAI. The exact platform depends on the operator configuration.' },
+      { name: 'CampusTrace and its sources', purpose: 'Campus search', data: 'Search text, ROR ID and your question; your admissions profile is not sent.', note: 'The response is available from cache for up to 6 hours. The question appears in the URL and may remain longer in hosting logs. Do not include personal data.' },
+      { name: 'Groq and/or Cerebras', purpose: 'AI campus answer', data: 'When the CampusTrace AI module is enabled: your question and numbered extracts from public sources; your admissions profile and account data are not sent.', note: 'Groq is tried first; after an error or limit, the same request may be sent to the fallback provider, Cerebras.' },
+      { name: 'Hosting, CDN, Google Fonts and external images', purpose: 'Delivering the site, fonts and media', data: 'IP address, resource URL, headers, time, browser and diagnostic records.', note: 'The browser contacts Google Fonts directly when the site opens and an image host when campus media is viewed. Providers set log-retention periods.' },
+    ],
+    crossBorder: 'Foreign AI and infrastructure services may process data outside Kazakhstan. By ticking the box at registration, you expressly consent to the described collection, processing, recipient disclosures and cross-border transfers to the extent required for the feature you choose.',
+    residencyConfirmed: 'For this build, the operator has confirmed the Kazakhstan region of the primary database. The cross-border transfers to the services described above may still continue.',
+    residencyPending: 'Primary database residency in Kazakhstan has not been confirmed; no new public-version accounts are created until it is.',
+    noSale: 'We do not sell or rent data, build advertising profiles or share data with ad networks.',
+    sectionsAfterProviders: [
+      {
+        title: '6. Retention',
+        items: [
+          ['Browser', 'Until you reset the route, clear site data or remove it from the device.'],
+          ['Account', 'Until account deletion, consent withdrawal or the end of the purpose. There is currently no automatic deletion period for inactive accounts.'],
+          ['Chach', 'Until page reload in the interface; up to 30 days in OpenAI safety logs under standard settings.'],
+          ['Campuses and logs', 'A response is available from cache for up to 6 hours. The question also appears in the URL and may remain in technical logs for the period set by the hosting provider. The law may require longer storage.'],
+        ],
+      },
+      {
+        title: '8. Security',
+        bullets: ['HTTPS and Supabase Auth with password hashing.', 'Account access limited to its own database rows.', 'Size, rate and duration limits for Chach requests.', 'No portfolio-file upload and no TYSU.AI server-side Chach archive.'],
+        note: 'Absolute security cannot be guaranteed. Use a unique password and do not share secrets or original documents.',
+      },
+      {
+        title: '9. Minors',
+        intro: 'The service is for applicants, including minors. If the law does not allow you to provide valid consent yourself, show this policy to a parent or guardian and do not create an account without their involvement and consent.',
+      },
+      {
+        title: '10. Policy changes',
+        intro: 'We update the version and date at the top. If the purposes, data, recipients or cross-border transfers change materially, we will request new consent.',
+      },
+    ],
+    rightsTitle: '7. Your rights',
+    rights: [
+      'learn whether data is processed and its scope, purposes, sources, methods and retention;',
+      'obtain access or request correction, blocking or deletion;',
+      'withdraw consent and stop future processing unless the law requires otherwise;',
+      'contact the competent authority or a court.',
+    ],
+    requestText: 'Write to the operator from your account email and explain the request. We may ask you to confirm account ownership. Reset clears the browser but does not delete the cloud account.',
+    responseTerms: 'Information is provided or a reasoned refusal is sent within 3 working days unless the law sets another period. After consent is withdrawn, processing stops or a reasoned refusal is sent within 15 working days.',
+    lawTitle: '11. Applicable law',
+    lawText: 'For users in Kazakhstan, this policy applies subject to Kazakhstan’s Law on Personal Data and its Protection, the collection and processing rules, and other applicable law.',
+    lawLabel: 'Law in the Adilet system',
+    rulesLabel: 'Collection and processing rules',
+    lawUrl: 'https://adilet.zan.kz/eng/docs/Z1300000094',
+    rulesUrl: 'https://adilet.zan.kz/eng/docs/V2000021498',
+    understood: 'Understood',
+  },
+} satisfies Record<AppLanguage, PolicyCopy>;
+
+const cardIcons: readonly [LucideIcon, LucideIcon, LucideIcon, LucideIcon] = [HardDrive, Cloud, MessageCircle, ShieldCheck];
+
+function DetailList({ items }: { items: readonly DetailItem[] }) {
+  return (
+    <dl className="mt-3 space-y-3">
+      {items.map(([title, text]) => (
+        <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+          <dt className="font-semibold text-zinc-100">{title}</dt>
+          <dd className="mt-1 text-zinc-400">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PolicySection({ section }: { section: SectionCopy }) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold text-white">{section.title}</h2>
+      {section.intro && <p className="mt-2 text-zinc-300">{section.intro}</p>}
+      {section.items && <DetailList items={section.items} />}
+      {section.bullets && (
+        <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-emerald-400">
+          {section.bullets.map(item => <li key={item}>{item}</li>)}
+        </ul>
+      )}
+      {section.note && <p className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-zinc-400">{section.note}</p>}
+    </section>
+  );
+}
+
+function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: () => void }) {
+  const copy = POLICY_COPY[language];
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const isLaunchReady = Boolean(operatorName && operatorId && operatorAddress && privacyEmail && kzResidencyConfirmed);
+  const [retentionSection, ...postRightsSections] = copy.sectionsAfterProviders;
+  const operatorDetails: readonly DetailItem[] = [
+    [copy.operatorLabels[0], operatorName || copy.pending],
+    [copy.operatorLabels[1], operatorId || copy.pending],
+    [copy.operatorLabels[2], operatorAddress || copy.pending],
+  ];
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+
+    const keepFocusInside = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )];
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialogRef.current.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', keepFocusInside);
+    return () => {
+      document.removeEventListener('keydown', keepFocusInside);
+      previouslyFocused?.focus();
+    };
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="privacy-policy-title"
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <article ref={dialogRef} tabIndex={-1} className="punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-xl border border-zinc-700 bg-zinc-950/60 p-2 text-zinc-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          aria-label={copy.close}
+          title={copy.close}
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <header className="pr-12">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-emerald-400">
+            <ShieldCheck className="h-4 w-4" />
+            {copy.label}
+          </div>
+          <h1 id="privacy-policy-title" className="mt-3 max-w-4xl text-2xl font-bold tracking-tight text-white sm:text-3xl">{copy.title}</h1>
+          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-zinc-400">{copy.intro(PRIVACY_POLICY_VERSION, copy.effectiveDate)}</p>
+        </header>
+
+        {!isLaunchReady && (
+          <aside className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-sm leading-relaxed text-amber-100" aria-label={copy.warningTitle}>
+            <strong className="block font-semibold">{copy.warningTitle}</strong>
+            <span className="mt-1 block">{copy.warning}</span>
+          </aside>
+        )}
+
+        <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {copy.cards.map(([title, text], index) => {
+            const Icon = cardIcons[index];
+            return (
+              <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
+                <Icon className="h-5 w-5 text-emerald-400" />
+                <strong className="mt-3 block text-sm text-zinc-100">{title}</strong>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">{text}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 space-y-8 text-sm leading-relaxed text-zinc-300">
+          <section>
+            <h2 className="text-lg font-semibold text-white">{copy.operatorTitle}</h2>
+            <p className="mt-2">{copy.operatorIntro}</p>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+              {operatorDetails.map(([title, value]) => (
+                <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{title}</dt>
+                  <dd className="mt-1 font-medium text-zinc-100">{value}</dd>
+                </div>
+              ))}
+              <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{copy.operatorLabels[3]}</dt>
+                <dd className="mt-1 font-medium text-zinc-100">
+                  {privacyEmail
+                    ? <a className="text-emerald-400 hover:text-emerald-300" href={`mailto:${privacyEmail}`}>{privacyEmail}</a>
+                    : copy.pending}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-zinc-400">
+              <a className="text-emerald-400 hover:text-emerald-300" href={supportTelegramUrl} target="_blank" rel="noreferrer">{copy.supportLead}</a>{' '}
+              {copy.supportNote}
+            </p>
+          </section>
+
+          {copy.sectionsBeforeProviders.map(section => <PolicySection key={section.title} section={section} />)}
+
+          <section>
+            <h2 className="text-lg font-semibold text-white">{copy.providersTitle}</h2>
+            <p className="mt-2">{copy.providersIntro}</p>
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              {copy.providers.map(provider => (
+                <article key={provider.name} className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-semibold text-zinc-100">{provider.name}</h3>
+                    <span className="text-xs text-emerald-400">{provider.purpose}</span>
+                  </div>
+                  <p className="mt-2 text-zinc-300">{provider.data}</p>
+                  <p className="mt-2 text-xs text-zinc-400">{provider.note}</p>
+                  {provider.href && provider.linkLabel && (
+                    <a className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300" href={provider.href} target="_blank" rel="noreferrer">
+                      {provider.linkLabel}<ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+            <div className="mt-3 space-y-2 rounded-xl border border-emerald-800/50 bg-emerald-950/20 p-4">
+              <p>{copy.crossBorder}</p>
+              <p className="text-zinc-400">{kzResidencyConfirmed ? copy.residencyConfirmed : copy.residencyPending}</p>
+              <p className="font-medium text-zinc-100">{copy.noSale}</p>
+            </div>
+          </section>
+
+          <PolicySection section={retentionSection} />
+
+          <section>
+            <h2 className="text-lg font-semibold text-white">{copy.rightsTitle}</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-emerald-400">
+              {copy.rights.map(right => <li key={right}>{right}</li>)}
+            </ul>
+            <p className="mt-3">{copy.requestText}</p>
+            <p className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-zinc-400">{copy.responseTerms}</p>
+          </section>
+
+          {postRightsSections.map(section => <PolicySection key={section.title} section={section} />)}
+
+          <section className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
+            <h2 className="text-lg font-semibold text-white">{copy.lawTitle}</h2>
+            <p className="mt-2 text-zinc-400">{copy.lawText}</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              <a className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300" href={copy.lawUrl} target="_blank" rel="noreferrer">
+                {copy.lawLabel}<ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300" href={copy.rulesUrl} target="_blank" rel="noreferrer">
+                {copy.rulesLabel}<ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <footer className="mt-8 flex justify-end border-t border-zinc-800 pt-5">
+          <button type="button" onClick={onClose} className="rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            {copy.understood}
+          </button>
+        </footer>
+      </article>
+    </div>
+  );
 }
 
 export const PrivacyPolicyModal: React.FC = () => {
@@ -30,130 +631,13 @@ export const PrivacyPolicyModal: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [isOpen]);
+
   if (!isOpen) return null;
-  if (language !== 'ru') return <LocalizedPrivacyPolicy language={language} onClose={() => setIsOpen(false)} />;
-
-  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="privacy-policy-title">
-    <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
-      <button type="button" onClick={() => setIsOpen(false)} className="absolute right-4 top-4 rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-800 hover:text-white" aria-label="Закрыть политику конфиденциальности"><X className="h-5 w-5" /></button>
-
-      <div className="pr-10">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-emerald-400"><ShieldCheck className="h-4 w-4" /> TYSU.AI · PRIVACY</div>
-        <h1 id="privacy-policy-title" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Политика конфиденциальности</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">Простым языком о том, какие данные нужны TYSU.AI для построения маршрута поступления, куда они попадают и как ими управлять. Версия {policyVersion}, действует с {effectiveDate}.</p>
-      </div>
-
-      {(!operatorName || !operatorAddress || !privacyEmail || !kzResidencyConfirmed) && <aside className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-sm leading-relaxed text-amber-100" aria-label="Статус подготовки к публикации">
-        <strong className="block font-semibold">Статус перед публикацией в Казахстане</strong>
-        В сборке ещё не заполнены все реквизиты оператора или не подтверждено размещение базы персональных данных в РК. Регистрация новых аккаунтов в production будет заблокирована, пока это не настроят. Это защита пользователя, а не скрытое ограничение.
-      </aside>}
-
-      <div className="mt-7 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4"><ClipboardCheck className="h-5 w-5 text-emerald-400" /><strong className="mt-3 block text-sm">Только необходимое</strong><p className="mt-1 text-xs leading-relaxed text-zinc-400">Мы не просим ИИН, реквизиты карты, паспорт или загруженные документы.</p></div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4"><Database className="h-5 w-5 text-emerald-400" /><strong className="mt-3 block text-sm">Понятное хранение</strong><p className="mt-1 text-xs leading-relaxed text-zinc-400">Маршрут сохраняется на устройстве; при аккаунте — также в подключённой базе.</p></div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4"><CheckCircle2 className="h-5 w-5 text-emerald-400" /><strong className="mt-3 block text-sm">Контроль у пользователя</strong><p className="mt-1 text-xs leading-relaxed text-zinc-400">Можно отозвать согласие и запросить доступ, исправление или удаление данных.</p></div>
-      </div>
-
-      <div className="mt-8 space-y-7 text-sm leading-relaxed text-zinc-300">
-        <section>
-          <h2 className="text-lg font-semibold text-white">1. Кто отвечает за данные</h2>
-          <p className="mt-2">Оператор сервиса: <strong className="text-zinc-100">{operatorName || 'реквизиты оператора ещё не опубликованы'}</strong>{operatorAddress ? `, адрес: ${operatorAddress}.` : '.'} По вопросам персональных данных: <ContactValue />.</p>
-          <p className="mt-2 text-zinc-400">Техническая поддержка: <a className="text-emerald-400 hover:text-emerald-300" href={supportTelegramUrl} target="_blank" rel="noreferrer">Рамазан · @Chach_ruina</a>. Для запроса на удаление или доступ к персональным данным используйте контакт оператора выше, а не отправляйте чувствительные данные в Telegram.</p>
-          <p className="mt-2 text-zinc-400">Если реквизиты не заполнены, сервис находится в режиме подготовки к публичному запуску; не используйте его для передачи чувствительной информации.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">2. Какие данные обрабатываются</h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-emerald-400">
-            <li><strong>Аккаунт:</strong> имя, фамилия, никнейм, возраст и email. Пароль обрабатывает сервис аутентификации; TYSU.AI не хранит его в браузере.</li>
-            <li><strong>Маршрут поступления:</strong> образование, баллы, интересующие страны, бюджет, направления и список задач. Выбор для сравнения — временная подборка и не сохраняется в аккаунте.</li>
-            <li><strong>По желанию:</strong> результаты профориентационных опросов, текст портфолио, названия выбранных на устройстве файлов и сообщения Chach.</li>
-            <li><strong>Технические данные:</strong> сессия и настройки, нужные для работы сервиса на вашем устройстве.</li>
-          </ul>
-          <p className="mt-2 text-zinc-400">Файлы портфолио не загружаются на сервер: приложение сохраняет только их названия в браузере. Поиск TYSU.AI Кампусы отправляет название вуза, а не данные профиля.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">3. Зачем это нужно и на каком основании</h2>
-          <p className="mt-2">Данные используются, чтобы создать аккаунт, сохранить профиль и прогресс маршрута между устройствами, подобрать варианты поступления, сформировать CV на вашем устройстве и ответить через Chach. Основание — ваше отдельное согласие при регистрации и действия, которые вы сами инициируете в сервисе. Профориентационные тесты и рекомендации — ориентир, а не медицинская, психологическая или юридическая диагностика.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">4. Где данные хранятся и кому могут передаваться</h2>
-          <p className="mt-2">До входа часть данных хранится локально в браузере. При создании аккаунта email и профиль могут сохраняться в подключённом сервисе аутентификации и базе данных (в текущей архитектуре — Supabase). Вопросы, которые вы отправляете Chach, передаются серверному AI‑провайдеру только для формирования ответа. Не указывайте в чате ИИН, реквизиты карт, пароли, сведения о здоровье или чужие персональные данные.</p>
-          <p className="mt-2">{kzResidencyConfirmed ? 'Оператор подтвердил, что основная база персональных данных для этой публикации размещается в Республике Казахстан.' : 'Размещение основной базы персональных данных в Республике Казахстан для этой сборки ещё не подтверждено. Обработка новых аккаунтов в production заблокирована до подтверждения.'} Мы не продаём данные и не передаём их рекламным сетям.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">5. Срок хранения и защита</h2>
-          <p className="mt-2">Локальные данные остаются на устройстве до очистки данных браузера или сброса маршрута. Данные аккаунта хранятся, пока аккаунт нужен для сервиса, либо до отзыва согласия/обоснованного запроса на удаление, если иной срок не требуется законодательством. Оператор ограничивает доступ, использует разграничение прав в базе и защищённое соединение. Абсолютную безопасность в интернете гарантировать нельзя, поэтому важные документы и секреты в сервис не загружайте.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">6. Ваши права</h2>
-          <p className="mt-2">Вы можете запросить сведения об обработке, доступ к данным, исправление неточных данных, прекращение обработки и удаление, а также отозвать согласие. Напишите оператору: <ContactValue />. В обращении укажите email аккаунта, суть запроса и удобный способ ответа. Мы можем попросить подтвердить, что запрос отправлен владельцем аккаунта. Ответ даётся в сроки, установленные законодательством Республики Казахстан.</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-white">7. Дети и изменения политики</h2>
-          <p className="mt-2">Сервис рассчитан на пользователей от 12 лет. Если по применимому праву требуется согласие законного представителя, его должен предоставить родитель или опекун. При существенном изменении политики мы обновим дату и версию здесь; новые цели обработки не будут скрыты в старом согласии.</p>
-        </section>
-
-        <section className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-          <h2 className="text-base font-semibold text-white">8. Применимое право</h2>
-          <p className="mt-1 text-zinc-400">Для пользователей в Казахстане политика применяется с учётом Закона РК «О персональных данных и их защите» и иных применимых норм. Официальный текст закона доступен в <a className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300" href="https://adilet.zan.kz/rus/docs/Z1300000094" target="_blank" rel="noreferrer">ИПС «Әділет» <ExternalLink className="h-3.5 w-3.5" /></a>.</p>
-        </section>
-      </div>
-
-      <div className="mt-8 flex justify-end border-t border-zinc-800 pt-5"><button type="button" onClick={() => setIsOpen(false)} className="rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white">Понятно</button></div>
-    </div>
-  </div>;
+  return <PolicyContent language={language} onClose={() => setIsOpen(false)} />;
 };
-
-function LocalizedPrivacyPolicy({ language, onClose }: { language: Exclude<AppLanguage, 'ru'>; onClose: () => void }) {
-  const copy = language === 'kk' ? {
-    close: 'Құпиялылық саясатын жабу', label: 'TYSU.AI · ҚҰПИЯЛЫЛЫҚ', title: 'Құпиялылық саясаты',
-    intro: `TYSU.AI оқуға түсу бағытын құру үшін қандай деректер керек екенін, олардың қайда сақталатынын және оларды қалай басқаруға болатынын қарапайым тілмен түсіндіреді. ${policyVersion} нұсқасы.`,
-    warningTitle: 'Қазақстанда жариялауға дайындық мәртебесі', warning: 'Оператор деректері немесе ҚР аумағында деректерді сақтау расталмаған болса, production ортасында жаңа аккаунттарды тіркеу қауіпсіздік үшін бұғатталады.',
-    cards: [['Тек қажетті деректер', 'Біз ЖСН, карта деректері, паспорт немесе жүктелген құжаттарды сұрамаймыз.'], ['Түсінікті сақтау', 'Бағыт құрылғыда, ал аккаунт болғанда қосылған деректер базасында да сақталады.'], ['Бақылау сізде', 'Келісімді қайтарып, деректерге қолжетімділік, түзету немесе жоюды сұрай аласыз.']],
-    sections: [
-      ['1. Деректерге кім жауап береді', 'Сервис операторының атауы мен мекенжайы жария іске қосылғанға дейін көрсетіледі. Жеке деректер мәселелері бойынша төмендегі оператор контактісін пайдаланыңыз. Telegram-ға құпия деректер жібермеңіз.'],
-      ['2. Қандай деректер өңделеді', 'Аккаунтта аты-жөні, никнейм, жас және email; бағытта білім, балл, елдер, бюджет, мамандықтар мен міндеттер өңделеді. Қалау бойынша тест нәтижелері, портфолио мәтіні, құрылғыда таңдалған файл атаулары және Chach хабарламалары сақталады. Портфолио файлдарының өзі серверге жүктелмейді.'],
-      ['3. Мақсаты және негізі', 'Деректер аккаунт құруға, профиль мен прогресті сақтауға, оқу нұсқаларын таңдауға, CV құруға және Chach жауабын алуға қолданылады. Негізі — тіркелу кезіндегі келісім және өзіңіз бастаған әрекеттер. Ұсынымдар медициналық, психологиялық немесе заңдық диагностика емес.'],
-      ['4. Сақтау және үшінші тараптар', 'Кіруге дейін деректердің бір бөлігі браузерде сақталады. Аккаунт деректері аутентификация сервисі мен қосылған базаға сақталуы мүмкін. Chach-қа жіберілген сұрақ жауап дайындау үшін серверлік AI провайдеріне беріледі. ЖСН, карта деректері, пароль, денсаулық немесе басқа адамдардың деректерін чатқа жазбаңыз.'],
-      ['5. Сақтау мерзімі және қорғау', 'Жергілікті деректер браузер тазаланғанша немесе бағыт өшірілгенше қалады. Аккаунт деректері сервиске қажет болғанша немесе жою туралы негізді сұрау түскенше сақталады. Қолжетімділік шектеледі және қорғалған байланыс қолданылады, бірақ интернетте абсолют қауіпсіздікке кепілдік берілмейді.'],
-      ['6. Құқықтарыңыз', 'Өңдеу туралы ақпарат, деректерге қолжетімділік, түзету, өңдеуді тоқтату, жою және келісімді қайтаруды сұрай аласыз. Сұрауда аккаунт email-ін және өтініш мазмұнын көрсетіңіз; оператор тұлғаны растауды сұрауы мүмкін.'],
-      ['7. Балалар және өзгерістер', 'Сервис 12 жастан бастап қолданылады. Заңды өкілдің келісімі қажет болса, оны ата-ана немесе қамқоршы береді. Маңызды өзгерістер кезінде күн мен нұсқа жаңартылады.'],
-      ['8. Қолданылатын құқық', 'Қазақстандағы пайдаланушылар үшін саясат ҚР «Дербес деректер және оларды қорғау туралы» Заңын және басқа қолданылатын нормаларды ескере отырып қолданылады.'],
-    ],
-    operator: 'Оператор контактісі:', pending: 'жария іске қосылғанға дейін көрсетіледі', understood: 'Түсінікті', law: '«Әділет» құқықтық жүйесі',
-  } : {
-    close: 'Close privacy policy', label: 'TYSU.AI · PRIVACY', title: 'Privacy Policy',
-    intro: `A plain-language explanation of what TYSU.AI needs to build an admissions route, where the data goes and how you can control it. Version ${policyVersion}.`,
-    warningTitle: 'Readiness for public launch in Kazakhstan', warning: 'If operator details or Kazakhstan data residency have not been confirmed, new account registration in production is blocked as a user-protection measure.',
-    cards: [['Only what is needed', 'We do not ask for a national ID number, payment-card details, a passport or uploaded documents.'], ['Clear storage', 'Your route is stored on the device and, with an account, in the connected database.'], ['You stay in control', 'You can withdraw consent and request access, correction or deletion.']],
-    sections: [
-      ['1. Who is responsible for the data', 'The service operator’s name and address must be published before public launch. Use the operator contact below for personal-data requests. Do not send sensitive information through Telegram.'],
-      ['2. Data that is processed', 'Account data includes name, nickname, age and email. Route data includes education, scores, countries, budget, fields and tasks. Optional data includes questionnaire results, portfolio text, names of locally selected files and Chach messages. Portfolio files themselves are not uploaded to the server.'],
-      ['3. Purpose and legal basis', 'Data is used to create an account, keep the profile and route progress, suggest admission options, generate a CV on your device and answer through Chach. The basis is your registration consent and actions you initiate. Guidance is not medical, psychological or legal diagnosis.'],
-      ['4. Storage and service providers', 'Before sign-in, some data stays in the browser. Account data may be stored by the authentication service and connected database. Questions sent to Chach go to a server-side AI provider only to produce a response. Do not enter national IDs, card details, passwords, health information or another person’s data.'],
-      ['5. Retention and protection', 'Local data remains until browser data or the route is cleared. Account data remains while needed for the service or until a valid deletion request, unless law requires longer retention. Access controls and encrypted connections are used, but absolute internet security cannot be guaranteed.'],
-      ['6. Your rights', 'You can request processing information, access, correction, an end to processing, deletion and withdrawal of consent. Include the account email and request details; the operator may verify account ownership.'],
-      ['7. Children and policy changes', 'The service is intended for users aged 12 and over. Where applicable law requires a guardian’s consent, a parent or guardian must provide it. Material changes update the date and version shown here.'],
-      ['8. Applicable law', 'For users in Kazakhstan, this policy is applied with regard to Kazakhstan’s Law on Personal Data and its Protection and other applicable rules.'],
-    ],
-    operator: 'Operator contact:', pending: 'will be published before public launch', understood: 'Understood', law: 'Adilet legal information system',
-  };
-
-  const icons = [ClipboardCheck, Database, CheckCircle2];
-  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="privacy-policy-title-localized">
-    <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
-      <button type="button" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-800 hover:text-white" aria-label={copy.close}><X className="h-5 w-5" /></button>
-      <div className="pr-10"><div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-emerald-400"><ShieldCheck className="h-4 w-4" />{copy.label}</div><h1 id="privacy-policy-title-localized" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1><p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">{copy.intro}</p></div>
-      {(!operatorName || !operatorAddress || !privacyEmail || !kzResidencyConfirmed) && <aside className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-sm leading-relaxed text-amber-100"><strong className="block font-semibold">{copy.warningTitle}</strong>{copy.warning}</aside>}
-      <div className="mt-7 grid gap-3 sm:grid-cols-3">{copy.cards.map(([title, text], index) => { const Icon = icons[index]; return <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4"><Icon className="h-5 w-5 text-emerald-400" /><strong className="mt-3 block text-sm">{title}</strong><p className="mt-1 text-xs leading-relaxed text-zinc-400">{text}</p></div>; })}</div>
-      <div className="mt-8 space-y-7 text-sm leading-relaxed text-zinc-300">{copy.sections.map(([title, text], index) => <section key={title} className={index === 7 ? 'rounded-xl border border-zinc-800 bg-zinc-950/50 p-4' : ''}><h2 className="text-lg font-semibold text-white">{title}</h2><p className="mt-2">{text}</p>{index === 0 && <p className="mt-2 text-zinc-400">{copy.operator} {privacyEmail ? <a className="text-emerald-400" href={`mailto:${privacyEmail}`}>{privacyEmail}</a> : copy.pending}.</p>}{index === 7 && <a className="mt-2 inline-flex items-center gap-1 text-emerald-400" href="https://adilet.zan.kz/rus/docs/Z1300000094" target="_blank" rel="noreferrer">{copy.law}<ExternalLink className="h-3.5 w-3.5" /></a>}</section>)}</div>
-      <div className="mt-8 flex justify-end border-t border-zinc-800 pt-5"><button type="button" onClick={onClose} className="rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white">{copy.understood}</button></div>
-    </div>
-  </div>;
-}

@@ -30,6 +30,7 @@ import {
   supabaseAuth,
   type ChachMessage,
 } from '../../lib/supabase';
+import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
 
 type Account = {
   firstName: string;
@@ -82,6 +83,7 @@ const passwordTests = [
 
 const isKzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ'
   && Boolean(import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim())
+  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ID?.trim())
   && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim())
   && Boolean(import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim());
 
@@ -225,7 +227,7 @@ export const AccountHub: React.FC = () => {
     }
 
     const privacyAcceptedAt = new Date().toISOString();
-    localStorage.setItem(PRIVACY_CONSENT_KEY, JSON.stringify({ version: '1.0', acceptedAt: privacyAcceptedAt }));
+    localStorage.setItem(PRIVACY_CONSENT_KEY, JSON.stringify({ version: PRIVACY_POLICY_VERSION, acceptedAt: privacyAcceptedAt }));
     const nextAccount = {
       firstName: String(data.get('firstName')),
       lastName: String(data.get('lastName')),
@@ -477,7 +479,7 @@ export const AccountHub: React.FC = () => {
               <span>
                 {copy.privacyBefore}{' '}
                 <button type="button" onClick={() => window.dispatchEvent(new Event('open-privacy-policy'))} className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
-                  {copy.privacyPolicy}
+                  {copy.privacyPolicy} v{PRIVACY_POLICY_VERSION}
                 </button>. {copy.privacyAfter}
               </span>
             </label>

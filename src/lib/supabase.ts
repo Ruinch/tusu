@@ -1,3 +1,5 @@
+import { PRIVACY_POLICY_VERSION } from '../config/privacy';
+
 declare const __TYSU_SUPABASE_URL__: string;
 declare const __TYSU_SUPABASE_PUBLIC_KEY__: string;
 
@@ -7,6 +9,7 @@ const SESSION_KEY = 'tysu_supabase_session_v1';
 const LEGACY_SESSION_KEY = 'tusu_supabase_session_v1';
 const kzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ'
   && Boolean(import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim())
+  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ID?.trim())
   && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim())
   && Boolean(import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim());
 
@@ -86,7 +89,7 @@ export const supabaseAuth = {
     body: JSON.stringify({
       email,
       password,
-      data: { privacy_policy_version: '1.0', privacy_accepted_at: privacyAcceptedAt }
+      data: { privacy_policy_version: PRIVACY_POLICY_VERSION, privacy_accepted_at: privacyAcceptedAt }
     })
   }),
   signIn: (email: string, password: string) => request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) })

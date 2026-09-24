@@ -158,6 +158,7 @@ OPENAI_MODEL=gpt-6-luna
 
 ```env
 VITE_TYSU_OPERATOR_NAME=полное наименование оператора
+VITE_TYSU_OPERATOR_ID=БИН или ИИН оператора
 VITE_TYSU_OPERATOR_ADDRESS=юридический адрес в Республике Казахстан
 VITE_TYSU_PRIVACY_EMAIL=privacy@ваш-домен.kz
 VITE_TYSU_PERSONAL_DATA_RESIDENCY=KZ
