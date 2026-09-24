@@ -5,12 +5,15 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   ChevronRight,
+  Circle,
   ClipboardList,
   Compass,
   FileText,
+  LoaderCircle,
   MessageCircle,
   Sparkles,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
@@ -29,6 +32,8 @@ import {
   SupabaseRequestError,
   supabaseAuth,
   type ChachMessage,
+  type ChachTraceEvent,
+  type ChachTraceStage,
 } from '../../lib/supabase';
 
 type Account = {
@@ -59,6 +64,17 @@ type RegistrationErrorKey =
   | 'emailConfirmationError'
   | 'createAccountError';
 type RegistrationError = { key: RegistrationErrorKey } | { message: string };
+type ChachTracePanelState = {
+  state: 'running' | 'complete' | 'failed';
+  stages: Partial<Record<ChachTraceStage, ChachTraceEvent['status']>>;
+  error?: {
+    code: string;
+    status: number;
+    requestId?: string;
+    providerStatus?: number;
+    providerCode?: string;
+  };
+};
 
 const ACCOUNT_KEY = 'tysu_account_v1';
 const PORTFOLIO_KEY = 'tysu_portfolio_v1';
@@ -69,6 +85,16 @@ const LEGACY_PORTFOLIO_KEY = 'tusu_portfolio_v1';
 const LEGACY_MBTI_KEY = 'tusu_mbti_v1';
 const LEGACY_CAREER_KEY = 'tusu_career_v1';
 const PRIVACY_CONSENT_KEY = 'tysu_privacy_consent_v1';
+const CHACH_TRACE_STAGES: ChachTraceStage[] = [
+  'session',
+  'request',
+  'validation',
+  'authentication',
+  'configuration',
+  'rate_limit',
+  'openai',
+  'response',
+];
 
 const fieldClass = 'w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-zinc-500';
 const passwordTests = [
@@ -132,6 +158,66 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
   );
 }
 
+function ChachTracePanel({
+  trace,
+  copy,
+}: {
+  trace: ChachTracePanelState;
+  copy: AccountContent['chachTrace'];
+}) {
+  const headline = trace.state === 'failed'
+    ? copy.failed
+    : trace.state === 'complete'
+      ? copy.complete
+      : copy.running;
+  const headlineClass = trace.state === 'failed'
+    ? 'bg-rose-950 text-rose-200'
+    : trace.state === 'complete'
+      ? 'bg-emerald-950 text-emerald-200'
+      : 'bg-sky-950 text-sky-200';
+
+  return (
+    <div className={`mt-3 rounded-xl border p-3 ${trace.state === 'failed' ? 'border-rose-900/70 bg-rose-950/20' : 'border-zinc-800 bg-zinc-950/60'}`} aria-live="polite">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300">{copy.title}</span>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${headlineClass}`}>{headline}</span>
+      </div>
+      <div className="grid gap-1.5 sm:grid-cols-2">
+        {CHACH_TRACE_STAGES.map(stage => {
+          const status = trace.stages[stage] ?? 'pending';
+          const statusText = status === 'failed'
+            ? copy.failed
+            : status === 'complete'
+              ? copy.complete
+              : status === 'active'
+                ? copy.active
+                : copy.pending;
+          return (
+            <div key={stage} className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-800/80 bg-black/20 px-2.5 py-1.5">
+              {status === 'failed' && <XCircle className="h-4 w-4 shrink-0 text-rose-400" />}
+              {status === 'complete' && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />}
+              {status === 'active' && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-sky-400" />}
+              {status === 'pending' && <Circle className="h-4 w-4 shrink-0 text-zinc-700" />}
+              <span className="min-w-0 flex-1 truncate text-xs text-zinc-200">{copy.stages[stage]}</span>
+              <span className="shrink-0 text-[10px] text-zinc-500">{statusText}</span>
+            </div>
+          );
+        })}
+      </div>
+      {trace.error && (
+        <div className="mt-2 rounded-lg border border-rose-900/60 bg-rose-950/30 px-3 py-2 text-xs text-rose-100">
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            <span>{copy.code}: <code>{trace.error.code}</code></span>
+            {trace.error.status > 0 && <span>{copy.httpStatus}: <code>{trace.error.status}</code></span>}
+            {trace.error.providerStatus && <span>{copy.provider}: <code>{trace.error.providerStatus}{trace.error.providerCode ? ` · ${trace.error.providerCode}` : ''}</code></span>}
+          </div>
+          {trace.error.requestId && <div className="mt-1 break-all text-rose-200/80">{copy.requestId}: <code>{trace.error.requestId}</code></div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const AccountHub: React.FC = () => {
   const { language } = useLanguage();
   const copy = accountContent[language];
@@ -155,6 +241,7 @@ export const AccountHub: React.FC = () => {
   const [messages, setMessages] = useState<ChachMessage[]>([]);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [chachTrace, setChachTrace] = useState<ChachTracePanelState | null>(null);
   const [registrationError, setRegistrationError] = useState<RegistrationError | null>(null);
   const [passwordDraft, setPasswordDraft] = useState('');
 
@@ -279,13 +366,40 @@ export const AccountHub: React.FC = () => {
     const nextMessages = [...visibleMessages, { role: 'user' as const, text }];
     setMessages(nextMessages);
     setLoading(true);
+    setChachTrace({ state: 'running', stages: {} });
+    const updateTrace = (event: ChachTraceEvent) => {
+      setChachTrace(current => ({
+        state: current?.state ?? 'running',
+        stages: { ...(current?.stages ?? {}), [event.stage]: event.status },
+        error: current?.error,
+      }));
+    };
     try {
-      const answer = await requestChach(nextMessages, language);
+      const answer = await requestChach(nextMessages, language, updateTrace);
       setMessages([...nextMessages, { role: 'assistant', text: answer }]);
+      setChachTrace(current => ({
+        state: 'complete',
+        stages: current?.stages ?? {},
+      }));
     } catch (error) {
-      const isBusy = !(error instanceof SupabaseRequestError)
-        || error.retryable
-        || [429, 502, 503, 504].includes(error.status);
+      const isBusy = !(error instanceof SupabaseRequestError) || error.retryable;
+      const failedStage = error instanceof SupabaseRequestError ? error.stage : undefined;
+      setChachTrace(current => ({
+        state: 'failed',
+        stages: {
+          ...(current?.stages ?? {}),
+          ...(failedStage ? { [failedStage]: 'failed' as const } : {}),
+        },
+        error: error instanceof SupabaseRequestError
+          ? {
+            code: error.code || 'unknown_error',
+            status: error.status,
+            requestId: error.requestId,
+            providerStatus: error.providerStatus,
+            providerCode: error.providerCode,
+          }
+          : { code: 'unexpected_error', status: 0 },
+      }));
       setMessages([...nextMessages, {
         role: 'assistant',
         text: isBusy ? copy.aiBusy : copy.chachFailed,
@@ -512,7 +626,7 @@ export const AccountHub: React.FC = () => {
             <Bot className="h-6 w-6 text-emerald-400" />
             <div><h2 className="font-bold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
           </div>
-          <div className="h-80 space-y-3 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className={`${chachTrace ? 'h-48' : 'h-80'} space-y-3 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3`}>
             {visibleMessages.map((message, index) => (
               <div key={`${message.role}-${index}`} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : 'bg-zinc-800 text-zinc-100'}`}>
                 {message.text}
@@ -520,6 +634,7 @@ export const AccountHub: React.FC = () => {
             ))}
             {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
           </div>
+          {chachTrace && <ChachTracePanel trace={chachTrace} copy={copy.chachTrace} />}
           <div className="mt-3 flex gap-2">
             <input maxLength={2000} value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
             <button type="button" onClick={askChach} aria-label={copy.askChach} className="rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>

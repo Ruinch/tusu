@@ -62,6 +62,28 @@ export type AccountContent = {
   serverUnavailable: string;
   aiBusy: string;
   chachFailed: string;
+  chachTrace: {
+    title: string;
+    running: string;
+    complete: string;
+    failed: string;
+    pending: string;
+    active: string;
+    requestId: string;
+    httpStatus: string;
+    provider: string;
+    code: string;
+    stages: {
+      session: string;
+      request: string;
+      validation: string;
+      authentication: string;
+      configuration: string;
+      rate_limit: string;
+      openai: string;
+      response: string;
+    };
+  };
   mbtiTitle: string;
   mbtiSubtitle: string;
   mbtiStrengths: string;
@@ -170,6 +192,28 @@ const ru: AccountContent = {
   serverUnavailable: 'Не удалось связаться с сервером',
   aiBusy: 'AI-сервис временно недоступен — повторите вопрос через несколько секунд.',
   chachFailed: 'Chach пока не ответил',
+  chachTrace: {
+    title: 'Диагностика запроса',
+    running: 'Выполняется',
+    complete: 'Готово',
+    failed: 'Ошибка',
+    pending: 'Ожидание',
+    active: 'Сейчас',
+    requestId: 'ID запроса',
+    httpStatus: 'HTTP',
+    provider: 'OpenAI',
+    code: 'Код',
+    stages: {
+      session: 'Сессия пользователя',
+      request: 'Отправка в /api/chach',
+      validation: 'Проверка запроса',
+      authentication: 'Авторизация на сервере',
+      configuration: 'Проверка OPENAI_API_KEY',
+      rate_limit: 'Проверка лимитов',
+      openai: 'Запрос к OpenAI',
+      response: 'Разбор ответа',
+    },
+  },
   mbtiTitle: 'Тест психотипа MBTI',
   mbtiSubtitle: '40 вопросов по четырём шкалам. Это профориентационный ориентир, а не психологическая диагностика.',
   mbtiStrengths: 'Сильные стороны',
@@ -291,6 +335,28 @@ const kk: AccountContent = {
   serverUnavailable: 'Сервермен байланысу мүмкін болмады',
   aiBusy: 'AI сервисі уақытша қолжетімсіз — бірнеше секундтан кейін қайталап көріңіз.',
   chachFailed: 'Chach әзірге жауап бермеді',
+  chachTrace: {
+    title: 'Сұрау диагностикасы',
+    running: 'Орындалуда',
+    complete: 'Дайын',
+    failed: 'Қате',
+    pending: 'Күтуде',
+    active: 'Қазір',
+    requestId: 'Сұрау ID',
+    httpStatus: 'HTTP',
+    provider: 'OpenAI',
+    code: 'Код',
+    stages: {
+      session: 'Пайдаланушы сессиясы',
+      request: '/api/chach сұрауын жіберу',
+      validation: 'Сұрауды тексеру',
+      authentication: 'Сервердегі авторизация',
+      configuration: 'OPENAI_API_KEY тексеру',
+      rate_limit: 'Лимиттерді тексеру',
+      openai: 'OpenAI-ға сұрау',
+      response: 'Жауапты өңдеу',
+    },
+  },
   mbtiTitle: 'MBTI психотип тесті',
   mbtiSubtitle: 'Төрт шкала бойынша 40 сұрақ. Бұл психологиялық диагноз емес, кәсіптік бағдарға арналған нұсқау.',
   mbtiStrengths: 'Күшті жақтары',
@@ -412,6 +478,28 @@ const en: AccountContent = {
   serverUnavailable: 'Could not reach the server',
   aiBusy: 'The AI service is temporarily unavailable — try again in a few seconds.',
   chachFailed: 'Chach could not answer yet',
+  chachTrace: {
+    title: 'Request diagnostics',
+    running: 'In progress',
+    complete: 'Done',
+    failed: 'Failed',
+    pending: 'Waiting',
+    active: 'Now',
+    requestId: 'Request ID',
+    httpStatus: 'HTTP',
+    provider: 'OpenAI',
+    code: 'Code',
+    stages: {
+      session: 'User session',
+      request: 'Send to /api/chach',
+      validation: 'Validate request',
+      authentication: 'Server authorization',
+      configuration: 'Check OPENAI_API_KEY',
+      rate_limit: 'Check limits',
+      openai: 'Request to OpenAI',
+      response: 'Parse response',
+    },
+  },
   mbtiTitle: 'MBTI personality-style assessment',
   mbtiSubtitle: '40 questions across four scales. This is a career-guidance aid, not a psychological diagnosis.',
   mbtiStrengths: 'Strengths',

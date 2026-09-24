@@ -3,6 +3,19 @@ export type ChachEnvironment = Readonly<Record<string, string | undefined>>;
 type AppLanguage = 'ru' | 'kk' | 'en';
 type ChatMessage = { role: 'user' | 'assistant'; text: string };
 
+export type ChachServerStage =
+  | 'validation'
+  | 'authentication'
+  | 'configuration'
+  | 'rate_limit'
+  | 'openai'
+  | 'response';
+
+type ChachTraceEntry = {
+  stage: ChachServerStage;
+  status: 'complete' | 'failed';
+};
+
 type AuthResult =
   | { ok: true; userId: string }
   | { ok: false; status: 401 | 500 | 503; code: string; retryable?: boolean };
@@ -12,6 +25,10 @@ type OpenAIResponse = {
   output?: Array<{
     content?: Array<{ type?: string; text?: unknown }>;
   }>;
+  error?: {
+    code?: unknown;
+    type?: unknown;
+  };
 };
 
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
@@ -153,67 +170,101 @@ function extractText(data: OpenAIResponse) {
     .trim();
 }
 
+function extractProviderCode(data: OpenAIResponse | null) {
+  const value = data?.error?.code ?? data?.error?.type;
+  return typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value) ? value : undefined;
+}
+
 export async function handleChachRequest(request: Request, environment: ChachEnvironment): Promise<Response> {
   const requestId = crypto.randomUUID();
+  const trace: ChachTraceEntry[] = [];
+  const complete = (stage: ChachServerStage) => trace.push({ stage, status: 'complete' });
+  const fail = (
+    status: number,
+    code: string,
+    stage: ChachServerStage,
+    retryable = false,
+    details: { providerStatus?: number; providerCode?: string } = {},
+    headers: Record<string, string> = {},
+  ) => {
+    const failureTrace = [...trace, { stage, status: 'failed' as const }];
+    console.error('[chach] request failed', {
+      requestId,
+      stage,
+      code,
+      status,
+      ...details,
+    });
+    return jsonResponse(
+      status,
+      { code, retryable, stage, trace: failureTrace, requestId, ...details },
+      { 'X-Request-ID': requestId, ...headers },
+    );
+  };
 
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: { Allow: 'POST, OPTIONS' } });
   }
   if (request.method !== 'POST') {
-    return jsonResponse(405, { code: 'method_not_allowed', requestId }, { Allow: 'POST, OPTIONS' });
+    return fail(405, 'method_not_allowed', 'validation', false, {}, { Allow: 'POST, OPTIONS' });
   }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
-    return jsonResponse(415, { code: 'json_required', requestId });
+    return fail(415, 'json_required', 'validation');
   }
 
   const declaredLength = Number(request.headers.get('content-length') || 0);
   if (declaredLength > MAX_BODY_BYTES) {
-    return jsonResponse(413, { code: 'request_too_large', requestId });
+    return fail(413, 'request_too_large', 'validation');
   }
 
-  const rawBody = await request.text();
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return fail(400, 'invalid_request', 'validation');
+  }
   if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(413, { code: 'request_too_large', requestId });
+    return fail(413, 'request_too_large', 'validation');
   }
 
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(rawBody);
   } catch {
-    return jsonResponse(400, { code: 'invalid_request', requestId });
+    return fail(400, 'invalid_request', 'validation');
   }
 
   if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-    return jsonResponse(400, { code: 'invalid_request', requestId });
+    return fail(400, 'invalid_request', 'validation');
   }
   const body = parsedBody as { version?: unknown; language?: unknown; messages?: unknown };
   if (body.version !== 1 || (body.language !== 'ru' && body.language !== 'kk' && body.language !== 'en')) {
-    return jsonResponse(400, { code: 'invalid_request', requestId });
+    return fail(400, 'invalid_request', 'validation');
   }
   const messages = parseMessages(body.messages);
   if (!messages) {
-    return jsonResponse(400, { code: 'invalid_messages', requestId });
+    return fail(400, 'invalid_messages', 'validation');
   }
+  complete('validation');
 
   const auth = await authenticateUser(request, environment);
   if (!auth.ok) {
-    return jsonResponse(auth.status, { code: auth.code, retryable: Boolean(auth.retryable), requestId });
+    return fail(auth.status, auth.code, 'authentication', Boolean(auth.retryable));
   }
+  complete('authentication');
 
   const apiKey = environment.OPENAI_API_KEY?.trim();
   if (!apiKey) {
-    return jsonResponse(503, { code: 'service_not_configured', retryable: true, requestId });
+    return fail(503, 'service_not_configured', 'configuration');
   }
+  complete('configuration');
 
   const retryAfter = checkRateLimit(auth.userId);
   if (retryAfter > 0 || activeUsers.has(auth.userId)) {
     const wait = retryAfter || 1;
-    return jsonResponse(
-      429,
-      { code: 'rate_limited', retryable: true, requestId },
-      { 'Retry-After': String(wait) },
-    );
+    return fail(429, 'rate_limited', 'rate_limit', true, {}, { 'Retry-After': String(wait) });
   }
+  complete('rate_limit');
 
   activeUsers.add(auth.userId);
   const controller = new AbortController();
@@ -241,25 +292,31 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
 
     const data = await response.json().catch(() => null) as OpenAIResponse | null;
     if (!response.ok) {
+      const details = {
+        providerStatus: response.status,
+        providerCode: extractProviderCode(data),
+      };
       if (response.status === 429) {
-        return jsonResponse(429, { code: 'rate_limited', retryable: true, requestId }, { 'Retry-After': '15' });
+        return fail(429, 'rate_limited', 'openai', true, details, { 'Retry-After': '15' });
       }
       if (response.status >= 500) {
-        return jsonResponse(503, { code: 'provider_unavailable', retryable: true, requestId });
+        return fail(503, 'provider_unavailable', 'openai', true, details);
       }
-      return jsonResponse(502, { code: 'provider_error', retryable: false, requestId });
+      return fail(502, 'provider_error', 'openai', false, details);
     }
+    complete('openai');
 
     const text = data ? extractText(data) : '';
     if (!text) {
-      return jsonResponse(502, { code: 'empty_response', retryable: true, requestId });
+      return fail(502, 'empty_response', 'response', true);
     }
-    return jsonResponse(200, { text, requestId }, { 'X-Request-ID': requestId });
+    complete('response');
+    return jsonResponse(200, { text, trace, requestId }, { 'X-Request-ID': requestId });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      return jsonResponse(504, { code: 'timeout', retryable: true, requestId });
+      return fail(504, 'timeout', 'openai', true);
     }
-    return jsonResponse(502, { code: 'provider_unavailable', retryable: true, requestId });
+    return fail(502, 'provider_unavailable', 'openai', true);
   } finally {
     clearTimeout(timeout);
     activeUsers.delete(auth.userId);

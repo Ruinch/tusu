@@ -14,15 +14,50 @@ const kzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDEN
 // data to the remote backend before the operator confirms its KZ publication setup.
 export const isSupabaseConfigured = Boolean(url && anonKey) && (!import.meta.env.PROD || kzPublicLaunchConfigured);
 
+export type ChachTraceStage =
+  | 'session'
+  | 'request'
+  | 'validation'
+  | 'authentication'
+  | 'configuration'
+  | 'rate_limit'
+  | 'openai'
+  | 'response';
+
+export type ChachTraceEvent = {
+  stage: ChachTraceStage;
+  status: 'active' | 'complete' | 'failed';
+};
+
+type ChachErrorDetails = {
+  stage?: ChachTraceStage;
+  requestId?: string;
+  providerStatus?: number;
+  providerCode?: string;
+  trace?: ChachTraceEvent[];
+};
+
 export class SupabaseRequestError extends Error {
+  readonly stage?: ChachTraceStage;
+  readonly requestId?: string;
+  readonly providerStatus?: number;
+  readonly providerCode?: string;
+  readonly trace: ChachTraceEvent[];
+
   constructor(
     message: string,
     readonly status: number,
     readonly code?: string,
     readonly retryable = false,
+    details: ChachErrorDetails = {},
   ) {
     super(message);
     this.name = 'SupabaseRequestError';
+    this.stage = details.stage;
+    this.requestId = details.requestId;
+    this.providerStatus = details.providerStatus;
+    this.providerCode = details.providerCode;
+    this.trace = details.trace ?? [];
   }
 }
 
@@ -65,6 +100,38 @@ export type SupabaseSession = {
 };
 export type ChachMessage = { role: 'user' | 'assistant'; text: string };
 type StoredRoute = { profile: unknown; completed_task_ids: string[]; compared_uni_ids: string[] };
+
+const CHACH_TRACE_STAGES = new Set<ChachTraceStage>([
+  'session',
+  'request',
+  'validation',
+  'authentication',
+  'configuration',
+  'rate_limit',
+  'openai',
+  'response',
+]);
+
+function readChachStage(value: unknown): ChachTraceStage | undefined {
+  return typeof value === 'string' && CHACH_TRACE_STAGES.has(value as ChachTraceStage)
+    ? value as ChachTraceStage
+    : undefined;
+}
+
+function readChachTrace(value: unknown): ChachTraceEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const stage = readChachStage((item as { stage?: unknown }).stage);
+    const status = (item as { status?: unknown }).status;
+    if (!stage || (status !== 'complete' && status !== 'failed')) return [];
+    return [{ stage, status } as ChachTraceEvent];
+  });
+}
+
+function readSafeString(value: unknown) {
+  return typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value) ? value : undefined;
+}
 
 export function getStoredSession(): SupabaseSession | null {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? localStorage.getItem(LEGACY_SESSION_KEY) ?? 'null'); } catch { return null; }
@@ -111,51 +178,182 @@ async function getActiveSession(): Promise<SupabaseSession | null> {
   return expiresSoon ? refreshStoredSession(session) : session;
 }
 
-export async function requestChach(messages: ChachMessage[], language: 'ru' | 'kk' | 'en'): Promise<string> {
-  let session = await getActiveSession();
-  if (!session) throw new SupabaseRequestError('Authentication is required', 401, 'unauthorized');
+export async function requestChach(
+  messages: ChachMessage[],
+  language: 'ru' | 'kk' | 'en',
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<string> {
+  onTrace?.({ stage: 'session', status: 'active' });
+  let session: SupabaseSession | null;
+  try {
+    session = await getActiveSession();
+  } catch (error) {
+    const trace: ChachTraceEvent[] = [{ stage: 'session', status: 'failed' }];
+    onTrace?.(trace[0]);
+    if (error instanceof SupabaseRequestError) {
+      throw new SupabaseRequestError(
+        error.message,
+        error.status,
+        error.code,
+        error.retryable,
+        {
+          stage: 'session',
+          requestId: error.requestId,
+          providerStatus: error.providerStatus,
+          providerCode: error.providerCode,
+          trace,
+        },
+      );
+    }
+    throw new SupabaseRequestError(
+      'Could not verify the active session',
+      0,
+      'session_error',
+      true,
+      { stage: 'session', trace },
+    );
+  }
+  if (!session) {
+    const trace: ChachTraceEvent[] = [{ stage: 'session', status: 'failed' }];
+    onTrace?.(trace[0]);
+    throw new SupabaseRequestError(
+      'Authentication is required',
+      401,
+      'unauthorized',
+      false,
+      { stage: 'session', trace },
+    );
+  }
+  onTrace?.({ stage: 'session', status: 'complete' });
 
   const recentMessages = messages.slice(-12);
   if (messages.length > 12 && recentMessages[0]?.role === 'assistant') recentMessages.shift();
 
-  const invoke = async (activeSession: SupabaseSession) => {
-    const response = await fetch('/api/chach', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${activeSession.access_token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ version: 1, messages: recentMessages, language }),
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
+  const invoke = async (activeSession: SupabaseSession, suppressUnauthorizedTrace = false) => {
+    onTrace?.({ stage: 'request', status: 'active' });
+    let response: Response;
+    try {
+      response = await fetch('/api/chach', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${activeSession.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ version: 1, messages: recentMessages, language }),
+      });
+    } catch {
+      const trace: ChachTraceEvent[] = [{ stage: 'request', status: 'failed' }];
+      onTrace?.(trace[0]);
       throw new SupabaseRequestError(
-        data?.error || data?.message || 'Chach request failed',
-        response.status,
-        data?.code,
-        Boolean(data?.retryable),
+        'Could not reach the Chach endpoint',
+        0,
+        'network_error',
+        true,
+        { stage: 'request', trace },
       );
     }
-    return data;
+    onTrace?.({ stage: 'request', status: 'complete' });
+    const parsedData: unknown = await response.json().catch(() => null);
+    const data = parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)
+      ? parsedData as Record<string, unknown>
+      : null;
+    const responseRequestId = typeof data?.requestId === 'string'
+      ? data.requestId
+      : response.headers.get('X-Request-ID') || undefined;
+    const responseStage = readChachStage(data?.stage) ?? 'response';
+    const responseCode = readSafeString(data?.code);
+    const responseMessage = typeof data?.error === 'string'
+      ? data.error
+      : typeof data?.message === 'string'
+        ? data.message
+        : 'Chach request failed';
+    const parsedTrace = readChachTrace(data?.trace);
+    if (!response.ok) {
+      const serverTrace = parsedTrace.length > 0
+        ? parsedTrace
+        : [{ stage: responseStage, status: 'failed' as const }];
+      if (!(suppressUnauthorizedTrace && response.status === 401)) {
+        serverTrace.forEach(event => onTrace?.(event));
+      }
+      throw new SupabaseRequestError(
+        responseMessage,
+        response.status,
+        responseCode,
+        Boolean(data?.retryable),
+        {
+          stage: responseStage,
+          requestId: responseRequestId,
+          providerStatus: typeof data?.providerStatus === 'number' ? data.providerStatus : undefined,
+          providerCode: readSafeString(data?.providerCode),
+          trace: serverTrace,
+        },
+      );
+    }
+    parsedTrace.forEach(event => onTrace?.(event));
+    return { ...(data ?? {}), requestId: responseRequestId };
   };
 
-  let data: { text?: unknown };
+  let data: { text?: unknown; requestId?: unknown; trace?: unknown };
   try {
-    data = await invoke(session) as { text?: unknown };
+    data = await invoke(session, true) as { text?: unknown; requestId?: unknown; trace?: unknown };
   } catch (error) {
     if (!(error instanceof SupabaseRequestError) || error.status !== 401) throw error;
-    const refreshed = await refreshStoredSession(session);
+    onTrace?.({ stage: 'session', status: 'active' });
+    let refreshed: SupabaseSession | null;
+    try {
+      refreshed = await refreshStoredSession(session);
+    } catch (refreshError) {
+      const trace: ChachTraceEvent[] = [{ stage: 'session', status: 'failed' }];
+      onTrace?.(trace[0]);
+      if (refreshError instanceof SupabaseRequestError) {
+        throw new SupabaseRequestError(
+          refreshError.message,
+          refreshError.status,
+          refreshError.code,
+          refreshError.retryable,
+          { stage: 'session', trace },
+        );
+      }
+      throw new SupabaseRequestError(
+        'Could not refresh the active session',
+        0,
+        'session_error',
+        true,
+        { stage: 'session', trace },
+      );
+    }
     if (!refreshed) {
       clearStoredSession();
       window.dispatchEvent(new Event('tysu-auth-changed'));
-      throw error;
+      const trace: ChachTraceEvent[] = [{ stage: 'session', status: 'failed' }];
+      onTrace?.(trace[0]);
+      throw new SupabaseRequestError(
+        'Authentication is required',
+        401,
+        'unauthorized',
+        false,
+        { stage: 'session', requestId: error.requestId, trace },
+      );
     }
+    onTrace?.({ stage: 'session', status: 'complete' });
     session = refreshed;
-    data = await invoke(session) as { text?: unknown };
+    data = await invoke(session) as { text?: unknown; requestId?: unknown; trace?: unknown };
   }
 
   if (typeof data.text !== 'string' || !data.text.trim()) {
-    throw new SupabaseRequestError('Chach returned an invalid response', 502, 'invalid_response', true);
+    const trace: ChachTraceEvent[] = [{ stage: 'response', status: 'failed' }];
+    onTrace?.(trace[0]);
+    throw new SupabaseRequestError(
+      'Chach returned an invalid response',
+      502,
+      'invalid_response',
+      true,
+      {
+        stage: 'response',
+        requestId: typeof data.requestId === 'string' ? data.requestId : undefined,
+        trace,
+      },
+    );
   }
   return data.text.trim();
 }
