@@ -1,9 +1,12 @@
+import { createHash, randomUUID } from 'node:crypto';
+
 export type ChachEnvironment = Readonly<Record<string, string | undefined>>;
 
 type AppLanguage = 'ru' | 'kk' | 'en';
 type ChatMessage = { role: 'user' | 'assistant'; text: string };
 
 export type ChachServerStage =
+  | 'runtime'
   | 'validation'
   | 'authentication'
   | 'configuration'
@@ -63,10 +66,11 @@ function jsonResponse(
   body: Record<string, unknown>,
   extraHeaders: Record<string, string> = {},
 ) {
-  return Response.json(body, {
+  return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Cache-Control': 'no-store',
+      'Content-Type': 'application/json; charset=utf-8',
       ...extraHeaders,
     },
   });
@@ -155,8 +159,7 @@ function checkRateLimit(userId: string) {
 }
 
 async function createSafetyIdentifier(userId: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId));
-  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const hex = createHash('sha256').update(userId).digest('hex');
   return `chach_${hex.slice(0, 58)}`;
 }
 
@@ -176,8 +179,8 @@ function extractProviderCode(data: OpenAIResponse | null) {
 }
 
 export async function handleChachRequest(request: Request, environment: ChachEnvironment): Promise<Response> {
-  const requestId = crypto.randomUUID();
-  const trace: ChachTraceEntry[] = [];
+  const requestId = randomUUID();
+  const trace: ChachTraceEntry[] = [{ stage: 'runtime', status: 'complete' }];
   const complete = (stage: ChachServerStage) => trace.push({ stage, status: 'complete' });
   const fail = (
     status: number,

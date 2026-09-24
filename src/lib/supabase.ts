@@ -17,6 +17,7 @@ export const isSupabaseConfigured = Boolean(url && anonKey) && (!import.meta.env
 export type ChachTraceStage =
   | 'session'
   | 'request'
+  | 'runtime'
   | 'validation'
   | 'authentication'
   | 'configuration'
@@ -104,6 +105,7 @@ type StoredRoute = { profile: unknown; completed_task_ids: string[]; compared_un
 const CHACH_TRACE_STAGES = new Set<ChachTraceStage>([
   'session',
   'request',
+  'runtime',
   'validation',
   'authentication',
   'configuration',
@@ -131,6 +133,20 @@ function readChachTrace(value: unknown): ChachTraceEvent[] {
 
 function readSafeString(value: unknown) {
   return typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value) ? value : undefined;
+}
+
+function readDiagnosticId(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim();
+  return /^[a-z0-9_:.-]{1,160}$/i.test(normalized) ? normalized : undefined;
+}
+
+function readVercelErrorCode(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toUpperCase();
+  return /^(?:INTERNAL_)?(?:EDGE_)?(?:FUNCTION|NO_RESPONSE|BODY|MIDDLEWARE|ROUTER)_[A-Z0-9_]{1,72}$/.test(normalized)
+    ? normalized.toLowerCase()
+    : undefined;
 }
 
 export function getStoredSession(): SupabaseSession | null {
@@ -253,15 +269,31 @@ export async function requestChach(
       );
     }
     onTrace?.({ stage: 'request', status: 'complete' });
-    const parsedData: unknown = await response.json().catch(() => null);
+    const responseBody = await response.text().catch(() => '');
+    let parsedData: unknown = null;
+    if (responseBody) {
+      try { parsedData = JSON.parse(responseBody); }
+      catch { parsedData = null; }
+    }
     const data = parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)
       ? parsedData as Record<string, unknown>
       : null;
-    const responseRequestId = typeof data?.requestId === 'string'
-      ? data.requestId
-      : response.headers.get('X-Request-ID') || undefined;
-    const responseStage = readChachStage(data?.stage) ?? 'response';
-    const responseCode = readSafeString(data?.code);
+    const nestedError = data?.error && typeof data.error === 'object' && !Array.isArray(data.error)
+      ? data.error as Record<string, unknown>
+      : null;
+    const bodyVercelCode = responseBody.slice(0, 2_048).match(/\b(?:INTERNAL_)?(?:EDGE_)?(?:FUNCTION|NO_RESPONSE|BODY|MIDDLEWARE|ROUTER)_[A-Z0-9_]{1,72}\b/)?.[0];
+    const vercelCode = readVercelErrorCode(response.headers.get('x-vercel-error'))
+      ?? readVercelErrorCode(nestedError?.code)
+      ?? readVercelErrorCode(bodyVercelCode);
+    const isVercelRuntimeFailure = Boolean(vercelCode)
+      || (!data && response.status >= 500 && response.headers.get('server')?.toLowerCase() === 'vercel');
+    const responseRequestId = readDiagnosticId(data?.requestId)
+      ?? readDiagnosticId(response.headers.get('X-Request-ID'))
+      ?? (isVercelRuntimeFailure ? readDiagnosticId(response.headers.get('x-vercel-id')) : undefined);
+    const responseStage = readChachStage(data?.stage) ?? (isVercelRuntimeFailure ? 'runtime' : 'response');
+    const responseCode = readSafeString(data?.code)
+      ?? vercelCode
+      ?? (isVercelRuntimeFailure ? 'platform_error' : undefined);
     const responseMessage = typeof data?.error === 'string'
       ? data.error
       : typeof data?.message === 'string'

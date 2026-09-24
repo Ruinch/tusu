@@ -88,6 +88,7 @@ const PRIVACY_CONSENT_KEY = 'tysu_privacy_consent_v1';
 const CHACH_TRACE_STAGES: ChachTraceStage[] = [
   'session',
   'request',
+  'runtime',
   'validation',
   'authentication',
   'configuration',

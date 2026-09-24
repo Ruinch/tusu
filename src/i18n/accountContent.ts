@@ -76,6 +76,7 @@ export type AccountContent = {
     stages: {
       session: string;
       request: string;
+      runtime: string;
       validation: string;
       authentication: string;
       configuration: string;
@@ -206,6 +207,7 @@ const ru: AccountContent = {
     stages: {
       session: 'Сессия пользователя',
       request: 'Отправка в /api/chach',
+      runtime: 'Запуск функции Vercel',
       validation: 'Проверка запроса',
       authentication: 'Авторизация на сервере',
       configuration: 'Проверка OPENAI_API_KEY',
@@ -349,6 +351,7 @@ const kk: AccountContent = {
     stages: {
       session: 'Пайдаланушы сессиясы',
       request: '/api/chach сұрауын жіберу',
+      runtime: 'Vercel функциясын іске қосу',
       validation: 'Сұрауды тексеру',
       authentication: 'Сервердегі авторизация',
       configuration: 'OPENAI_API_KEY тексеру',
@@ -492,6 +495,7 @@ const en: AccountContent = {
     stages: {
       session: 'User session',
       request: 'Send to /api/chach',
+      runtime: 'Start Vercel function',
       validation: 'Validate request',
       authentication: 'Server authorization',
       configuration: 'Check OPENAI_API_KEY',
