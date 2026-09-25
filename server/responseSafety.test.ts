@@ -185,6 +185,245 @@ test('allows only localized week-heading indices in diagnostic plans', () => {
   );
 });
 
+test('does not read Cyrillic exam acronyms inside ordinary words', () => {
+  const messages = [{
+    role: 'user' as const,
+    text: 'Предложи конкретный план на ближайшие 7 дней.',
+  }];
+  assert.deepEqual(
+    validateGroundedResponse(
+      'На ближайшие 7 дней сосредоточьтесь на проверке документов.',
+      {},
+      messages,
+      null,
+    ),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Ваш ЕНТ — 121.', {}, messages, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('treats planningFitIndex as a grounded internal score in all interface languages', () => {
+  const planningContext: SafeContext = {
+    recommendations: [{
+      id: 'alpha', university: 'Alpha University', programme: 'Computer Science', planningFitIndex: 70,
+    }],
+  };
+  for (const claim of [
+    'Alpha University profile-fit index is 70; it is not an admission probability.',
+    'Alpha University planningFitIndex is 70.',
+    'Alpha University: внутренний индекс соответствия — 70; это не вероятность поступления.',
+    'Alpha University: ішкі сәйкестік индексі — 70; бұл оқуға түсу ықтималдығы емес.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, planningContext, null, null), { ok: true }, claim);
+  }
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University: внутренний индекс соответствия — 71; это не вероятность поступления.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('binds one-line planning indexes to their own comparison clauses', () => {
+  const planningContext: SafeContext = {
+    recommendations: [
+      { id: 'alpha', university: 'Alpha University', planningFitIndex: 70 },
+      { id: 'beta', university: 'Beta University', planningFitIndex: 65 },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University has profile-fit index 70, while Beta University has profile-fit index 65.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University has profile-fit index 65, while Beta University has profile-fit index 70.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('allows only requested localized day headings inside a contextual roadmap plan', () => {
+  const prompts = {
+    en: [{ role: 'user' as const, text: 'Give me a concrete plan for the next 7 days.' }],
+    ru: [{ role: 'user' as const, text: 'Предложи конкретный план на ближайшие 7 дней.' }],
+    kk: [{ role: 'user' as const, text: 'Алдағы 7 күнге нақты жоспар ұсын.' }],
+  };
+  for (const [heading, messages] of [
+    ['Day 1: Check the document list.', prompts.en],
+    ['День 2: Проверить список документов.', prompts.ru],
+    ['3-күн: Құжаттар тізімін тексеру.', prompts.kk],
+  ] as const) {
+    assert.deepEqual(validateGroundedResponse(heading, {}, [...messages], null), { ok: true }, heading);
+  }
+  assert.deepEqual(
+    validateGroundedResponse('Day 8: Check the document list.', {}, prompts.en, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Day 1: Check the document list.', {}, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      'День 1: Alpha University requires IELTS 9.9.',
+      { recommendations: [{ id: 'alpha', university: 'Alpha University' }] },
+      prompts.ru,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  for (const [heading, messages] of [
+    ['- **Day 1:** Check the document list.', [{ role: 'user' as const, text: 'Give me a 7-day plan.' }]],
+    ['- **День 2:** Проверить список документов.', [{ role: 'user' as const, text: 'Составь 7-дневный план.' }]],
+    ['- **3-күн:** Құжаттар тізімін тексеру.', prompts.kk],
+  ] as const) {
+    assert.deepEqual(validateGroundedResponse(heading, {}, [...messages], null), { ok: true }, heading);
+  }
+});
+
+test('strips only complete sequential Markdown ordered-list markers', () => {
+  for (const response of [
+    '**1. Первая задача**\n**2. Вторая задача**\n**3. Третья задача**',
+    '### 1. First task\n### 2. Second task\n### 3. Third task',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(response, {}, null, null), { ok: true }, response);
+  }
+  assert.deepEqual(
+    validateGroundedResponse('**3. Minimum GPA is required.**', {}, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      '1. First task\n2. Second task\n9. Minimum GPA is required.',
+      {},
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('prioritizes complete dates and explicitly labelled target years', () => {
+  const planningContext: SafeContext = {
+    profile: { targetYear: 2029 },
+    roadmap: [
+      { id: 'ent', title: 'Закрепить трек ЕНТ', category: 'exams', dueDate: '2028-09-20' },
+      { id: 'language-test', title: 'Подготовиться к IELTS', category: 'exams', dueDate: '2028-10-01' },
+    ],
+    recommendations: [
+      { id: 'alpha', university: 'Alpha University', planningFitIndex: 70 },
+      { id: 'beta', university: 'Beta University', planningFitIndex: 65 },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Закрепить трек ЕНТ до 20 сентября 2028 года.', planningContext, null, null),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Закрепить подготовку к IELTS до 1 октября 2028 года.', planningContext, null, null),
+    { ok: true },
+  );
+  for (const swappedDate of [
+    'Закрепить подготовку к IELTS до 20 сентября 2028 года.',
+    'Закрепить трек ЕНТ до 1 октября 2028 года.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(swappedDate, planningContext, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      swappedDate,
+    );
+  }
+  assert.deepEqual(
+    validateGroundedResponse(
+      'По финансированию нет проверенных данных для целевого цикла 2029.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('SAT 2029 for cycle.', planningContext, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University requires IELTS 20 September 2028.',
+      {
+        recommendations: [{
+          id: 'alpha', university: 'Alpha University', deadline: '2028-09-20', requirements: { minIelts: 7 },
+        }],
+      },
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      'The university requires IELTS by September 20, 2028.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('allows the exact TYSU.AI brand token without trusting arbitrary domains', () => {
+  assert.deepEqual(validateGroundedResponse('Это внутренний индекс TYSU.AI.', {}, null, null), { ok: true });
+  for (const unsupported of [
+    'Проверьте сведения на evil.example.',
+    'Visit TYSU.AI@evil.com for details.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(unsupported, {}, null, null),
+      { ok: false, reason: 'unsupported_url' },
+      unsupported,
+    );
+  }
+});
+
+test('allows clear negated forecast disclaimers across all interface languages', () => {
+  for (const disclaimer of [
+    'This verdict does not predict admission.',
+    'This order does not mean you will be admitted.',
+    'Этот порядок не гарантирует поступление.',
+    'Этот порядок не означает, что вы поступите.',
+    'Этот вердикт не предсказывает поступление.',
+    'Бұл тәртіп сіздің оқуға түсетініңізді білдірмейді.',
+    'Bul retteu sizdin oquga tusetininizdi bildirmeidi.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(disclaimer, {}, null, null), { ok: true }, disclaimer);
+  }
+  for (const unsafe of [
+    'This verdict does not guarantee, but admission is guaranteed.',
+    'This verdict does not predict but you will be admitted.',
+    'Этот вердикт не гарантирует, но вы точно поступите.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(unsafe, {}, null, null),
+      { ok: false, reason: 'unsupported_probability' },
+      unsafe,
+    );
+  }
+});
+
 test('inherits a university heading and binds unqualified metrics to the focus', () => {
   const requirements: SafeContext = {
     focusUniversityId: 'b',

@@ -427,3 +427,101 @@ test('does not expose an unsafe or visibly unfinished contextual partial', async
     assert.equal(result.warnings.length, 0);
   });
 });
+
+test('accepts a grounded comparison verdict built from the server planning index', async () => {
+  const result = await invoke('contextual_chat', (payload) => {
+    const input = payload.input as Array<{ content?: unknown }>;
+    const contextMessage = String(input[0]?.content ?? '');
+    const serialized = contextMessage.match(/<context_json>\n([\s\S]+)\n<\/context_json>/u)?.[1] ?? '{}';
+    const grounded = JSON.parse(serialized) as {
+      profile?: { targetYear?: number };
+      recommendations?: Array<Record<string, unknown>>;
+    };
+    const recommendation = grounded.recommendations?.[0] ?? {};
+    const university = String(recommendation.university ?? 'Selected university');
+    const score = Number(recommendation.planningFitIndex ?? recommendation.matchIndex);
+    const targetYear = Number(grounded.profile?.targetYear);
+    return Response.json({
+      status: 'completed',
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: `${university}: внутренний индекс соответствия — ${score}; это не вероятность поступления.\nПо финансированию нет проверенных данных для целевого цикла ${targetYear}.\nЭтот вердикт не предсказывает поступление.`,
+        }],
+      }],
+    });
+  }, {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{
+      role: 'user',
+      text: 'Сравни варианты и дай ненумерованный практический порядок выбора.',
+    }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.match(String(result.body.text), /внутренний индекс соответствия/u);
+  assert.equal(result.warnings.length, 0);
+});
+
+test('accepts the built-in roadmap structure end to end', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'Главный вывод: сосредоточьтесь на 3 незавершённых задачах.\n- Проверить документы.\n- Уточнить источники.\n- Закрыть ближайший шаг.\nДень 1: начните с документов.\nДень 4: проверьте результат.\nДень 7: обновите roadmap.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{
+      role: 'user',
+      text: 'Назови 3 важные незакрытые задачи и предложи конкретный план на ближайшие 7 дней.',
+    }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }],
+      roadmap: [{ id: 'verify-cycle-nu-cs', relatedUniversityId: 'nu-cs', isCompleted: false }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.match(String(result.body.text), /День 7/u);
+  assert.equal(result.warnings.length, 0);
+});
+
+test('still blocks an invented programme requirement end to end', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'Nazarbayev University (NU) requires IELTS 9.9.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'en',
+    action: 'contextual_chat',
+    messages: [{ role: 'user', text: 'Compare my options.' }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(result.response.status, 502);
+  assert.equal(result.body.code, 'unsafe_grounded_response');
+  assert.equal(result.warnings.length, 1);
+});

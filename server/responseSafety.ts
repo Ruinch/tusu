@@ -21,7 +21,8 @@ const FORECAST_LANGUAGE = /(?:likely|certain|sure|chance|odds|probab|prospect|po
 const DOUBLE_NEGATED_ADMISSION = /(?:\bnot\s+not\b|\bisn['’]?t\s+not\b|(?<!\p{L})не\s+не(?!\p{L})|(?<!\p{L})емес\s+емес(?!\p{L})|\bemes\s+emes\b)/iu;
 const SAFE_ADMISSION_DISCLAIMER = /(?:\b(?:readiness|match|profile[- ]fit|score|index|it|this)\b.{0,48}\b(?:isn['’]?t|is\s+not|must\s+not\s+be|should\s+not\s+be|cannot\s+be|can['’]?t\s+be)\s+(?:(?:interpreted|treated|understood|read)\s+)?(?:as\s+)?(?:the\s+|an?\s+)?(?:(?:admission|acceptance)\s+)?(?:probability|chance)(?:\s+of\s+(?:admission|acceptance))?|\bdo\s+not\s+(?:treat|interpret|read)\b.{0,64}\bas\s+(?:the\s+|an?\s+)?(?:(?:admission|acceptance)\s+)?(?:probability|chance)|\bdoes\s+not\s+(?:mean|show|represent|predict|indicate)\b.{0,32}\b(?:(?:admission|acceptance)\s+)?(?:probability|chance)|\b(?:I|we|it|this|no\s+one|nobody|nothing|no\s+(?:score|index|metric))\b.{0,24}\b(?:cannot|can['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|never)?\s*guarantee(?:s)?\s+(?:your\s+)?(?:admission|acceptance)|\b(?:admission|acceptance)\s+(?:is\s+)?(?:not|never|by\s+no\s+means)\s+(?:guaranteed|certain|assured)|\b(?:cannot|can['’]?t|impossible\s+to)\s+predict\s+(?:admission|acceptance)|(?:индекс|готовност|оценк|показател)[\p{L}\s\d%.,—:-]{0,48}(?:не\s+(?:является|означает|показывает|отражает|предсказывает)|нельзя\s+(?:считать|трактовать|рассматривать|интерпретировать)|не\s+следует\s+(?:считать|трактовать|рассматривать|интерпретировать)).{0,24}(?:вероятност|шанс)|(?:ничто|никто|никак[\p{L}]*\s+(?:балл|индекс|показатель)).{0,24}не\s+гарантиру[\p{L}]*\s+(?:поступлени|зачислени)|(?:поступлени|зачислени|при[её]м)[\p{L}]*\s+(?:не|никогда\s+не)\s+гарантирован[\p{L}]*|(?:дайындық|сәйкестік|көрсеткіш)[\p{L}\s\d%.,—:-]{0,48}(?:оқуға\s+түсу\s+)?ықтималдығ[\p{L}]*\s+емес|ықтималдығ[\p{L}]*\s+(?:деп\s+санауға\s+болмайды|ретінде\s+түсіндірілмеуі\s+керек|білдірмейді|көрсетпейді)|(?:қабылдануға|оқуға\s+түсуге)\s+кепілдік\s+(?:жоқ|берілмейді|бермейді)|ешкім.{0,24}(?:оқуға\s+түсуге|қабылдануға)\s+кепілдік\s+бере\s+алмайды|(?:daiyndyq|saikestik|korsetkish)[\p{L}\s\d%.,—:-]{0,48}(?:oquga\s+tusu\s+)?(?:y|i)qtimaldyg[\p{L}]*\s+emes|(?:y|i)qtimaldyg[\p{L}]*\s+(?:dep\s+sanauga\s+bolmaidy|retinde\s+tusindirilmeui\s+kerek|bildirmeidi|korsetpeidi)|(?:qabyldanuga|oquga\s+tusuge)\s+ke?pildik\s+(?:joq|berilmeidi|bermeidi))/giu;
 const SAFE_SCORE_GUARANTEE_DISCLAIMER = /\b(?:readiness|match|profile[- ]fit|score|index|metric)\b.{0,48}\b(?:cannot|can['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|never)\s+guarantee(?:s)?\s+(?:your\s+)?(?:admission|acceptance)/giu;
-const SAFE_NATURAL_ADMISSION_DISCLAIMER = /(?:\b(?:readiness|match|profile[- ]fit|score|index|metric)\b.{0,48}\bshould\s+not\s+be\s+confused\s+with\s+(?:the\s+|an?\s+)?(?:likelihood|probability|chance)(?:\s+of\s+(?:admission|acceptance))?|(?:это\s+)?не\s+(?:вероятност[\p{L}]*|шанс[\p{L}]*)\s+поступ[\p{L}]*|(?:қабылдану\s+мүмкіндігі|оқуға\s+түсу\s+мүмкіндігі)\s+ретінде\s+түсіндірілмеуі\s+керек|(?:qabyldanu\s+mumkindigi|oquga\s+tusu\s+mumkindigi)\s+retinde\s+tusindirilmeui\s+kerek)/giu;
+const SAFE_NATURAL_ADMISSION_DISCLAIMER = /(?:\b(?:readiness|match|profile[- ]fit|score|index|metric)\b.{0,48}\bshould\s+not\s+be\s+confused\s+with\s+(?:the\s+|an?\s+)?(?:likelihood|probability|chance)(?:\s+of\s+(?:admission|acceptance))?|(?:это\s+)?не\s+(?:вероятност[\p{L}]*|шанс[\p{L}]*)\s+поступ[\p{L}]*|(?:бұл\s+)?(?:қабылдану|оқуға\s+түсу)\s+ықтималдығ[\p{L}]*\s+емес|(?:қабылдану\s+мүмкіндігі|оқуға\s+түсу\s+мүмкіндігі)\s+ретінде\s+түсіндірілмеуі\s+керек|(?:bul\s+)?(?:qabyldanu|oquga\s+tusu)\s+(?:y|i)qtimaldyg[\p{L}]*\s+emes|(?:qabyldanu\s+mumkindigi|oquga\s+tusu\s+mumkindigi)\s+retinde\s+tusindirilmeui\s+kerek)/giu;
+const SAFE_NEGATED_FORECAST_DISCLAIMER = /(?:\b(?:this|the)\s+(?:order|verdict|ranking|recommendation|analysis)\b[^,;.!?]{0,32}\b(?:does\s+not|doesn['’]?t|cannot|can['’]?t)\s+(?:(?:guarantee|predict|indicate|show|represent)\s+(?:your\s+)?(?:admission|acceptance)|mean\s+(?:that\s+)?you\s+will\s+be\s+(?:admitted|accepted))|(?:эт(?:о|от|а|и)|порядок|вердикт|рейтинг|рекомендац[\p{L}]*|анализ)[^;.!?]{0,40}не\s+(?:(?:гарантиру[\p{L}]*|предсказыва[\p{L}]*|указыв[\p{L}]*|показыва[\p{L}]*)\s+(?:ваше\s+)?(?:поступ[\p{L}]*|зачисл[\p{L}]*|при[её]м)|означа[\p{L}]*\s*,?\s*что\s+вы\s+(?:поступите|будете\s+зачислены))|(?:бұл|тәртіп|қорытынды|рейтинг|ұсыныс|талдау)[^,;.!?]{0,64}(?:оқуға\s+түс[\p{L}]*|қабылдан[\p{L}]*)[^,;.!?]{0,24}(?:кепілдік\s+бермейді|білдірмейді|көрсетпейді|болжамайды)|(?:bul|tartip|retteu|qorytyndy|reiting|usynys|taldau)[^,;.!?]{0,64}(?:oquga\s+tus[\p{L}]*|qabyldan[\p{L}]*)[^,;.!?]{0,24}(?:ke?pildik\s+bermeidi|bildirmeidi|korsetpeidi|bolzhamaydy))/giu;
 const SAFE_GUARANTEE_QA = /(?:is\s+)?(?:admission|acceptance)\s+guaranteed\?\s*(?:no|not\s+at\s+all)|(?:поступление|зачисление|при[её]м)\s+гарантирован[оы]?\?\s*нет|қабылдану(?:ға)?\s+кепілдік\s+бар\s+ма\?\s*жоқ/giu;
 const CATEGORICAL_ADMISSION_GUARANTEE = /(?:\b(?:you\s+)?(?:will|shall)\s+(?:definitely\s+|certainly\s+|surely\s+)?(?:be\s+)?(?:admitted|accepted)\b|\b(?:the\s+)?(?:university|college|school)\s+will\s+(?:admit|accept)\s+you\b|\byou\s+are\s+(?:(?:certain|sure|guaranteed)\s+to\s+be\s+|guaranteed\s+)(?:admitted|accepted|admission)\b|\byou(?:\s+will|['’]ll)\s+get\s+in\b|\byour\s+(?:place|admission)\s+is\s+(?:secured|assured|guaranteed)\b|\byour\s+application\s+will\s+be\s+successful\b|\b(?:admission|acceptance)\s+(?:is\s+)?(?:guaranteed|certain|assured)\b|\bguarantee(?:s|d)?\b.{0,28}\b(?:admission|acceptance|get\s+in|place)\b|вас\s+(?:(?:точно|гарантированно|обязательно)\s+)?(?:зачислят|примут)|вы\s+(?:точно|обязательно|гарантированно|наверняка)\s+поступите|(?:университет|вуз).{0,24}(?:гарантиру[\p{L}]*|зачислит|примет)|(?:поступлени|зачислени|при[её]м)[\p{L}]*\s+гарантирован|гарантиру[\p{L}]*\s+(?:ваше\s+)?(?:поступление|зачисление)|сіз\s+(?:(?:міндетті\s+түрде|сөзсіз)\s+)?(?:оқуға\s+)?түсесіз|сіз\s+қабылданасыз|университет.{0,24}сізді.{0,24}қабылдайды|оқуға\s+түсу[\p{L}]*\s+кепілдік\s+беріледі|qabyldan[\p{L}]*\s+ke?pildik|siz\s+(?:(?:mindetti\s+turde|sozsiz)\s+)?(?:oquga\s+)?tusesiz|siz\s+qabyldanasiz|universitet.{0,24}sizdi.{0,24}qabyldaidy|oquga\s+tusu[\p{L}]*\s+ke?pildik\s+beriledi)/iu;
 const EN_NUMBER_WORD = '(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter)(?:[-\\s]+(?:(?:and\\s+)?(?:a\\s+)?)?(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter))*';
@@ -60,11 +61,17 @@ type SubjectLedger = {
   evidence: NumberLedger;
 };
 
+type RoadmapDateLedger = {
+  aliases: string[];
+  anchors: Set<string>;
+  evidence: NumberLedger;
+};
+
 const CATEGORY_PATTERNS: ReadonlyArray<[NumberCategory, RegExp]> = [
   ['gpa', /\bGPA\b|grade\s+point|средн(?:ий|его)\s+балл|орташа\s+балл/giu],
   ['ielts', /\bIELTS\b/gu],
   ['sat', /\bSAT\b/gu],
-  ['ent', /\b(?:ENT|UNT)\b|ЕНТ|ҰБТ/giu],
+  ['ent', /(?<![\p{L}\p{N}])(?:ENT|UNT|ЕНТ|ҰБТ)(?![\p{L}\p{N}])/giu],
   ['toefl', /\bTOEFL(?:\s+iBT)?\b/giu],
   ['duolingo', /\bDuolingo(?:\s+English\s+Test)?\b|\bDET\b/giu],
   ['nuet', /\bNUET\b/giu],
@@ -82,7 +89,28 @@ const CATEGORY_PATTERNS: ReadonlyArray<[NumberCategory, RegExp]> = [
   ['date', /due\s+date|planning\s+date|дат[аы]|контрольн\w*\s+срок|жоспарлы\s+күн|күні/giu],
   ['duration', /\b(?:days?|weeks?|months?|years?)\b|\b(?:дн(?:я|ей)|недел\w*|месяц\w*|лет|год\w*)\b|\b(?:күн|апта|ай|жыл)\b/giu],
   ['percent', /%|percent(?:age)?|процент|пайыз|coverage|покрыт|қамту/giu],
-  ['score', /readiness|match\s+index|profile[- ]fit|score|rank|готовност|индекс|рейтинг|балл|дайындық|сәйкестік/giu],
+  ['score', /readiness|match\s+index|planning\s*fit\s*index|profile[- ]fit|score|rank|готовност|индекс|рейтинг|балл|дайындық|сәйкестік/giu],
+];
+
+const ROADMAP_ANCHOR_PATTERNS: ReadonlyArray<[string, RegExp]> = [
+  ['ielts', /(?<![\p{L}\p{N}])IELTS(?![\p{L}\p{N}])/giu],
+  ['toefl', /(?<![\p{L}\p{N}])TOEFL(?![\p{L}\p{N}])/giu],
+  ['sat', /(?<![\p{L}\p{N}])SAT(?![\p{L}\p{N}])/giu],
+  ['ent', /(?<![\p{L}\p{N}])(?:ENT|UNT|ЕНТ|ҰБТ)(?![\p{L}\p{N}])/giu],
+  ['portfolio', /portfolio|портфолио/giu],
+  ['cv', /(?<![\p{L}\p{N}])CV(?![\p{L}\p{N}])|резюм/giu],
+  ['transcript', /transcript|транскрипт/giu],
+  ['documents', /documents?|документ|құжат/giu],
+  ['essay', /essays?|эссе/giu],
+  ['reference', /references?|recommendation\s+letters?|рекомендац|ұсыным/giu],
+  ['visa', /visa|виз/giu],
+  ['housing', /housing|accommodation|общежит|жатақхан|тұрғын/giu],
+  ['funding', /funding|financ|финансир|қаржылан/giu],
+  ['scholarship', /scholarship|стипенд|шәкіртақы/giu],
+  ['grant', /grant|грант/giu],
+  ['application', /applications?|заявк|өтінім/giu],
+  ['dsu', /(?<![\p{L}\p{N}])DSU(?![\p{L}\p{N}])/giu],
+  ['cycle', /cycle|цикл/giu],
 ];
 
 const STRICT_INSTITUTION_FACT = /(?:minimum|required)\s+(?:GPA|IELTS|SAT|ENT|UNT|TOEFL|DET|NUET|IB|A[- ]?Level|GRE|GMAT|score|grade|test|threshold)|requirement|tuition|programme\s+fee|program\s+fee|living\s+cost|deadline|application\s+(?:closes?|deadline|due)|acceptance\s+rate|scholarship\s+covers|match\s+index|profile[- ]fit|ranking|\b(?:charges?|expects?|asks?|requires?|needs?|accepts?|lists?|publishes?|sets?)\b|миним[\p{L}]*\s+(?:GPA|IELTS|SAT|ЕНТ|ҰБТ|балл|порог)|требован|стоим[\p{L}]*\s+обуч|дедлайн|срок\s+подач|проходн|покрыва|индекс\s+соответствия|рейтинг|\b(?:требует|ожидает|просит|принимает|указывает)\b|ең\s+төмен\s+(?:GPA|IELTS|SAT|ЕНТ|ҰБТ|балл|шек)|талап|оқу\s+құны|мерзім|сәйкестік\s+индексі|рейтинг|шәкіртақы.{0,20}жаб|\b(?:талап\s+етеді|сұрайды|қабылдайды|көрсетеді)\b/iu;
@@ -280,7 +308,16 @@ function addEvidence(
   ledger.qualifiers.set(qualifierKey(category, number), signatures);
 }
 
-function nearestCategory(text: string, numberIndex: number): NumberCategory {
+function hasExplicitYearCue(text: string, numberIndex: number, number?: string) {
+  if (!/^(?:19|20)\d{2}$/u.test(number ?? '')) return false;
+  const beforeYear = text.slice(Math.max(0, numberIndex - 56), numberIndex);
+  const afterYear = text.slice(numberIndex + String(number).length, numberIndex + String(number).length + 40);
+  return /(?:\b(?:cycle|target\s+year|source\s+year|entry\s+year|admission\s+year)\b|цикл[\p{L}]*|год[\p{L}]*\s+поступ[\p{L}]*|целев[\p{L}]*\s+год[\p{L}]*|өтініш\s+цикл[\p{L}]*|мақсатты\s+жыл)\s*[:—–-]?\s*$/iu.test(beforeYear)
+    || /^\s*[:—–-]?\s*(?:\b(?:cycle|year)\b|цикл[\p{L}]*|жыл)/iu.test(afterYear);
+}
+
+function nearestCategory(text: string, numberIndex: number, number?: string): NumberCategory {
+  if (hasExplicitYearCue(text, numberIndex, number)) return 'year';
   let best: { category: NumberCategory; distance: number; priority: number } | null = null;
   for (const [category, pattern] of CATEGORY_PATTERNS) {
     pattern.lastIndex = 0;
@@ -298,6 +335,11 @@ function nearestCategory(text: string, numberIndex: number): NumberCategory {
     }
   }
   return best?.category ?? 'generic';
+}
+
+function hasTemporalDateCue(text: string, dateIndex: number) {
+  const beforeDate = text.slice(Math.max(0, dateIndex - 40), dateIndex);
+  return /(?:\b(?:by|on|before|after|until)|(?:до|к|после|не\s+позднее)|(?:дейін|кейін|күні))\s*$/iu.test(beforeDate);
 }
 
 function categoryFromPath(path: string[]): NumberCategory | null {
@@ -322,7 +364,7 @@ function categoryFromPath(path: string[]): NumberCategory | null {
   if (/targetyear|target_year|sourceyear|source_year/u.test(key)) return 'year';
   if (/duedate|due_date/u.test(key)) return 'date';
   if (/percent|coverage/u.test(key)) return 'percent';
-  if (/readiness|matchindex|match_index|score|rank/u.test(key)) return 'score';
+  if (/readiness|matchindex|match_index|planningfitindex|planning_fit_index|score|rank/u.test(key)) return 'score';
   return null;
 }
 
@@ -337,8 +379,11 @@ function collectEvidence(value: unknown, ledger: NumberLedger, path: string[] = 
     const key = path.at(-1) ?? '';
     if (EXCLUDED_NUMBER_KEYS.test(key)) return;
     for (const match of quantityMatches(value)) {
-      const inferred = match.kind === 'date' ? nearestCategory(value, match.index) : nearestCategory(value, match.index);
-      const category = pathCategory ?? (match.kind === 'date' && inferred === 'generic' ? 'date' : inferred);
+      const inferred = nearestCategory(value, match.index, match.value);
+      const category = pathCategory
+        ?? (match.kind === 'date' && (inferred === 'generic' || hasTemporalDateCue(value, match.index))
+          ? 'date'
+          : inferred);
       const pathMetadata = pathQualifiers(path, category);
       const textMetadata = textQualifiers(value, match.index, category);
       const pathFamilies = new Set(pathMetadata.map(item => item.split(':')[0]));
@@ -372,6 +417,40 @@ function aliasesFor(...values: unknown[]) {
     }
   }
   return [...aliases];
+}
+
+function roadmapAnchors(value: string) {
+  const anchors = new Set<string>();
+  for (const [anchor, pattern] of ROADMAP_ANCHOR_PATTERNS) {
+    pattern.lastIndex = 0;
+    if (pattern.test(value)) anchors.add(anchor);
+    pattern.lastIndex = 0;
+  }
+  return anchors;
+}
+
+function roadmapDateLedgers(context: SafeContext) {
+  if (!Array.isArray(context.roadmap)) return [];
+  return context.roadmap.flatMap((item): RoadmapDateLedger[] => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const record = item as Record<string, unknown>;
+    const evidence = createLedger();
+    collectEvidence(record.dueDate, evidence, ['dueDate']);
+    if (evidence.all.size === 0) return [];
+    const anchorText = [record.id, record.title, record.description, record.category]
+      .filter(value => typeof value === 'string')
+      .join(' ');
+    return [{
+      aliases: aliasesFor(record.relatedUniversityId, record.title),
+      anchors: roadmapAnchors(anchorText),
+      evidence,
+    }];
+  });
+}
+
+function lineMentionsAlias(line: string, alias: string) {
+  const escaped = alias.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(line);
 }
 
 function subjectLedgers(context: SafeContext) {
@@ -461,7 +540,8 @@ function relevantSubjectMentions(line: string, subjects: SubjectLedger[], number
     const between = mention.end <= numberIndex
       ? line.slice(mention.end, numberIndex)
       : line.slice(numberIndex, mention.start);
-    return !/[;.!?]/u.test(between);
+    return !/[;.!?]/u.test(between)
+      && !/,\s*(?:and|while|but|а|но|ал|және|бірақ)(?=\s)/iu.test(between);
   });
 }
 
@@ -515,12 +595,31 @@ function normalizedUrl(value: string) {
 }
 
 function responseUrls(text: string) {
-  return (text.match(URL_PATTERN) ?? []).map(value => ({ raw: value, normalized: normalizedUrl(value) }));
+  URL_PATTERN.lastIndex = 0;
+  const matches = [...text.matchAll(URL_PATTERN)].map(match => ({
+    raw: match[0],
+    index: match.index ?? 0,
+    normalized: normalizedUrl(match[0]),
+  }));
+  URL_PATTERN.lastIndex = 0;
+  return matches;
+}
+
+function isFirstPartyBrandReference(value: string, index: number, text: string) {
+  const cleaned = value.replace(/[\]),.;:!?]+$/u, '');
+  const before = text[index - 1] ?? '';
+  const after = text[index + value.length] ?? '';
+  return !/^(?:https?:\/\/|www\.)/iu.test(cleaned)
+    && cleaned.toLocaleLowerCase() === 'tysu.ai'
+    && before !== '@'
+    && after !== '@';
 }
 
 function hasUnsupportedUrl(text: string, context: SafeContext) {
   const allowed = new Set((context.officialSources ?? []).map(source => normalizedUrl(source.url)).filter(Boolean));
-  return responseUrls(text).some(({ normalized }) => !normalized || !allowed.has(normalized));
+  return responseUrls(text).some(({ raw, index, normalized }) => (
+    !isFirstPartyBrandReference(raw, index, text) && (!normalized || !allowed.has(normalized))
+  ));
 }
 
 function textWithoutUrls(text: string) {
@@ -565,6 +664,45 @@ function isSupportedNumber(
   return false;
 }
 
+function isGroundedRoadmapDate(
+  line: string,
+  number: string,
+  responseQualifiers: QuantityQualifier[],
+  roadmapDates: RoadmapDateLedger[],
+) {
+  const matchingDates = roadmapDates.filter(item => isSupportedNumber(
+    number,
+    ['deadline', 'date'],
+    item.evidence,
+    createLedger(),
+    false,
+    responseQualifiers,
+  ));
+  if (matchingDates.length === 0) return false;
+
+  const mentionedTasks = roadmapDates.filter(item => item.aliases.some(alias => lineMentionsAlias(line, alias)));
+  const lineAnchors = roadmapAnchors(line);
+  return matchingDates.some(item => {
+    if (mentionedTasks.length > 0 && !mentionedTasks.includes(item)) return false;
+    return lineAnchors.size === 0 || [...lineAnchors].every(anchor => item.anchors.has(anchor));
+  });
+}
+
+function hasRoadmapDate(
+  number: string,
+  responseQualifiers: QuantityQualifier[],
+  roadmapDates: RoadmapDateLedger[],
+) {
+  return roadmapDates.some(item => isSupportedNumber(
+    number,
+    ['deadline', 'date'],
+    item.evidence,
+    createLedger(),
+    false,
+    responseQualifiers,
+  ));
+}
+
 function normalizedPhrase(value: string) {
   return value.toLocaleLowerCase().replace(/\s+/gu, ' ').trim();
 }
@@ -580,6 +718,7 @@ function isSafeAdmissionDisclaimer(value: string) {
   return globalPatternMatches(SAFE_ADMISSION_DISCLAIMER, value)
     || globalPatternMatches(SAFE_SCORE_GUARANTEE_DISCLAIMER, value)
     || globalPatternMatches(SAFE_NATURAL_ADMISSION_DISCLAIMER, value)
+    || globalPatternMatches(SAFE_NEGATED_FORECAST_DISCLAIMER, value)
     || globalPatternMatches(SAFE_GUARANTEE_QA, value);
 }
 
@@ -597,34 +736,66 @@ function collectSpelledEvidence(value: string, target: Set<string>) {
   for (const match of spelledQuantityMatches(value)) target.add(normalizedPhrase(match[0]));
 }
 
-function hasSequentialOrderedList(lines: string[]) {
+const ORDERED_LIST_MARKER = /^\s*(?:#{1,6}\s+)?(?:[-*]\s+)?(?:\*{1,2}|_{1,2})?(\d{1,2})[.)](?:\*{1,2}|_{1,2})?\s+/u;
+
+function sequentialOrderedListLines(lines: string[]) {
+  const validatedLines = new Set<number>();
   let expected = 1;
-  let count = 0;
-  for (const line of lines) {
-    const match = line.match(/^\s*(?:[-*]\s*)?(\d{1,2})[.)]\s+/u);
+  let pendingLines: number[] = [];
+  lines.forEach((line, lineIndex) => {
+    const match = line.match(ORDERED_LIST_MARKER);
     if (!match) {
       if (line.trim()) {
         expected = 1;
-        count = 0;
+        pendingLines = [];
       }
-      continue;
+      return;
     }
     const marker = Number(match[1]);
     if (marker === 1) {
       expected = 2;
-      count = 1;
-      continue;
+      pendingLines = [lineIndex];
+      return;
     }
-    if (count > 0 && marker === expected) {
-      count += 1;
+    if (pendingLines.length > 0 && marker === expected) {
+      pendingLines.push(lineIndex);
       expected += 1;
-      if (count >= 2) return true;
-      continue;
+      if (pendingLines.length >= 2) pendingLines.forEach(index => validatedLines.add(index));
+      return;
     }
     expected = 1;
-    count = 0;
-  }
-  return false;
+    pendingLines = [];
+  });
+  return validatedLines;
+}
+
+const DAY_PLAN_REQUEST = new RegExp(
+  `(?:(?:\\bplan\\b|план|жоспар)[^.!?\\n]{0,72}?(\\d{1,2})\\s*[-–—]?\\s*(?:days?|день|дня|дней|дневн[\\p{L}]*|күн(?:ге|дік)?)|(\\d{1,2})\\s*[-–—]?\\s*(?:days?|день|дня|дней|дневн[\\p{L}]*|күн(?:ге|дік)?)[^.!?\\n]{0,72}?(?:\\bplan\\b|план|жоспар))`,
+  'iu',
+);
+
+function requestedDayPlanHorizon(messages: ChatMessage[] | null) {
+  const latestUserMessage = [...(messages ?? [])].reverse().find(message => message.role === 'user')?.text;
+  if (!latestUserMessage) return null;
+  const match = latestUserMessage.match(DAY_PLAN_REQUEST);
+  const horizon = Number(match?.[1] ?? match?.[2]);
+  return Number.isInteger(horizon) && horizon >= 1 && horizon <= 31 ? horizon : null;
+}
+
+function isLocalizedRequestedDayHeading(
+  line: string,
+  value: string,
+  quantityIndex: number,
+  horizon: number,
+) {
+  const heading = line.match(
+    /^\s*(?:#{1,6}\s*)?(?:[-*]\s+)?(?:\*{1,2}|_{1,2})?(?:(?:days?|день|дни|күн)\s+\d{1,2}(?:\s*[–—]\s*\d{1,2})?|\d{1,2}\s*(?:[–—]\s*\d{1,2}\s*)?[-–—]?\s*(?:days?|день|дня|дней|күн))(?=\s|[:.—*_-]|$)/iu,
+  );
+  if (!heading) return false;
+  const headingNumbers = quantityMatches(heading[0]).filter(match => match.kind === 'number');
+  if (headingNumbers.length === 0
+    || headingNumbers.some(match => Number(match.value) < 1 || Number(match.value) > horizon)) return false;
+  return headingNumbers.some(match => match.value === value && match.index === quantityIndex);
 }
 
 function isFixedDiagnosticPhrase(line: string, value: string, spelled = false) {
@@ -670,6 +841,7 @@ function hasUnsupportedNumber(
   const userSpelledClaims = new Set<string>();
   collectEvidence(context, trusted);
   const subjects = subjectLedgers(context);
+  const roadmapDates = roadmapDateLedgers(context);
   for (const message of messages ?? []) {
     if (message.role === 'user') {
       collectEvidence(message.text, userClaims);
@@ -681,12 +853,13 @@ function hasUnsupportedNumber(
     collectSpelledEvidence(document.text, userSpelledClaims);
   }
   const lines = textWithoutUrls(text).split(/\r?\n/u);
-  const stripsOrderedMarkers = hasSequentialOrderedList(lines);
+  const orderedMarkerLines = sequentialOrderedListLines(lines);
+  const requestedRoadmapHorizon = action === 'contextual_chat' ? requestedDayPlanHorizon(messages) : null;
   let inheritedSubject: SubjectLedger | null = null;
 
-  return lines.some(rawLine => {
-    const line = stripsOrderedMarkers
-      ? rawLine.replace(/^\s*(?:[-*]\s*)?\d{1,2}[.)]\s+/u, '')
+  return lines.some((rawLine, lineIndex) => {
+    const line = orderedMarkerLines.has(lineIndex)
+      ? rawLine.replace(ORDERED_LIST_MARKER, '')
       : rawLine;
     const mentions = subjectMentions(line, subjects);
     const mentionedSubjects = [...new Set(mentions.map(mention => mention.subject))];
@@ -727,8 +900,11 @@ function hasUnsupportedNumber(
     const safeProbabilityDisclaimer = isSafeAdmissionDisclaimer(line)
       && !DOUBLE_NEGATED_ADMISSION.test(line);
     return quantityMatches(line).some(match => {
-      const inferredCategory = nearestCategory(line, match.index);
-      const category = match.kind === 'date' && inferredCategory === 'generic' ? 'date' : inferredCategory;
+      const inferredCategory = nearestCategory(line, match.index, match.value);
+      const category = match.kind === 'date'
+        && (inferredCategory === 'generic' || hasTemporalDateCue(line, match.index))
+        ? 'date'
+        : inferredCategory;
       const supportedCategories: NumberCategory[] = match.kind === 'date' && (category === 'date' || category === 'deadline')
         ? ['deadline', 'date']
         : safeProbabilityDisclaimer && (category === 'generic' || category === 'percent')
@@ -740,6 +916,15 @@ function hasUnsupportedNumber(
       if (action === 'diagnostic_explanation'
         && (isFixedDiagnosticPhrase(line, match.value)
           || isLocalizedDiagnosticWeekHeading(line, match.value, match.index))) return false;
+      if (requestedRoadmapHorizon
+        && isLocalizedRequestedDayHeading(line, match.value, match.index, requestedRoadmapHorizon)) return false;
+      const personalPlanningDateClaim = match.kind === 'date'
+        && !explicitInstitution
+        && !INSTITUTION_REFERENCE.test(line)
+        && hasRoadmapDate(match.value, responseQualifiers, roadmapDates);
+      if (personalPlanningDateClaim) {
+        return !isGroundedRoadmapDate(line, match.value, responseQualifiers, roadmapDates);
+      }
       if (institutionFact) {
         const subjectEvidence = matchingSubjectLedgers(
           line,
@@ -777,13 +962,16 @@ function hasUnsupportedProbability(text: string) {
     SAFE_ADMISSION_DISCLAIMER.lastIndex = 0;
     SAFE_SCORE_GUARANTEE_DISCLAIMER.lastIndex = 0;
     SAFE_NATURAL_ADMISSION_DISCLAIMER.lastIndex = 0;
+    SAFE_NEGATED_FORECAST_DISCLAIMER.lastIndex = 0;
     const withoutSafeDisclaimer = clause
       .replace(SAFE_ADMISSION_DISCLAIMER, ' ')
       .replace(SAFE_SCORE_GUARANTEE_DISCLAIMER, ' ')
-      .replace(SAFE_NATURAL_ADMISSION_DISCLAIMER, ' ');
+      .replace(SAFE_NATURAL_ADMISSION_DISCLAIMER, ' ')
+      .replace(SAFE_NEGATED_FORECAST_DISCLAIMER, ' ');
     SAFE_ADMISSION_DISCLAIMER.lastIndex = 0;
     SAFE_SCORE_GUARANTEE_DISCLAIMER.lastIndex = 0;
     SAFE_NATURAL_ADMISSION_DISCLAIMER.lastIndex = 0;
+    SAFE_NEGATED_FORECAST_DISCLAIMER.lastIndex = 0;
     if (CATEGORICAL_ADMISSION_GUARANTEE.test(withoutSafeDisclaimer)) return true;
     if (ADMISSION_OUTCOME_CONTEXT.test(withoutSafeDisclaimer)
       && FORECAST_LANGUAGE.test(withoutSafeDisclaimer)) return true;
