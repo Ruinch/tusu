@@ -59,10 +59,11 @@ async def chat(
         "input": messages,
         "reasoning": {"effort": "none"},
         "max_output_tokens": max_tokens,
+        "text": {"verbosity": "low"},
         "store": False,
     }
     if json_mode:
-        payload["text"] = {"format": {"type": "json_object"}}
+        payload["text"]["format"] = {"type": "json_object"}
     body = await _response(payload, timeout=timeout)
     content = _output_text(body).strip()
     if not content:
@@ -81,6 +82,7 @@ async def web_search(prompt: str, *, max_tokens: int = 220, timeout: float = 48)
         "tool_choice": "required",
         "include": ["web_search_call.action.sources"],
         "max_output_tokens": max_tokens,
+        "text": {"verbosity": "low"},
         "store": False,
     }
     return await _response(payload, timeout=timeout)

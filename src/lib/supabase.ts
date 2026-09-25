@@ -1,5 +1,6 @@
 import { clearPrivacyConsent, isValidPrivacyAcceptance, PRIVACY_POLICY_VERSION } from '../config/privacy';
 import type { UserProfile } from '../types';
+import { parseRetryAfterSeconds } from '../utils/chachError';
 
 declare const __TYSU_SUPABASE_URL__: string;
 declare const __TYSU_SUPABASE_PUBLIC_KEY__: string;
@@ -39,6 +40,8 @@ type ChachErrorDetails = {
   requestId?: string;
   providerStatus?: number;
   providerCode?: string;
+  providerRequestId?: string;
+  retryAfterSeconds?: number;
   trace?: ChachTraceEvent[];
 };
 
@@ -47,6 +50,8 @@ export class SupabaseRequestError extends Error {
   readonly requestId?: string;
   readonly providerStatus?: number;
   readonly providerCode?: string;
+  readonly providerRequestId?: string;
+  readonly retryAfterSeconds?: number;
   readonly trace: ChachTraceEvent[];
 
   constructor(
@@ -62,6 +67,8 @@ export class SupabaseRequestError extends Error {
     this.requestId = details.requestId;
     this.providerStatus = details.providerStatus;
     this.providerCode = details.providerCode;
+    this.providerRequestId = details.providerRequestId;
+    this.retryAfterSeconds = details.retryAfterSeconds;
     this.trace = details.trace ?? [];
   }
 }
@@ -220,6 +227,10 @@ function readDiagnosticId(value: unknown) {
   return /^[a-z0-9_:.-]{1,160}$/i.test(normalized) ? normalized : undefined;
 }
 
+function readProviderRequestId(value: unknown) {
+  return typeof value === 'string' && /^[a-z0-9_-]{1,128}$/i.test(value) ? value : undefined;
+}
+
 function readVercelErrorCode(value: unknown) {
   if (typeof value !== 'string') return undefined;
   const normalized = value.trim().toUpperCase();
@@ -315,6 +326,8 @@ async function requestChachResponse(
           requestId: error.requestId,
           providerStatus: error.providerStatus,
           providerCode: error.providerCode,
+          providerRequestId: error.providerRequestId,
+          retryAfterSeconds: error.retryAfterSeconds,
           trace,
         },
       );
@@ -424,6 +437,8 @@ async function requestChachResponse(
           requestId: responseRequestId,
           providerStatus: typeof data?.providerStatus === 'number' ? data.providerStatus : undefined,
           providerCode: readSafeString(data?.providerCode),
+          providerRequestId: readProviderRequestId(data?.providerRequestId),
+          retryAfterSeconds: parseRetryAfterSeconds(response.headers.get('Retry-After')),
           trace: serverTrace,
         },
       );
@@ -450,7 +465,15 @@ async function requestChachResponse(
           refreshError.status,
           refreshError.code,
           refreshError.retryable,
-          { stage: 'session', trace },
+          {
+            stage: 'session',
+            requestId: refreshError.requestId,
+            providerStatus: refreshError.providerStatus,
+            providerCode: refreshError.providerCode,
+            providerRequestId: refreshError.providerRequestId,
+            retryAfterSeconds: refreshError.retryAfterSeconds,
+            trace,
+          },
         );
       }
       throw new SupabaseRequestError(

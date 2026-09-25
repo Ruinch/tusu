@@ -9,5 +9,39 @@
       "maxDuration": 60,
       "includeFiles": "tysu-atlas-service/**"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/health",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/integrations",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/institutions",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/search/suggest",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/atlas/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/profiles/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/assets/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/compare",
+      "destination": "/api"
+    }
+  ]
 }

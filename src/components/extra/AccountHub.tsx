@@ -30,7 +30,6 @@ import {
   requestDocumentReview,
   saveUserProfile,
   storeSession,
-  SupabaseRequestError,
   supabaseAuth,
   type ChachMessage,
   type ChachTextResult,
@@ -38,6 +37,7 @@ import {
 } from '../../lib/supabase';
 import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
+import { describeChachError } from '../../utils/chachError';
 
 type Account = {
   firstName: string;
@@ -48,7 +48,7 @@ type Account = {
   email: string;
 };
 
-type ChatUiMessage = ChachMessage & { sources?: ChachTextResult['sources'] };
+type ChatUiMessage = ChachMessage & { sources?: ChachTextResult['sources']; isError?: boolean };
 
 type Portfolio = {
   cvText: string;
@@ -384,17 +384,24 @@ export const AccountHub: React.FC = () => {
     const text = question.trim();
     if (!text || loading) return;
     setQuestion('');
-    const nextMessages = [...visibleMessages, { role: 'user' as const, text }];
+    const nextMessages: ChatUiMessage[] = [...visibleMessages, { role: 'user', text }];
     setMessages(nextMessages);
     setLoading(true);
     try {
-      const answer = await requestChach(nextMessages.map(({ role, text: messageText }) => ({ role, text: messageText })), language, undefined, admissionsAiContext);
+      const answer = await requestChach(
+        nextMessages
+          .filter(message => !message.isError)
+          .map(({ role, text: messageText }) => ({ role, text: messageText })),
+        language,
+        undefined,
+        admissionsAiContext,
+      );
       setMessages([...nextMessages, { role: 'assistant', text: answer.text, sources: answer.sources }]);
     } catch (error) {
-      const isBusy = !(error instanceof SupabaseRequestError) || error.retryable;
       setMessages([...nextMessages, {
         role: 'assistant',
-        text: isBusy ? copy.aiBusy : copy.chachFailed,
+        text: describeChachError(error, language).message,
+        isError: true,
       }]);
     } finally {
       setLoading(false);
@@ -428,8 +435,8 @@ export const AccountHub: React.FC = () => {
     try {
       const result = await requestDocumentReview({ type: 'cv', text }, language, admissionsAiContext);
       setCvReview(result);
-    } catch {
-      setCvReviewError(aiCopy.failed);
+    } catch (error) {
+      setCvReviewError(describeChachError(error, language).message);
     } finally {
       setCvReviewLoading(false);
     }
@@ -654,7 +661,11 @@ export const AccountHub: React.FC = () => {
           </div>
           <div className="h-80 space-y-3 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
             {visibleMessages.map((message, index) => (
-              <div key={`${message.role}-${index}`} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : 'bg-zinc-800 text-zinc-100'}`}>
+              <div
+                key={`${message.role}-${index}`}
+                role={message.isError ? 'alert' : undefined}
+                className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : message.isError ? 'border border-amber-800/60 bg-amber-950/30 text-amber-100' : 'bg-zinc-800 text-zinc-100'}`}
+              >
                 {message.role === 'assistant' ? <>
                   <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
                   {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}

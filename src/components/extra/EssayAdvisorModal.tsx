@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { UNIVERSITIES } from '../../data/universities';
 import { requestDocumentReview, type ChachTextResult } from '../../lib/supabase';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
+import { describeChachError } from '../../utils/chachError';
 import { AiRichText } from '../ai/AiRichText';
 import {
   X,
@@ -104,8 +105,8 @@ export const EssayAdvisorModal: React.FC = () => {
         language,
         aiContext,
       ));
-    } catch {
-      setReviewError(copy.reviewError);
+    } catch (error) {
+      setReviewError(describeChachError(error, language).message);
     } finally {
       setReviewing(false);
     }

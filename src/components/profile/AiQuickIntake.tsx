@@ -5,10 +5,10 @@ import { countryLabels, entCombinationCopy, studyFieldLabels } from '../../i18n/
 import {
   getStoredSession,
   requestProfileIntake,
-  SupabaseRequestError,
   type ProfileIntakeResult,
 } from '../../lib/supabase';
 import type { AdmissionScope, BudgetTier, EducationLevel, UserProfile } from '../../types';
+import { describeChachError } from '../../utils/chachError';
 
 type AiQuickIntakeProps = {
   language: AppLanguage;
@@ -130,9 +130,9 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
     try {
       setResult(await requestProfileIntake(text, language));
     } catch (requestError) {
-      if (requestError instanceof SupabaseRequestError && requestError.status === 401) setAuthRequired(true);
-      else if (requestError instanceof SupabaseRequestError && requestError.retryable) setError(copy.retryError);
-      else setError(copy.genericError);
+      const presentation = describeChachError(requestError, language);
+      setError(presentation.message);
+      if (presentation.action === 'sign_in') setAuthRequired(true);
     } finally {
       setLoading(false);
     }
@@ -169,7 +169,7 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
       {(error || authRequired) && <div role="alert" className="m-5 flex items-start gap-3 rounded-xl border border-amber-800/60 bg-amber-950/20 p-4 sm:m-6">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <div className="min-w-0 flex-1"><div className="text-xs font-semibold text-amber-200">{authRequired ? copy.authTitle : error}</div>
-          {authRequired && <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{copy.authText}</p>}
+          {authRequired && <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{error || copy.authText}</p>}
           {authRequired && <button type="button" onClick={() => window.dispatchEvent(new Event('open-login-hub'))} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-700/70 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-950/50"><LogIn className="h-3.5 w-3.5" />{copy.signIn}</button>}
         </div>
       </div>}

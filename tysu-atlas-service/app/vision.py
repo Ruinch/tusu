@@ -191,7 +191,7 @@ def _payload(prompt: str, image_url: str, *, max_output_tokens: int) -> dict[str
         "reasoning": {"effort": "none"},
         "max_output_tokens": max_output_tokens,
         "store": False,
-        "text": {"format": {"type": "json_object"}},
+        "text": {"verbosity": "low", "format": {"type": "json_object"}},
         "input": [{
             "role": "user",
             "content": [

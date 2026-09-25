@@ -4,8 +4,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
 import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
-import { requestChach, SupabaseRequestError } from '../../lib/supabase';
+import { requestChach } from '../../lib/supabase';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
+import { describeChachError } from '../../utils/chachError';
 import { AiRichText } from '../ai/AiRichText';
 import {
   ArrowRight,
@@ -90,12 +91,6 @@ export const Stage5Compare: React.FC = () => {
     : language === 'en'
       ? 'Choose your priority. AI analyses the compared programmes, server-prepared context and verification links.'
       : 'Выберите приоритет: AI проанализирует сравниваемые программы, серверный контекст и ссылки для проверки.';
-  const safeAiError = language === 'kk'
-    ? 'AI қорытындысын қазір алу мүмкін болмады. Ережелік салыстыру жоғарыда қолжетімді.'
-    : language === 'en'
-      ? 'The AI verdict is temporarily unavailable. The rules-based comparison remains available above.'
-      : 'AI-вердикт временно недоступен. Расчёт по правилам остаётся доступным выше.';
-
   const generateAiVerdict = async () => {
     if (aiLoading || !isReady) return;
     setAiLoading(true);
@@ -111,9 +106,7 @@ export const Stage5Compare: React.FC = () => {
       const result = await requestChach([{ role: 'user', text: prompts[language] }], language, undefined, aiContext);
       setAiVerdict({ key: requestKey, text: result.text, sources: result.sources });
     } catch (error) {
-      setAiError({ key: requestKey, text: error instanceof SupabaseRequestError && error.status === 401
-        ? `${safeAiError} ${language === 'kk' ? 'Аккаунтқа қайта кіріңіз.' : language === 'en' ? 'Please sign in again.' : 'Войдите в аккаунт повторно.'}`
-        : safeAiError });
+      setAiError({ key: requestKey, text: describeChachError(error, language).message });
     } finally {
       setAiLoading(false);
     }

@@ -53,13 +53,26 @@ type OpenAIResponse = {
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const DEFAULT_MODEL = 'gpt-6-luna';
 const MAX_BODY_BYTES = 72 * 1024;
-const MAX_OUTPUT_TOKENS = 550;
-const PROFILE_OUTPUT_TOKENS = 700;
+const OUTPUT_TOKENS: Record<ChachAction, number> = {
+  contextual_chat: 500,
+  diagnostic_explanation: 900,
+  document_review: 800,
+  profile_intake: 900,
+};
 const REQUEST_TIMEOUT_MS = 20_000;
 const REQUESTS_PER_MINUTE = 8;
 const RATE_WINDOW_MS = 60_000;
 const RATE_WINDOW_CLEANUP_INTERVAL_MS = 60_000;
 const MAX_RATE_WINDOW_USERS = 5_000;
+const MAX_RETRY_AFTER_SECONDS = 86_400;
+const OPENAI_QUOTA_CODES = new Set([
+  'credit_balance_exhausted',
+  'organization_spend_limit_exceeded',
+  'project_spend_limit_exceeded',
+  'organization_usage_limit_exceeded',
+  // Older API responses may expose only this broader error type.
+  'insufficient_quota',
+]);
 
 const SYSTEM_PROMPT = `You are Chach, the multilingual educational copilot inside TYSU.AI.
 You understand Russian, Kazakh (including Cyrillic, Latin, and mixed writing), and English.
@@ -213,6 +226,29 @@ function extractProviderCode(data: OpenAIResponse | null) {
   return typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value) ? value : undefined;
 }
 
+function isOpenAIQuotaCode(value: string | undefined) {
+  return Boolean(value && OPENAI_QUOTA_CODES.has(value.toLowerCase()));
+}
+
+function safeProviderRequestId(value: string | null) {
+  return value && /^[a-z0-9_-]{1,128}$/i.test(value) ? value : undefined;
+}
+
+function retryAfterSeconds(value: string | null, now = Date.now()) {
+  if (!value) return 15;
+  const trimmed = value.trim();
+  let seconds: number;
+  if (/^\d{1,9}(?:\.\d+)?$/u.test(trimmed)) {
+    seconds = Math.ceil(Number(trimmed));
+  } else {
+    const retryAt = Date.parse(trimmed);
+    if (!Number.isFinite(retryAt)) return 15;
+    seconds = Math.ceil((retryAt - now) / 1_000);
+  }
+  if (!Number.isFinite(seconds)) return 15;
+  return Math.max(1, Math.min(MAX_RETRY_AFTER_SECONDS, seconds));
+}
+
 function hasRefusal(data: OpenAIResponse | null) {
   return Boolean(data?.output?.some(item => item.content?.some(part => (
     part.type === 'refusal' || (typeof part.refusal === 'string' && part.refusal.trim())
@@ -279,7 +315,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     code: string,
     stage: ChachServerStage,
     retryable = false,
-    details: { providerStatus?: number; providerCode?: string } = {},
+    details: { providerStatus?: number; providerCode?: string; providerRequestId?: string } = {},
     headers: Record<string, string> = {},
   ) => {
     const failureTrace = [...trace, { stage, status: 'failed' as const }];
@@ -290,9 +326,13 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
       status,
       ...details,
     });
+    const publicDetails = {
+      ...(details.providerStatus !== undefined ? { providerStatus: details.providerStatus } : {}),
+      ...(details.providerCode ? { providerCode: details.providerCode } : {}),
+    };
     return jsonResponse(
       status,
-      { code, retryable, stage, trace: failureTrace, requestId, ...details },
+      { code, retryable, stage, trace: failureTrace, requestId, ...publicDetails },
       { 'X-Request-ID': requestId, ...headers },
     );
   };
@@ -414,8 +454,11 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         instructions: `${SYSTEM_PROMPT}\nThe current interface locale is ${localeNames[body.language]}.${action === 'contextual_chat' ? '' : ' For this focused task, always respond in the interface locale.'}\nTask mode: ${action}.\n${actionInstructions(action, document)}`,
         input: buildInput(action, messages, groundedContext, document),
         reasoning: { effort: 'none' },
-        max_output_tokens: action === 'profile_intake' ? PROFILE_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
-        ...(action === 'profile_intake' ? { text: { format: PROFILE_INTAKE_FORMAT } } : {}),
+        max_output_tokens: OUTPUT_TOKENS[action],
+        text: {
+          verbosity: 'low',
+          ...(action === 'profile_intake' ? { format: PROFILE_INTAKE_FORMAT } : {}),
+        },
         safety_identifier: safetyIdentifier,
         store: false,
       }),
@@ -423,13 +466,22 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     });
 
     const data = await response.json().catch(() => null) as OpenAIResponse | null;
+    const providerRequestId = safeProviderRequestId(response.headers.get('x-request-id'));
     if (!response.ok) {
+      const providerCode = extractProviderCode(data);
       const details = {
         providerStatus: response.status,
-        providerCode: extractProviderCode(data),
+        providerCode,
+        providerRequestId,
       };
       if (response.status === 429) {
-        return fail(429, 'rate_limited', 'openai', true, details, { 'Retry-After': '15' });
+        if (isOpenAIQuotaCode(providerCode)) {
+          return fail(502, 'provider_quota_exhausted', 'openai', false, details);
+        }
+        const retryAfter = retryAfterSeconds(response.headers.get('retry-after'));
+        return fail(429, 'rate_limited', 'openai', true, details, {
+          'Retry-After': String(retryAfter),
+        });
       }
       if (response.status >= 500) {
         return fail(503, 'provider_unavailable', 'openai', true, details);
@@ -440,21 +492,40 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
 
     const text = data ? extractText(data) : '';
     if (hasRefusal(data)) {
-      return fail(422, 'request_refused', 'response', false);
+      return fail(422, 'request_refused', 'response', false, { providerRequestId });
     }
     if (data?.status === 'incomplete') {
+      const incompleteReason = typeof data.incomplete_details?.reason === 'string'
+        ? data.incomplete_details.reason
+        : undefined;
+      if (incompleteReason === 'max_output_tokens') {
+        return fail(502, 'output_limit_reached', 'response', false, {
+          providerStatus: response.status,
+          providerCode: incompleteReason,
+          providerRequestId,
+        });
+      }
       return fail(502, 'incomplete_response', 'response', true, {
-        providerCode: extractProviderCode(data)
-          ?? (typeof data.incomplete_details?.reason === 'string' ? data.incomplete_details.reason : undefined),
+        providerStatus: response.status,
+        providerCode: extractProviderCode(data) ?? incompleteReason,
+        providerRequestId,
       });
     }
     if (!text) {
-      return fail(502, 'empty_response', 'response', true);
+      return fail(502, 'empty_response', 'response', true, {
+        providerStatus: response.status,
+        providerRequestId,
+      });
     }
     if (action === 'profile_intake') {
       const applicantText = messages?.filter(message => message.role === 'user').at(-1)?.text;
       const intake = validateProfileIntake(text, applicantText, body.language);
-      if (!intake) return fail(502, 'invalid_structured_response', 'response', true);
+      if (!intake) {
+        return fail(502, 'invalid_structured_response', 'response', true, {
+          providerStatus: response.status,
+          providerRequestId,
+        });
+      }
       complete('response');
       return jsonResponse(200, {
         text: intake.summary,
@@ -469,7 +540,10 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     const safety = validateGroundedResponse(text, groundedContext, messages, document, action);
     if (!safety.ok) {
       console.warn('[chach] grounded response rejected', { requestId, reason: safety.reason });
-      return fail(502, 'unsafe_grounded_response', 'response', true);
+      return fail(502, 'unsafe_grounded_response', 'response', true, {
+        providerStatus: response.status,
+        providerRequestId,
+      });
     }
     complete('response');
     return jsonResponse(200, {
