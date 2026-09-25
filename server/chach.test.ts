@@ -90,12 +90,16 @@ let userSequence = 0;
 async function invoke(
   action: Action,
   openAIResponse: (payload: Record<string, unknown>) => Response,
+  requestBodyOverride: Record<string, unknown> = requestBody(action),
 ) {
   const originalFetch = globalThis.fetch;
   const originalConsoleError = console.error;
+  const originalConsoleWarn = console.warn;
   const logs: unknown[][] = [];
+  const warnings: unknown[][] = [];
   let openAIPayload: Record<string, unknown> | undefined;
   console.error = (...values: unknown[]) => { logs.push(values); };
+  console.warn = (...values: unknown[]) => { warnings.push(values); };
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (url === 'https://project.supabase.co/auth/v1/user') {
@@ -124,7 +128,7 @@ async function invoke(
         Authorization: 'Bearer test-session-token',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(requestBody(action)),
+      body: JSON.stringify(requestBodyOverride),
     }), {
       SUPABASE_URL: 'https://project.supabase.co',
       SUPABASE_ANON_KEY: 'public-test-key',
@@ -132,10 +136,11 @@ async function invoke(
     });
     const body = await response.json() as Record<string, unknown>;
     assert.ok(openAIPayload, 'the request must reach OpenAI');
-    return { response, body, openAIPayload, logs };
+    return { response, body, openAIPayload, logs, warnings };
   } finally {
     globalThis.fetch = originalFetch;
     console.error = originalConsoleError;
+    console.warn = originalConsoleWarn;
   }
 }
 
@@ -153,10 +158,13 @@ test('keeps the fixed low-cost Responses API contract', async () => {
   assert.equal(result.openAIPayload.model, 'gpt-6-luna');
   assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
   assert.equal(result.openAIPayload.store, false);
-  assert.equal(result.openAIPayload.max_output_tokens, 500);
+  assert.equal(result.openAIPayload.max_output_tokens, 900);
   assert.match(String(result.openAIPayload.safety_identifier), /^chach_[a-f\d]{58}$/u);
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
+  assert.match(String(result.openAIPayload.instructions), /finish the entire response within the available output budget/u);
+  assert.match(String(result.openAIPayload.instructions), /For a roadmap review/u);
   assert.equal(result.logs.length, 0);
+  assert.equal(result.warnings.length, 0);
 });
 
 test('maps current and legacy quota errors to a stable non-retryable code', async (context) => {
@@ -265,4 +273,157 @@ test('reports max-output incompletes distinctly and gives diagnostics enough roo
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
   const safeLog = result.logs.at(-1)?.[1] as Record<string, unknown>;
   assert.equal(safeLog.providerRequestId, 'req_output_limit');
+});
+
+test('returns a validated, clearly marked contextual partial without a second model call', async () => {
+  let openAICalls = 0;
+  const partialText = 'Your roadmap is incomplete. Start with the closest unfinished task and finish it before moving on. Keep the next step small, clear, and easy to verify.';
+  const result = await invoke('contextual_chat', () => {
+    openAICalls += 1;
+    return Response.json({
+      status: 'incomplete',
+      incomplete_details: { reason: 'max_output_tokens' },
+      output: [{
+        type: 'message',
+        content: [{ type: 'output_text', text: partialText }],
+      }],
+    }, { headers: { 'x-request-id': 'req_safe_partial' } });
+  }, {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{
+      role: 'user',
+      text: 'Review my admissions roadmap and explain the most important unfinished work.',
+    }],
+    context: { roadmap: [] },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.partial, true);
+  assert.equal(result.body.incompleteReason, 'max_output_tokens');
+  assert.equal(result.body.text, `${partialText}\n\nThis answer was shortened by the response limit. Ask a narrower follow-up if you need more detail.`);
+  assert.equal(openAICalls, 1);
+  assert.equal(result.openAIPayload.max_output_tokens, 900);
+  assert.equal(result.openAIPayload.model, 'gpt-6-luna');
+  assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
+  assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
+  assert.equal(result.openAIPayload.store, false);
+  assert.equal(result.logs.length, 0);
+  assert.equal(result.warnings.length, 1);
+  const safeWarning = result.warnings[0]?.[1] as Record<string, unknown>;
+  assert.equal(safeWarning.providerRequestId, 'req_safe_partial');
+  assert.equal(JSON.stringify(safeWarning).includes(partialText), false);
+});
+
+test('matches a safe partial note to the response language rather than the interface locale', async (context) => {
+  const cases = [
+    {
+      name: 'English response containing the name Jane',
+      language: 'ru',
+      userText: 'Please review my application roadmap.',
+      partialText: 'Jane reviewed the roadmap with you. Start with the nearest unfinished application task, verify the available source, and complete that task before moving forward.',
+      note: 'This answer was shortened by the response limit.',
+    },
+    {
+      name: 'Russian response in an English interface',
+      language: 'en',
+      userText: 'Разбери мой план поступления и подскажи, с чего начать.',
+      partialText: 'В вашем плане есть незавершённые задачи. Начните с ближайшего обязательного шага, затем проверьте результат и только после этого переходите к следующей задаче.',
+      note: 'Ответ сокращён из-за лимита длины.',
+    },
+    {
+      name: 'Kazakh response in a Russian interface',
+      language: 'ru',
+      userText: 'Түсу жоспарымды талдап, неден бастау керегін айтшы.',
+      partialText: 'Жоспарыңызда аяқталмаған міндеттер бар. Ең жақын міндетті қадамнан бастаңыз, нәтижесін тексеріңіз және содан кейін ғана келесі тапсырмаға өтіңіз.',
+      note: 'Жауап ұзындық шегіне байланысты қысқартылды.',
+    },
+    {
+      name: 'Kazakh Latin response in a Russian interface',
+      language: 'ru',
+      userText: 'Qazaqstanda universitetke qalai tusuge bolady?',
+      partialText: 'Qazaqstanda universitetke qalai tusuge bolady degen suraqty josparmen qarastyrynyz. Aldymen qajet qujattardy anyqtap, sodan keyin ar tapsyrmany retteimen oryndanyz.',
+      note: 'Жауап ұзындық шегіне байланысты қысқартылды.',
+    },
+  ] as const;
+
+  for (const item of cases) {
+    await context.test(item.name, async () => {
+      const result = await invoke('contextual_chat', () => Response.json({
+        status: 'incomplete',
+        incomplete_details: { reason: 'max_output_tokens' },
+        output: [{ type: 'message', content: [{ type: 'output_text', text: item.partialText }] }],
+      }), {
+        version: 1,
+        language: item.language,
+        action: 'contextual_chat',
+        messages: [{ role: 'user', text: item.userText }],
+        context: { roadmap: [] },
+      });
+
+      assert.equal(result.response.status, 200);
+      assert.equal(result.body.partial, true);
+      assert.match(String(result.body.text), new RegExp(item.note, 'u'));
+    });
+  }
+});
+
+test('does not expose an unsafe or visibly unfinished contextual partial', async (context) => {
+  await context.test('unsupported numeric claim', async () => {
+    const result = await invoke('contextual_chat', () => Response.json({
+      status: 'incomplete',
+      incomplete_details: { reason: 'max_output_tokens' },
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: 'Your roadmap is generally useful, but Example University requires an unsupported score of 9.9 before you can continue with the application.',
+        }],
+      }],
+    }));
+
+    assert.equal(result.response.status, 502);
+    assert.equal(result.body.code, 'output_limit_reached');
+    assert.equal(result.body.retryable, false);
+    assert.equal(result.warnings.length, 0);
+  });
+
+  await context.test('unfinished sentence', async () => {
+    const result = await invoke('contextual_chat', () => Response.json({
+      status: 'incomplete',
+      incomplete_details: { reason: 'max_output_tokens' },
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: 'Your roadmap has useful unfinished work. Start with the nearest incomplete task, verify its requirements, and then continue by',
+        }],
+      }],
+    }));
+
+    assert.equal(result.response.status, 502);
+    assert.equal(result.body.code, 'output_limit_reached');
+    assert.equal(result.body.retryable, false);
+    assert.equal(result.warnings.length, 0);
+  });
+
+  await context.test('trailing ellipsis', async () => {
+    const result = await invoke('contextual_chat', () => Response.json({
+      status: 'incomplete',
+      incomplete_details: { reason: 'max_output_tokens' },
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: 'Your roadmap has useful unfinished work. Start with the nearest incomplete task, verify its requirements, and then continue with the next step...',
+        }],
+      }],
+    }));
+
+    assert.equal(result.response.status, 502);
+    assert.equal(result.body.code, 'output_limit_reached');
+    assert.equal(result.body.retryable, false);
+    assert.equal(result.warnings.length, 0);
+  });
 });

@@ -21,42 +21,45 @@ export function buildAdmissionsAiContext(
   language: AppLanguage = 'ru',
   personalization?: { mbti?: string | null; career?: string | null },
 ) {
-  const compactRecommendations = recommendations.slice(0, 8).map((recommendation) => {
+  const selectedRecommendations = recommendations.slice(0, 8);
+  const compactRecommendations = selectedRecommendations.map((recommendation) => {
     const localizedUniversity = getLocalizedUniversityData(recommendation.university, language);
+    const sourceCheckedForTargetCycle = hasTargetCycleEvidence(recommendation, profile.targetYear);
     return {
       id: recommendation.university.id,
       university: recommendation.university.name,
       programme: localizedUniversity.programName,
       city: localizedUniversity.city,
       country: localizedUniversity.countryName,
-      tier: recommendation.tier,
-      matchIndex: recommendation.matchScore,
-      matchIndexNotice: hasTargetCycleEvidence(recommendation, profile.targetYear)
+      tier: sourceCheckedForTargetCycle ? recommendation.tier : undefined,
+      matchIndex: sourceCheckedForTargetCycle ? recommendation.matchScore : undefined,
+      planningFitIndex: sourceCheckedForTargetCycle ? undefined : recommendation.matchScore,
+      matchIndexNotice: sourceCheckedForTargetCycle
         ? 'Profile-fit index built from the server catalogue; it is not an admission probability.'
-        : 'Planning fit index built partly from catalogue placeholders; do not present its underlying values as official requirements or an admission probability.',
-      catalogEvidenceStatus: hasTargetCycleEvidence(recommendation, profile.targetYear)
+        : 'Deterministic TYSU.AI planning index from profile preferences and internal rules. Programme thresholds, costs, funding and deadlines are withheld until source-checked; this index is not an admission probability or official ranking.',
+      catalogEvidenceStatus: sourceCheckedForTargetCycle
         ? 'source_checked_for_target_cycle'
         : 'planning_only_verify_at_source',
-      chanceCategory: recommendation.chanceCategory,
-      tuitionUsdPerYear: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.tuitionUsdPerYear : undefined,
-      livingCostUsdPerYear: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.livingCostUsdPerYear : undefined,
-      scholarship: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.scholarshipName : undefined,
-      scholarshipCoverage: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.scholarshipCoverage : undefined,
-      deadline: hasTargetCycleEvidence(recommendation, profile.targetYear)
+      chanceCategory: sourceCheckedForTargetCycle ? recommendation.chanceCategory : undefined,
+      tuitionUsdPerYear: sourceCheckedForTargetCycle ? recommendation.university.tuitionUsdPerYear : undefined,
+      livingCostUsdPerYear: sourceCheckedForTargetCycle ? recommendation.university.livingCostUsdPerYear : undefined,
+      scholarship: sourceCheckedForTargetCycle ? recommendation.university.scholarshipName : undefined,
+      scholarshipCoverage: sourceCheckedForTargetCycle ? recommendation.university.scholarshipCoverage : undefined,
+      deadline: sourceCheckedForTargetCycle
         ? recommendation.university.applicationDeadline
         : undefined,
-      deadlineNotice: hasTargetCycleEvidence(recommendation, profile.targetYear)
+      deadlineNotice: sourceCheckedForTargetCycle
         ? undefined
         : `No source-checked deadline for target cycle ${profile.targetYear}; verify the current admissions page.`,
       requirements: {
-        minGpa: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.minGpa : undefined,
-        minIelts: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.minIelts : undefined,
-        minSat: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.minSat : undefined,
-        minEnt: hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.university.minEnt : undefined,
+        minGpa: sourceCheckedForTargetCycle ? recommendation.university.minGpa : undefined,
+        minIelts: sourceCheckedForTargetCycle ? recommendation.university.minIelts : undefined,
+        minSat: sourceCheckedForTargetCycle ? recommendation.university.minSat : undefined,
+        minEnt: sourceCheckedForTargetCycle ? recommendation.university.minEnt : undefined,
       },
-      fitReasons: (hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.whyItFits.points : []).slice(0, 3)
+      fitReasons: (sourceCheckedForTargetCycle ? recommendation.whyItFits.points : []).slice(0, 3)
         .map((item) => compactText(item, 300)).filter((item): item is string => Boolean(item)),
-      risks: (hasTargetCycleEvidence(recommendation, profile.targetYear) ? recommendation.risksAndBottlenecks : []).slice(0, 3)
+      risks: (sourceCheckedForTargetCycle ? recommendation.risksAndBottlenecks : []).slice(0, 3)
         .map((item) => compactText(item, 300)).filter((item): item is string => Boolean(item)),
     };
   });
@@ -66,7 +69,7 @@ export function buildAdmissionsAiContext(
     : language === 'en'
       ? 'admissions source'
       : 'источник о поступлении';
-  const officialSources = recommendations.slice(0, 8).map((recommendation) => ({
+  const officialSources = selectedRecommendations.map((recommendation) => ({
     title: `${recommendation.university.name} — ${admissionsSourceLabel}`,
     url: recommendation.university.officialSourceUrl,
     excerpt: hasTargetCycleEvidence(recommendation, profile.targetYear)

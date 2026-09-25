@@ -27,6 +27,26 @@ export function getBestLanguageTest(profile: UserProfile): { label: string; ielt
 }
 
 /**
+ * Deterministic profile-preparation index used by diagnostics and what-if scenarios.
+ * These are internal planning benchmarks, not programme requirements or an
+ * admission probability.
+ */
+export function calculateReadinessScore(profile: UserProfile): number {
+  const normGpa = normalizeGpa(profile.gpa, profile.gpaScale);
+  const languageTest = getBestLanguageTest(profile);
+  let readiness = 45;
+
+  if (normGpa >= 4.5) readiness += 15;
+  if (languageTest && languageTest.ieltsEquivalent >= 6.5) readiness += 15;
+  if (profile.sat && profile.sat >= 1300) readiness += 15;
+  if (profile.ent && profile.ent >= 105) readiness += 10;
+  if (profile.olympiadLevel !== 'none') readiness += 10;
+  if (profile.hasVolunteeringOrProjects) readiness += 5;
+
+  return Math.min(95, Math.max(35, readiness));
+}
+
+/**
  * Анализ профиля и расчет скоринга рекомендаций
  */
 export function computeRecommendations(
@@ -380,16 +400,7 @@ export function generateDiagnostics(
     limitations.push(localized(language, { ru: 'Даже при заполненном профиле требования, финансирование и конкурс нужно проверять отдельно для каждой программы и цикла.', kk: 'Профиль толық болса да, талаптарды, қаржыландыруды және конкурсты әр бағдарлама мен цикл үшін бөлек тексеру қажет.', en: 'Even with a complete profile, requirements, funding and competition must be checked for each programme and cycle.' }));
   }
 
-  // Расчет индекса готовности (Readiness Score)
-  let readiness = 45;
-  if (normGpa >= 4.5) readiness += 15;
-  if (languageTest && languageTest.ieltsEquivalent >= 6.5) readiness += 15;
-  if (profile.sat && profile.sat >= 1300) readiness += 15;
-  if (profile.ent && profile.ent >= 105) readiness += 10;
-  if (profile.olympiadLevel !== 'none') readiness += 10;
-  if (profile.hasVolunteeringOrProjects) readiness += 5;
-
-  const finalReadiness = Math.min(95, Math.max(35, readiness));
+  const finalReadiness = calculateReadinessScore(profile);
 
   const selectedFields = profile.fields.map(field => studyFieldLabels[language][field]).join(' / ');
   const goal = localized(language, {

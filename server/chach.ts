@@ -54,7 +54,7 @@ const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const DEFAULT_MODEL = 'gpt-6-luna';
 const MAX_BODY_BYTES = 72 * 1024;
 const OUTPUT_TOKENS: Record<ChachAction, number> = {
-  contextual_chat: 500,
+  contextual_chat: 900,
   diagnostic_explanation: 900,
   document_review: 800,
   profile_intake: 900,
@@ -91,6 +91,25 @@ const localeNames: Record<AppLanguage, string> = {
   kk: 'Kazakh',
   en: 'English',
 };
+
+const partialResponseNotes: Record<AppLanguage, string> = {
+  ru: 'Ответ сокращён из-за лимита длины. Если нужен более подробный разбор, задайте более узкий вопрос.',
+  kk: 'Жауап ұзындық шегіне байланысты қысқартылды. Толығырақ талдау қажет болса, сұрақты нақтылаңыз.',
+  en: 'This answer was shortened by the response limit. Ask a narrower follow-up if you need more detail.',
+};
+
+function responseLanguage(text: string, fallback: AppLanguage): AppLanguage {
+  if (/[әғқңөұүһі]/iu.test(text)) return 'kk';
+  const cyrillicCount = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
+  const latinCount = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  if (cyrillicCount > latinCount) return 'ru';
+  if (latinCount > cyrillicCount) {
+    const distinctiveKazakh = /\b(?:qazaqstan(?:da|dyq)?|qalai|qalay|tusuge|universitetke|oquga|oqyga|daiyndyq|dayyndyq|bagdarlama)\b/giu.test(text);
+    const supportingKazakhTokens = text.match(/\b(?:bul|men|sen|siz|kerek|ushin|bar|joq|tusu|bolady|boladi|zhane|jane|qajet)\b/giu)?.length ?? 0;
+    return distinctiveKazakh || supportingKazakhTokens >= 2 ? 'kk' : 'en';
+  }
+  return fallback;
+}
 
 const rateWindows = new Map<string, number[]>();
 const activeUsers = new Set<string>();
@@ -255,6 +274,16 @@ function hasRefusal(data: OpenAIResponse | null) {
   ))));
 }
 
+function isSafelyFinishedPartial(text: string) {
+  const trimmed = text.trim();
+  if (trimmed.length < 120) return false;
+  const codeFences = trimmed.match(/```/gu)?.length ?? 0;
+  if (codeFences % 2 !== 0) return false;
+  const ending = trimmed.replace(/["'’»”)\]}*_`~]+$/u, '');
+  if (/(?:\.{2,}|…)$/u.test(ending)) return false;
+  return /[.!?]$/u.test(ending);
+}
+
 function actionInstructions(action: ChachAction, document: ReviewDocument | null) {
   if (action === 'diagnostic_explanation') {
     return `Explain the supplied deterministic diagnostic in a practical, supportive way. Preserve every score exactly. Cover: what the score means, strengths, the three most important gaps, and a prioritized 30-day plan. Organize the plan under localized week headings, without day ranges or new numeric goals. Use TYSU Atlas source excerpts only for institution facts they explicitly support. If evidence is missing, say so instead of guessing. Do not introduce new numeric targets, scores, prices, dates, or percentages.`;
@@ -266,7 +295,7 @@ function actionInstructions(action: ChachAction, document: ReviewDocument | null
   if (action === 'profile_intake') {
     return `Extract only facts explicitly stated by the applicant into the schema. Do not infer unstated scores, budget, countries, study fields, or achievements. Put a field in observedFields only when it was explicitly stated; a stated missing exam may use null. Ask short missingQuestions in the interface locale. Keep summary in that locale. Map obvious synonyms to the provided enums, but leave ambiguous fields unobserved.`;
   }
-  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages.`;
+  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
 }
 
 function buildInput(
@@ -499,6 +528,26 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         ? data.incomplete_details.reason
         : undefined;
       if (incompleteReason === 'max_output_tokens') {
+        if (action === 'contextual_chat' && isSafelyFinishedPartial(text)) {
+          const safety = validateGroundedResponse(text, groundedContext, messages, document, action);
+          if (safety.ok) {
+            const noteLanguage = responseLanguage(text, body.language);
+            console.warn('[chach] returning validated partial response', {
+              requestId,
+              providerRequestId,
+              reason: incompleteReason,
+            });
+            complete('response');
+            return jsonResponse(200, {
+              text: `${text}\n\n${partialResponseNotes[noteLanguage]}`,
+              sources: publicSources(groundedContext),
+              partial: true,
+              incompleteReason,
+              trace,
+              requestId,
+            }, { 'X-Request-ID': requestId });
+          }
+        }
         return fail(502, 'output_limit_reached', 'response', false, {
           providerStatus: response.status,
           providerCode: incompleteReason,

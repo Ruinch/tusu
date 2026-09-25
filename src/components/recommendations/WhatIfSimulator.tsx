@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Minus, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Gauge, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import type { AppLanguage } from '../../context/LanguageContext';
-import type { BudgetTier, RecommendationTier, ScoredRecommendation, UserProfile } from '../../types';
+import type { BudgetTier, ScoredRecommendation, UserProfile } from '../../types';
 import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
-import { computeRecommendations } from '../../utils/recommendationEngine';
+import { calculateReadinessScore, computeRecommendations } from '../../utils/recommendationEngine';
 
 type NumericScenarioKey = 'ielts' | 'sat' | 'ent';
 type Scenario = Pick<UserProfile, NumericScenarioKey | 'budget' | 'olympiadLevel' | 'hasVolunteeringOrProjects'>;
+const NUMERIC_LIMITS = { ielts: [0, 9], sat: [400, 1600], ent: [0, 140] } as const;
 
 interface WhatIfSimulatorProps {
   profile: UserProfile;
@@ -16,73 +17,97 @@ interface WhatIfSimulatorProps {
 
 const COPY = {
   ru: {
-    eyebrow: 'СЦЕНАРИЙ · ПЕРЕСЧЁТ ПО ПРАВИЛАМ', title: 'Что изменится, если…',
-    description: 'Измените параметры — система пересчитает рекомендации по тем же проверяемым правилам.',
+    eyebrow: 'СЦЕНАРИЙ · ПЛАНИРОВАНИЕ ПО ПРАВИЛАМ',
+    title: 'Что изменится, если…',
+    description: 'Меняйте личные параметры: готовность пересчитается сразу, а выводы по программам — только по проверенным данным.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Проекты / волонтёрство',
-    notSet: 'Не указан', no: 'Нет', yes: 'Есть', reset: 'Сбросить сценарий', current: 'сейчас', scenario: 'сценарий',
+    notSet: 'Не указан', no: 'Нет', yes: 'Есть', reset: 'Сбросить сценарий',
     budgetOptions: { grant_only: 'Только полное финансирование', low_5k: 'До $5 000 в год', mid_15k: 'До $15 000 в год', high_30k_plus: '$30 000+ в год' },
     olympiadOptions: { none: 'Нет', school: 'Школьная', city: 'Городская', republic: 'Республиканская', international: 'Международная' },
-    unchangedTitle: 'Задайте новый сценарий', unchanged: 'Пока параметры совпадают с профилем. Измените хотя бы один показатель, чтобы увидеть пересчёт.',
-    summary: 'Объяснение результата', improved: (n: number) => `Программ с ростом индекса: ${n}`, weakened: (n: number) => `Программ со снижением индекса: ${n}`,
-    noScoreChanges: 'По текущим правилам выбранные изменения не повлияли на индекс соответствия.',
-    topChanges: 'Первые результаты после пересчёта', rank: 'место', newEntry: 'вошёл в топ', scoreIndex: 'индекс соответствия',
-    tier: { dream: 'Амбициозный', target: 'Целевой', safety: 'Базовые требования закрыты' },
-    cycleNotice: (year: number, fields: string) => `Это не ошибка профиля. Для поступления в ${year} году в каталоге пока не подтверждены актуальные данные по полям: ${fields}. Они отключены, чтобы система не сравнивала вас с устаревшими требованиями.`,
-    disclaimer: 'Это симуляция индекса соответствия, а не вероятность поступления. Числовые требования учитываются только при проверенных данных целевого цикла; олимпиада и проекты — общие профильные сигналы, а не подтверждённые требования конкретного вуза. Конкурс, гранты и решения приёмной комиссии заранее неизвестны.',
-    reasons: {
-      ielts: (from: string, to: string) => `Языковой результат изменён: ${from} → ${to}. Пересчитаны только программы с проверенным IELTS-порогом этого цикла.`,
-      sat: (from: string, to: string) => `SAT изменён: ${from} → ${to}. Пересчитаны только программы с проверенным SAT-порогом этого цикла.`,
-      ent: (from: string, to: string) => `ЕНТ изменён: ${from} → ${to}. Пересчитаны только программы с проверенным порогом этого цикла.`,
-      budget: 'Изменён финансовый фильтр: пересчитаны только программы с проверенной стоимостью и покрытием для этого цикла.',
-      olympiad: 'Изменён уровень олимпиады: он учтён только как общий профильный сигнал; проверьте, рассматривает ли его конкретная программа.',
-      projects: 'Изменено наличие проектов или волонтёрства: это общий профильный сигнал, а не требование конкретной программы.',
+    unchangedTitle: 'Задайте новый сценарий',
+    unchanged: 'Измените хотя бы один показатель. Все поля доступны даже до загрузки требований вузов.',
+    cycleNotice: (year: number, fields: string) => `Поля активны, но для цикла ${year} пока нет проверенных данных по: ${fields}. Они повлияют на личный план, однако система не будет угадывать требования или стоимость программ.`,
+    readinessTitle: 'Личная готовность',
+    readinessDescription: 'Внутренний ориентир для планирования, не шанс поступления и не проходной балл.',
+    changedParameters: 'Что вы изменили',
+    readinessUnchanged: 'Индекс готовности остался тем же: параметр учтён в сценарии, но по текущим правилам он не меняет итоговый индекс.',
+    readinessUp: (delta: number) => `Готовность по внутреннему чек-листу выросла на ${delta}.`,
+    readinessDown: (delta: number) => `Готовность по внутреннему чек-листу снизилась на ${delta}.`,
+    programmeTitle: 'Влияние на программы',
+    withheld: (year: number) => `Для цикла ${year} нет программ с полным набором проверенных требований, стоимости, финансирования и дедлайна. Поэтому рейтинг, соответствие требованиям и доступность бюджета не пересчитываются.`,
+    verified: (count: number) => `Проверенных программ в этом сценарии: ${count}. Ниже показаны только реальные изменения их индекса по правилам.`,
+    noProgrammeChanges: 'У проверенных программ индекс не изменился. Личный сценарий всё равно остаётся полезным для планирования.',
+    fitIndex: 'индекс соответствия',
+    verifyTitle: 'Что проверить дальше',
+    verifyItems: {
+      ielts: 'Требование IELTS для вашей программы и цикла на официальной странице.',
+      sat: 'Требование SAT и допустимый маршрут поступления для вашей программы.',
+      ent: 'Порог ЕНТ для программы, гранта и выбранной комбинации предметов.',
+      budget: 'Стоимость обучения, проживания и условия полного финансирования.',
     },
+    disclaimer: 'Симулятор разделяет личную готовность и факты конкретных программ. Он не показывает вероятность поступления и не подменяет неизвестные требования предположениями.',
   },
   kk: {
-    eyebrow: 'СЦЕНАРИЙ · ЕРЕЖЕ БОЙЫНША ҚАЙТА ЕСЕПТЕУ', title: 'Егер… не өзгереді?',
-    description: 'Параметрлерді өзгертіңіз — жүйе ұсыныстарды сол тексерілетін ережелермен қайта есептейді.',
+    eyebrow: 'СЦЕНАРИЙ · ЕРЕЖЕ БОЙЫНША ЖОСПАРЛАУ',
+    title: 'Егер… не өзгереді?',
+    description: 'Жеке параметрлерді өзгертіңіз: дайындық бірден есептеледі, ал бағдарлама қорытындылары тек тексерілген деректермен көрсетіледі.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Жобалар / волонтёрлік',
-    notSet: 'Көрсетілмеген', no: 'Жоқ', yes: 'Бар', reset: 'Сценарийді қалпына келтіру', current: 'қазір', scenario: 'сценарий',
+    notSet: 'Көрсетілмеген', no: 'Жоқ', yes: 'Бар', reset: 'Сценарийді қалпына келтіру',
     budgetOptions: { grant_only: 'Тек толық қаржыландыру', low_5k: 'Жылына $5 000 дейін', mid_15k: 'Жылына $15 000 дейін', high_30k_plus: 'Жылына $30 000+' },
     olympiadOptions: { none: 'Жоқ', school: 'Мектептік', city: 'Қалалық', republic: 'Республикалық', international: 'Халықаралық' },
-    unchangedTitle: 'Жаңа сценарийді көрсетіңіз', unchanged: 'Әзірге параметрлер профильмен бірдей. Қайта есептеуді көру үшін кемінде бір көрсеткішті өзгертіңіз.',
-    summary: 'Нәтижені түсіндіру', improved: (n: number) => `${n} бағдарламаның профильге сәйкестігі артты`, weakened: (n: number) => `${n} бағдарламаның сәйкестігі төмендеді`,
-    noScoreChanges: 'Қолданыстағы ережелер бойынша таңдалған өзгерістер сәйкестік индексіне әсер етпеді.',
-    topChanges: 'Қайта есептеуден кейінгі алғашқы нәтижелер', rank: 'орын', newEntry: 'үздік тізімге кірді', scoreIndex: 'сәйкестік индексі',
-    tier: { dream: 'Амбициялық', target: 'Мақсатты', safety: 'Негізгі талаптар орындалған' },
-    cycleNotice: (year: number, fields: string) => `Бұл профиль қатесі емес. ${year} жылы оқуға түсу үшін каталогта мына өрістер бойынша өзекті дерек әлі расталмаған: ${fields}. Ескірген талаптармен салыстырмау үшін олар өшірілді.`,
-    disclaimer: 'Бұл — оқуға түсу ықтималдығы емес, профиль сәйкестігі индексінің симуляциясы. Сандық талаптар тек мақсатты циклге тексерілген дерек бар кезде есептеледі; олимпиада мен жобалар — нақты университеттің расталған талабы емес, жалпы профильдік белгілер. Конкурс, гранттар және қабылдау шешімі алдын ала белгісіз.',
-    reasons: {
-      ielts: (from: string, to: string) => `Тіл нәтижесі өзгертілді: ${from} → ${to}. Тек осы циклге тексерілген IELTS шегі бар бағдарламалар қайта есептелді.`,
-      sat: (from: string, to: string) => `SAT өзгертілді: ${from} → ${to}. Тек осы циклге тексерілген SAT шегі бар бағдарламалар қайта есептелді.`,
-      ent: (from: string, to: string) => `ҰБТ өзгертілді: ${from} → ${to}. Тек осы циклге тексерілген шегі бар бағдарламалар қайта есептелді.`,
-      budget: 'Қаржылық сүзгі өзгертілді: тек осы циклге құны мен қаржыландыруы тексерілген бағдарламалар қайта есептелді.',
-      olympiad: 'Олимпиада деңгейі өзгертілді: ол тек жалпы профильдік белгі ретінде есептелді; нақты бағдарлама оны бағалай ма — тексеріңіз.',
-      projects: 'Жобалар немесе волонтёрлік өзгертілді: бұл нақты бағдарламаның талабы емес, жалпы профильдік белгі.',
+    unchangedTitle: 'Жаңа сценарий құрыңыз',
+    unchanged: 'Кемінде бір көрсеткішті өзгертіңіз. Университет талаптары жүктелмесе де, барлық өріс қолжетімді.',
+    cycleNotice: (year: number, fields: string) => `Өрістер белсенді, бірақ ${year} циклі үшін мына деректер әлі тексерілмеген: ${fields}. Олар жеке жоспарға әсер етеді, алайда жүйе бағдарлама талаптарын немесе құнын болжамайды.`,
+    readinessTitle: 'Жеке дайындық',
+    readinessDescription: 'Бұл — жоспарлауға арналған ішкі бағдар, түсу ықтималдығы немесе өту балы емес.',
+    changedParameters: 'Сіз өзгерткен параметрлер',
+    readinessUnchanged: 'Дайындық индексі өзгермеді: параметр сценарийде ескерілді, бірақ қолданыстағы ереже бойынша қорытынды индекске әсер етпейді.',
+    readinessUp: (delta: number) => `Ішкі чек-лист бойынша дайындық ${delta} ұпайға өсті.`,
+    readinessDown: (delta: number) => `Ішкі чек-лист бойынша дайындық ${delta} ұпайға төмендеді.`,
+    programmeTitle: 'Бағдарламаларға әсері',
+    withheld: (year: number) => `${year} циклі үшін талаптары, құны, қаржыландыруы және дедлайны толық тексерілген бағдарламалар жоқ. Сондықтан рейтинг, талаптарға сәйкестік және бюджет қолжетімділігі қайта есептелмейді.`,
+    verified: (count: number) => `Осы сценарийдегі тексерілген бағдарламалар: ${count}. Төменде олардың ереже бойынша нақты индекс өзгерістері ғана көрсетілген.`,
+    noProgrammeChanges: 'Тексерілген бағдарламалардың индексі өзгермеді. Жеке сценарий жоспарлау үшін бәрібір пайдалы.',
+    fitIndex: 'сәйкестік индексі',
+    verifyTitle: 'Әрі қарай нені тексеру керек',
+    verifyItems: {
+      ielts: 'Бағдарламаңыз бен цикліңіз үшін IELTS талабын ресми беттен.',
+      sat: 'Бағдарлама үшін SAT талабы мен рұқсат етілген түсу бағытын.',
+      ent: 'Бағдарлама, грант және пәндер комбинациясы үшін ҰБТ шегін.',
+      budget: 'Оқу мен тұру құнын және толық қаржыландыру шарттарын.',
     },
+    disclaimer: 'Симулятор жеке дайындық пен нақты бағдарлама деректерін бөлек көрсетеді. Ол түсу ықтималдығын есептемейді және белгісіз талаптарды болжаммен алмастырмайды.',
   },
   en: {
-    eyebrow: 'SCENARIO · RULE-BASED RECALCULATION', title: 'What changes if…',
-    description: 'Change the inputs and the same verifiable rules will recalculate recommendations.',
+    eyebrow: 'SCENARIO · RULE-BASED PLANNING',
+    title: 'What changes if…',
+    description: 'Change personal inputs to update readiness now; programme conclusions appear only when the underlying data is verified.',
     ielts: 'IELTS', sat: 'SAT', ent: 'UNT', budget: 'Budget', olympiad: 'Olympiad', projects: 'Projects / volunteering',
-    notSet: 'Not provided', no: 'No', yes: 'Yes', reset: 'Reset scenario', current: 'now', scenario: 'scenario',
+    notSet: 'Not provided', no: 'No', yes: 'Yes', reset: 'Reset scenario',
     budgetOptions: { grant_only: 'Full funding only', low_5k: 'Up to $5,000/year', mid_15k: 'Up to $15,000/year', high_30k_plus: '$30,000+/year' },
     olympiadOptions: { none: 'None', school: 'School', city: 'City', republic: 'National', international: 'International' },
-    unchangedTitle: 'Set a new scenario', unchanged: 'The inputs still match your profile. Change at least one item to see a recalculation.',
-    summary: 'Result explanation', improved: (n: number) => `Programmes with a higher fit index: ${n}`, weakened: (n: number) => `Programmes with a lower fit index: ${n}`,
-    noScoreChanges: 'Under the current rules, these changes do not alter the profile-fit index.',
-    topChanges: 'Top results after recalculation', rank: 'rank', newEntry: 'entered the top results', scoreIndex: 'profile-fit index',
-    tier: { dream: 'Reach', target: 'Target', safety: 'Baseline requirements met' },
-    cycleNotice: (year: number, fields: string) => `This is not a profile error. The catalogue does not yet have current, source-checked ${year} data for: ${fields}. Those controls are disabled so the system does not compare you with outdated requirements.`,
-    disclaimer: 'This simulates a profile-fit index, not an admission probability. Numeric requirements count only when target-cycle data is source-checked; olympiads and projects are general profile signals, not confirmed requirements of a particular university. Competition, funding and admission decisions cannot be known in advance.',
-    reasons: {
-      ielts: (from: string, to: string) => `Language score changed: ${from} → ${to}. Only programmes with a source-checked IELTS threshold for this cycle were recalculated.`,
-      sat: (from: string, to: string) => `SAT changed: ${from} → ${to}. Only programmes with a source-checked SAT threshold for this cycle were recalculated.`,
-      ent: (from: string, to: string) => `UNT changed: ${from} → ${to}. Only programmes with a source-checked threshold for this cycle were recalculated.`,
-      budget: 'The financial filter changed. Only programmes with source-checked cost and funding data for this cycle were recalculated.',
-      olympiad: 'The olympiad level changed. It is counted only as a general profile signal; check whether a particular programme considers it.',
-      projects: 'The projects or volunteering answer changed. This is a general profile signal, not a confirmed programme requirement.',
+    unchangedTitle: 'Set a new scenario',
+    unchanged: 'Change at least one input. Every field remains usable before university requirements are loaded.',
+    cycleNotice: (year: number, fields: string) => `The fields are active, but source-checked ${year} data is still missing for: ${fields}. They can change your personal plan, but the system will not guess programme requirements or costs.`,
+    readinessTitle: 'Personal readiness',
+    readinessDescription: 'An internal planning guide, not an admission chance or a programme cutoff.',
+    changedParameters: 'What you changed',
+    readinessUnchanged: 'The readiness index stayed the same: the input is included in the scenario, but it does not change the final index under the current rules.',
+    readinessUp: (delta: number) => `Readiness on the internal checklist increased by ${delta}.`,
+    readinessDown: (delta: number) => `Readiness on the internal checklist decreased by ${delta}.`,
+    programmeTitle: 'Programme impact',
+    withheld: (year: number) => `No programme has a complete, source-checked set of requirements, costs, funding and deadlines for ${year}. Rankings, requirements and affordability are therefore not recalculated.`,
+    verified: (count: number) => `Verified programmes in this scenario: ${count}. Only their actual rule-based index changes are shown below.`,
+    noProgrammeChanges: 'No verified programme index changed. The personal scenario is still useful for planning.',
+    fitIndex: 'fit index',
+    verifyTitle: 'What to verify next',
+    verifyItems: {
+      ielts: 'The IELTS requirement for your programme and cycle on its official page.',
+      sat: 'The SAT requirement and eligible admission route for your programme.',
+      ent: 'The UNT threshold for the programme, grant and chosen subject combination.',
+      budget: 'Tuition, living costs and the eligibility rules for full funding.',
     },
+    disclaimer: 'The simulator keeps personal readiness separate from programme facts. It does not predict admission and never replaces unknown requirements with assumptions.',
   },
 } as const;
 
@@ -99,70 +124,103 @@ const sameScenario = (left: Scenario, right: Scenario) =>
   left.ielts === right.ielts && left.sat === right.sat && left.ent === right.ent && left.budget === right.budget
   && left.olympiadLevel === right.olympiadLevel && left.hasVolunteeringOrProjects === right.hasVolunteeringOrProjects;
 
+const isPresent = <Value,>(value: Value | null): value is Value => value !== null;
+
 export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recommendations, language }) => {
   const copy = COPY[language];
   const baseline = useMemo(() => makeScenario(profile), [profile]);
-  const [scenario, setScenario] = useState<Scenario>(() => makeScenario(profile));
-  useEffect(() => setScenario(baseline), [baseline]);
+  const baselineKey = JSON.stringify({ targetYear: profile.targetYear, ...baseline });
+  const [scenarioState, setScenarioState] = useState(() => ({ baselineKey, value: baseline }));
+  const scenario = scenarioState.baselineKey === baselineKey ? scenarioState.value : baseline;
+  const updateScenario = (updater: (current: Scenario) => Scenario) => {
+    setScenarioState(current => {
+      const currentValue = current.baselineKey === baselineKey ? current.value : baseline;
+      return { baselineKey, value: updater(currentValue) };
+    });
+  };
   const changed = !sameScenario(baseline, scenario);
+  const scenarioProfile = useMemo(() => ({ ...profile, ...scenario }), [profile, scenario]);
+  const programmeScenarioProfile = useMemo(() => ({
+    ...scenarioProfile,
+    // Activities remain personal readiness signals until a programme source
+    // explicitly describes how they are evaluated.
+    olympiadLevel: baseline.olympiadLevel,
+    hasVolunteeringOrProjects: baseline.hasVolunteeringOrProjects,
+  }), [baseline.hasVolunteeringOrProjects, baseline.olympiadLevel, scenarioProfile]);
+  const currentReadiness = useMemo(() => calculateReadinessScore(profile), [profile]);
+  const scenarioReadiness = useMemo(() => calculateReadinessScore(scenarioProfile), [scenarioProfile]);
+  const readinessDelta = scenarioReadiness - currentReadiness;
+
   const evidenceAvailability = useMemo(() => {
     const checked = recommendations.filter(({ university }) => isSourceCheckedForTargetCycle(university, profile.targetYear));
     return {
+      checked,
       ielts: checked.some(({ university }) => university.minIelts > 0),
-      sat: checked.some(({ university }) => Boolean(university.minSat)),
-      ent: checked.some(({ university }) => university.country === 'kz' && Boolean(university.minEnt)),
+      sat: checked.some(({ university }) => university.minSat !== undefined),
+      ent: checked.some(({ university }) => university.country === 'kz' && university.minEnt !== undefined),
       budget: checked.length > 0,
     };
   }, [profile.targetYear, recommendations]);
-  const unavailableEvidenceLabels = [
+
+  const missingEvidence = [
     !evidenceAvailability.ielts ? copy.ielts : '',
     !evidenceAvailability.sat ? copy.sat : '',
     !evidenceAvailability.ent ? copy.ent : '',
     !evidenceAvailability.budget ? copy.budget : '',
   ].filter(Boolean);
 
-  const scenarioRecommendations = useMemo(
-    () => computeRecommendations({ ...profile, ...scenario }, undefined, language),
-    [language, profile, scenario],
-  );
+  const scenarioRecommendations = useMemo(() => {
+    if (evidenceAvailability.checked.length === 0) return [];
+    const originalCatalogue = recommendations.map(({ university }) => university);
+    return computeRecommendations(programmeScenarioProfile, originalCatalogue, language)
+      .filter(({ university }) => isSourceCheckedForTargetCycle(university, profile.targetYear));
+  }, [evidenceAvailability.checked.length, language, profile.targetYear, programmeScenarioProfile, recommendations]);
 
-  const comparison = useMemo(() => {
-    const currentById = new Map(recommendations.map((item, index) => [item.university.id, { item, rank: index + 1 }]));
-    let improved = 0;
-    let weakened = 0;
-    scenarioRecommendations.forEach(item => {
-      const previous = currentById.get(item.university.id)?.item.matchScore;
-      if (previous === undefined) return;
-      if (item.matchScore > previous) improved += 1;
-      if (item.matchScore < previous) weakened += 1;
+  const programmeChanges = useMemo(() => {
+    const currentById = new Map(
+      evidenceAvailability.checked.map(item => [item.university.id, item]),
+    );
+    return scenarioRecommendations.flatMap(item => {
+      const current = currentById.get(item.university.id);
+      if (!current || current.matchScore === item.matchScore) return [];
+      return [{
+        id: item.university.id,
+        name: item.university.name,
+        before: current.matchScore,
+        after: item.matchScore,
+      }];
     });
-    return {
-      improved,
-      weakened,
-      top: scenarioRecommendations.slice(0, 5).map((item, index) => {
-        const previous = currentById.get(item.university.id);
-        return { item, rank: index + 1, previousRank: previous?.rank, scoreDelta: item.matchScore - (previous?.item.matchScore ?? item.matchScore), previousTier: previous?.item.tier };
-      }),
-    };
-  }, [recommendations, scenarioRecommendations]);
+  }, [evidenceAvailability.checked, scenarioRecommendations]);
 
-  const reasons = useMemo(() => {
-    const value = (score: number | null) => score === null ? copy.notSet : String(score);
-    const items: string[] = [];
-    if (baseline.ielts !== scenario.ielts) items.push(copy.reasons.ielts(value(baseline.ielts), value(scenario.ielts)));
-    if (baseline.sat !== scenario.sat) items.push(copy.reasons.sat(value(baseline.sat), value(scenario.sat)));
-    if (baseline.ent !== scenario.ent) items.push(copy.reasons.ent(value(baseline.ent), value(scenario.ent)));
-    if (baseline.budget !== scenario.budget) items.push(copy.reasons.budget);
-    if (baseline.olympiadLevel !== scenario.olympiadLevel) items.push(copy.reasons.olympiad);
-    if (baseline.hasVolunteeringOrProjects !== scenario.hasVolunteeringOrProjects) items.push(copy.reasons.projects);
-    return items;
-  }, [baseline, copy, scenario]);
+  const formatNumber = (value: number | null) => value === null ? copy.notSet : String(value);
+  const changedParameters = [
+    baseline.ielts !== scenario.ielts ? { label: copy.ielts, before: formatNumber(baseline.ielts), after: formatNumber(scenario.ielts) } : null,
+    baseline.sat !== scenario.sat ? { label: copy.sat, before: formatNumber(baseline.sat), after: formatNumber(scenario.sat) } : null,
+    baseline.ent !== scenario.ent ? { label: copy.ent, before: formatNumber(baseline.ent), after: formatNumber(scenario.ent) } : null,
+    baseline.budget !== scenario.budget ? { label: copy.budget, before: copy.budgetOptions[baseline.budget], after: copy.budgetOptions[scenario.budget] } : null,
+    baseline.olympiadLevel !== scenario.olympiadLevel ? { label: copy.olympiad, before: copy.olympiadOptions[baseline.olympiadLevel], after: copy.olympiadOptions[scenario.olympiadLevel] } : null,
+    baseline.hasVolunteeringOrProjects !== scenario.hasVolunteeringOrProjects ? { label: copy.projects, before: baseline.hasVolunteeringOrProjects ? copy.yes : copy.no, after: scenario.hasVolunteeringOrProjects ? copy.yes : copy.no } : null,
+  ].filter(isPresent);
+
+  const verificationItems = [
+    baseline.ielts !== scenario.ielts && !evidenceAvailability.ielts ? copy.verifyItems.ielts : '',
+    baseline.sat !== scenario.sat && !evidenceAvailability.sat ? copy.verifyItems.sat : '',
+    baseline.ent !== scenario.ent && !evidenceAvailability.ent ? copy.verifyItems.ent : '',
+    baseline.budget !== scenario.budget && !evidenceAvailability.budget ? copy.verifyItems.budget : '',
+  ].filter(Boolean);
 
   const setNumeric = (key: NumericScenarioKey, raw: string) => {
-    const limits = { ielts: [0, 9], sat: [400, 1600], ent: [0, 140] } as const;
-    const numeric = raw === '' ? null : Number(raw);
-    const next = numeric === null || Number.isNaN(numeric) ? null : Math.max(limits[key][0], Math.min(limits[key][1], numeric));
-    setScenario(current => ({ ...current, [key]: next }));
+    const parsed = raw === '' ? null : Number(raw);
+    const next = parsed === null || Number.isNaN(parsed) ? null : Math.max(0, Math.min(NUMERIC_LIMITS[key][1], parsed));
+    updateScenario(current => ({ ...current, [key]: next }));
+  };
+
+  const normalizeNumeric = (key: NumericScenarioKey) => {
+    updateScenario(current => {
+      const value = current[key];
+      if (value === null || value >= NUMERIC_LIMITS[key][0]) return current;
+      return { ...current, [key]: NUMERIC_LIMITS[key][0] };
+    });
   };
 
   const numericInput = (key: NumericScenarioKey, label: string, min: number, max: number, step: number) => (
@@ -175,9 +233,9 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
         step={step}
         value={scenario[key] ?? ''}
         placeholder={copy.notSet}
-        disabled={!evidenceAvailability[key]}
         onChange={event => setNumeric(key, event.target.value)}
-        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none transition focus:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
+        onBlur={() => normalizeNumeric(key)}
+        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none transition focus:border-emerald-600"
       />
     </label>
   );
@@ -191,14 +249,14 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
             <h2 className="text-xl font-bold text-white">{copy.title}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-400">{copy.description}</p>
           </div>
-          <button type="button" onClick={() => setScenario(makeScenario(profile))} disabled={!changed} className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={() => setScenarioState({ baselineKey, value: baseline })} disabled={!changed} className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
             <RotateCcw className="h-3.5 w-3.5" />{copy.reset}
           </button>
         </div>
 
-        {unavailableEvidenceLabels.length > 0 && (
+        {missingEvidence.length > 0 && (
           <div role="note" className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/25 px-3.5 py-3 text-xs leading-relaxed text-amber-200">
-            {copy.cycleNotice(profile.targetYear, unavailableEvidenceLabels.join(', '))}
+            {copy.cycleNotice(profile.targetYear, missingEvidence.join(', '))}
           </div>
         )}
 
@@ -208,19 +266,19 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
           {numericInput('ent', copy.ent, 0, 140, 1)}
           <label className="space-y-1.5 text-xs text-zinc-400">
             <span>{copy.budget}</span>
-            <select value={scenario.budget} disabled={!evidenceAvailability.budget} onChange={event => setScenario(current => ({ ...current, budget: event.target.value as BudgetTier }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-45">
+            <select value={scenario.budget} onChange={event => updateScenario(current => ({ ...current, budget: event.target.value as BudgetTier }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               {(Object.keys(copy.budgetOptions) as BudgetTier[]).map(option => <option key={option} value={option}>{copy.budgetOptions[option]}</option>)}
             </select>
           </label>
           <label className="space-y-1.5 text-xs text-zinc-400">
             <span>{copy.olympiad}</span>
-            <select value={scenario.olympiadLevel} onChange={event => setScenario(current => ({ ...current, olympiadLevel: event.target.value as UserProfile['olympiadLevel'] }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
+            <select value={scenario.olympiadLevel} onChange={event => updateScenario(current => ({ ...current, olympiadLevel: event.target.value as UserProfile['olympiadLevel'] }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               {(Object.keys(copy.olympiadOptions) as UserProfile['olympiadLevel'][]).map(option => <option key={option} value={option}>{copy.olympiadOptions[option]}</option>)}
             </select>
           </label>
           <label className="space-y-1.5 text-xs text-zinc-400">
             <span>{copy.projects}</span>
-            <select value={scenario.hasVolunteeringOrProjects ? 'yes' : 'no'} onChange={event => setScenario(current => ({ ...current, hasVolunteeringOrProjects: event.target.value === 'yes' }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
+            <select value={scenario.hasVolunteeringOrProjects ? 'yes' : 'no'} onChange={event => updateScenario(current => ({ ...current, hasVolunteeringOrProjects: event.target.value === 'yes' }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               <option value="no">{copy.no}</option><option value="yes">{copy.yes}</option>
             </select>
           </label>
@@ -230,37 +288,62 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
       {!changed ? (
         <div className="p-5 sm:p-6"><div className="font-semibold text-zinc-200">{copy.unchangedTitle}</div><p className="mt-1 text-sm text-zinc-400">{copy.unchanged}</p></div>
       ) : (
-        <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[0.9fr_1.1fr]">
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-100">{copy.summary}</h3>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              {comparison.improved > 0 && <span className="rounded-full border border-emerald-800 bg-emerald-950/50 px-2.5 py-1 text-emerald-300">+ {copy.improved(comparison.improved)}</span>}
-              {comparison.weakened > 0 && <span className="rounded-full border border-amber-800 bg-amber-950/40 px-2.5 py-1 text-amber-300">− {copy.weakened(comparison.weakened)}</span>}
-              {comparison.improved === 0 && comparison.weakened === 0 && <span className="rounded-full border border-zinc-700 px-2.5 py-1 text-zinc-300">{copy.noScoreChanges}</span>}
+        <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-4">
+            <div className="flex items-start gap-3">
+              <Gauge className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-zinc-100">{copy.readinessTitle}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-500">{copy.readinessDescription}</p>
+                <div className="mt-3 flex items-center gap-2 font-mono text-lg font-bold text-white">
+                  <span>{currentReadiness}</span><ArrowRight className="h-4 w-4 text-zinc-500" /><span className={readinessDelta > 0 ? 'text-emerald-400' : readinessDelta < 0 ? 'text-amber-400' : 'text-zinc-200'}>{scenarioReadiness}</span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-zinc-300">{readinessDelta > 0 ? copy.readinessUp(readinessDelta) : readinessDelta < 0 ? copy.readinessDown(Math.abs(readinessDelta)) : copy.readinessUnchanged}</p>
+              </div>
             </div>
-            <ul className="mt-4 space-y-2 text-xs leading-relaxed text-zinc-300">
-              {reasons.map((reason, index) => <li key={index} className="flex gap-2"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />{reason}</li>)}
-            </ul>
+            <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{copy.changedParameters}</h4>
+            <div className="mt-2 space-y-2">
+              {changedParameters.map(item => (
+                <div key={item.label} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-xs">
+                  <span className="text-zinc-400">{item.label}</span>
+                  <span className="flex items-center gap-1.5 text-right text-zinc-200"><span>{item.before}</span><ArrowRight className="h-3 w-3 text-zinc-600" /><span>{item.after}</span></span>
+                </div>
+              ))}
+            </div>
           </div>
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-100">{copy.topChanges}</h3>
-            <div className="mt-3 space-y-2">
-              {comparison.top.map(({ item, rank, previousRank, scoreDelta, previousTier }) => {
-                const rankDelta = previousRank === undefined ? null : previousRank - rank;
-                const tierChanged = previousTier !== undefined && previousTier !== item.tier;
-                return <div key={item.university.id} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-                  <div className="w-8 text-center font-mono text-sm font-bold text-zinc-300">#{rank}</div>
-                  <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold text-zinc-100">{item.university.name}</div><div className="mt-0.5 text-[11px] text-zinc-500">{tierChanged ? `${previousTier ? copy.tier[previousTier as RecommendationTier] : ''} → ${copy.tier[item.tier]}` : copy.tier[item.tier]} · {copy.scoreIndex} {item.matchScore}</div></div>
-                  <div className="text-right text-[11px]">
-                    {rankDelta === null ? <span className="text-emerald-400">{copy.newEntry}</span> : rankDelta > 0 ? <span className="flex items-center gap-1 text-emerald-400"><ArrowUp className="h-3 w-3" />{rankDelta} {copy.rank}</span> : rankDelta < 0 ? <span className="flex items-center gap-1 text-amber-400"><ArrowDown className="h-3 w-3" />{Math.abs(rankDelta)} {copy.rank}</span> : <span className="flex items-center justify-end gap-1 text-zinc-500"><Minus className="h-3 w-3" />0</span>}
-                    {scoreDelta !== 0 && <div className={scoreDelta > 0 ? 'text-emerald-400' : 'text-amber-400'}>{scoreDelta > 0 ? '+' : ''}{scoreDelta}</div>}
-                  </div>
-                </div>;
-              })}
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-4">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-zinc-100">{copy.programmeTitle}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">{evidenceAvailability.checked.length === 0 ? copy.withheld(profile.targetYear) : copy.verified(evidenceAvailability.checked.length)}</p>
+              </div>
             </div>
+
+            {evidenceAvailability.checked.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {programmeChanges.length === 0 ? <p className="text-xs leading-relaxed text-zinc-400">{copy.noProgrammeChanges}</p> : programmeChanges.map(item => (
+                  <div key={item.id} className="rounded-lg border border-zinc-800 px-3 py-2">
+                    <div className="truncate text-sm font-medium text-zinc-100">{item.name}</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500"><span>{copy.fitIndex}: {item.before}</span><ArrowRight className="h-3 w-3" /><span className={item.after > item.before ? 'text-emerald-400' : 'text-amber-400'}>{item.after}</span></div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {verificationItems.length > 0 && (
+              <div className="mt-5 border-t border-zinc-800 pt-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{copy.verifyTitle}</h4>
+                <ul className="mt-2 space-y-2 text-xs leading-relaxed text-zinc-300">
+                  {verificationItems.map(item => <li key={item} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />{item}</li>)}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       )}
+
       <div className="border-t border-zinc-800/80 bg-zinc-950/40 px-5 py-3 text-[11px] leading-relaxed text-zinc-500 sm:px-6">{copy.disclaimer}</div>
     </section>
   );
