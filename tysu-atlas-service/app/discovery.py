@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import time
 import unicodedata
+from collections import OrderedDict
+from collections.abc import Awaitable, Callable
 from difflib import SequenceMatcher
 from typing import Any
 from .integrations import Sources, SourceError
@@ -14,14 +16,45 @@ SEEDS = [
     {"ror_id":"05jnvbc31","name":"Astana IT University","aliases":["Astana IT University","AITU","АИТУ","Астана АйТи Университет","Астана ИТ Университет","астана ит"],"city":"Astana","country":"Kazakhstan","official_website":"https://astanait.edu.kz/"},
     {"ror_id":"00b30xv10","name":"University of Pennsylvania","aliases":["University of Pennsylvania","UPenn","Penn","Пенсильванский университет","Пеннсильванский университет"],"city":"Philadelphia","country":"United States","official_website":"https://www.upenn.edu/"},
 ]
-_cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
-_locks: dict[str, asyncio.Lock] = {}
+_CACHE_TTL_SECONDS = 600
+_MAX_CACHE_ENTRIES = 256
+_MAX_LOCK_ENTRIES = 512
+_CachePayload = tuple[list[dict[str, Any]], int, list[str]]
+_cache: OrderedDict[str, tuple[float, _CachePayload]] = OrderedDict()
+_locks: OrderedDict[str, asyncio.Lock] = OrderedDict()
 # Organisations that share a university's name but are not where students live
 # and study. They stay in the list (the user may want them) but sink to the end.
 NOT_A_CAMPUS = ("press", "hospital", "foundation", "health", "clinic", "medical center", "medical centre",
                 "museum", "library system", "alumni", "bank", "city of", "school district", "издательств", "больниц")
 _CYRILLIC = __import__("re").compile(r"[а-яёәғқңөұүһі]", __import__("re").I)
 _TRANSLIT = str.maketrans({"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"})
+
+
+def _prune_state(now: float) -> None:
+    """Keep unique public search terms from growing process memory forever."""
+    for key, (created_at, _) in list(_cache.items()):
+        if now - created_at >= _CACHE_TTL_SECONDS:
+            _cache.pop(key, None)
+    while len(_cache) > _MAX_CACHE_ENTRIES:
+        _cache.popitem(last=False)
+
+    if len(_locks) <= _MAX_LOCK_ENTRIES:
+        return
+    for key, lock in list(_locks.items()):
+        if len(_locks) <= _MAX_LOCK_ENTRIES:
+            break
+        if not lock.locked():
+            _locks.pop(key, None)
+
+
+def _lock_for(key: str) -> asyncio.Lock:
+    lock = _locks.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _locks[key] = lock
+    else:
+        _locks.move_to_end(key)
+    return lock
 
 def normalized(value: str) -> str:
     value = unicodedata.normalize('NFKD', value.casefold().strip())
@@ -43,10 +76,15 @@ def score(query: str, item: dict[str, Any]) -> float:
             if ratio >= .76: best = max(best, ratio * 62)
     return best
 
-async def suggest(query: str, page: int = 1) -> dict[str, Any]:
+async def suggest(
+    query: str,
+    page: int = 1,
+    before_live_search: Callable[[], Awaitable[None]] | None = None,
+) -> dict[str, Any]:
     q = normalized(query)
     if len(q) < 2: return {"query":query,"results":[],"ambiguous":False,"source":"local"}
     now = time.monotonic()
+    _prune_state(now)
     local = [dict(item) for item in SEEDS]
     exact = [item for item in local if score(query, item) == 100 and len(q) >= 3 or normalized(query) in [normalized(a) for a in item["aliases"]]]
     if exact and page == 1:
@@ -59,13 +97,18 @@ async def suggest(query: str, page: int = 1) -> dict[str, Any]:
     stale = _cache.get(cache_key)
     total = 0
     warning = None
-    if stale and now - stale[0] < 600:
+    if stale and now - stale[0] < _CACHE_TTL_SECONDS:
+        _cache.move_to_end(cache_key)
         live, total, wikidata_order = stale[1]
     elif len(q) >= 3:
-        async with _locks.setdefault(cache_key, asyncio.Lock()):
+        async with _lock_for(cache_key):
             stale = _cache.get(cache_key)
-            if stale and now - stale[0] < 600: live, total, wikidata_order = stale[1]
+            if stale and time.monotonic() - stale[0] < _CACHE_TTL_SECONDS:
+                _cache.move_to_end(cache_key)
+                live, total, wikidata_order = stale[1]
             else:
+                if before_live_search is not None:
+                    await before_live_search()
                 source = Sources()
                 try:
                     # ROR is the registry of record; Wikidata search is run in
@@ -116,7 +159,10 @@ async def suggest(query: str, page: int = 1) -> dict[str, Any]:
                         live = added + live
                         if warning and live: warning = None
                 finally: await source.close()
-                if not warning: _cache[cache_key] = (time.monotonic(), (live, total, wikidata_order))
+                if not warning:
+                    _cache[cache_key] = (time.monotonic(), (live, total, wikidata_order))
+                    _cache.move_to_end(cache_key)
+                    _prune_state(time.monotonic())
     merged = {x['ror_id']: x for x in live}
     for item in local if page == 1 else []:
         if score(query, item) < 60: continue

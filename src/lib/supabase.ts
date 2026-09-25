@@ -1,4 +1,5 @@
-import { PRIVACY_POLICY_VERSION } from '../config/privacy';
+import { clearPrivacyConsent, isValidPrivacyAcceptance, PRIVACY_POLICY_VERSION } from '../config/privacy';
+import type { UserProfile } from '../types';
 
 declare const __TYSU_SUPABASE_URL__: string;
 declare const __TYSU_SUPABASE_PUBLIC_KEY__: string;
@@ -92,7 +93,14 @@ export const supabaseAuth = {
       data: { privacy_policy_version: PRIVACY_POLICY_VERSION, privacy_accepted_at: privacyAcceptedAt }
     })
   }),
-  signIn: (email: string, password: string) => request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) })
+  signIn: (email: string, password: string) => request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  updatePrivacyConsent: (accessToken: string, privacyAcceptedAt: string) => request('/auth/v1/user', {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({
+      data: { privacy_policy_version: PRIVACY_POLICY_VERSION, privacy_accepted_at: privacyAcceptedAt },
+    }),
+  }),
 };
 
 export type SupabaseSession = {
@@ -100,10 +108,78 @@ export type SupabaseSession = {
   refresh_token?: string;
   expires_at?: number;
   expires_in?: number;
-  user: { id: string; email?: string };
+  user: {
+    id: string;
+    email?: string;
+    user_metadata?: {
+      privacy_policy_version?: string;
+      privacy_accepted_at?: string;
+      [key: string]: unknown;
+    };
+  };
 };
 export type ChachMessage = { role: 'user' | 'assistant'; text: string };
+export type ChachOfficialSource = {
+  title: string;
+  url: string;
+  excerpt?: string;
+  authority?: string;
+  kind?: string;
+  subjectId?: string;
+  subjectName?: string;
+};
+export type ChachContext = {
+  focusUniversityId?: string;
+  profile?: unknown;
+  diagnostics?: unknown;
+  recommendations?: unknown;
+  roadmap?: unknown;
+  portfolio?: unknown;
+  officialSources?: ChachOfficialSource[];
+};
+export type ChachTextResult = {
+  text: string;
+  sources: Array<Pick<ChachOfficialSource, 'title' | 'url' | 'authority' | 'kind'>>;
+};
+export type AiDiagnosticResult = ChachTextResult;
+export type DocumentReviewInput = { type: 'cv' | 'motivation_letter'; text: string };
+export type DocumentReviewResult = ChachTextResult;
+export type ProfileIntakeResult = {
+  profile: Partial<UserProfile>;
+  missingQuestions: string[];
+  summary: string;
+};
+type ChachAction = 'contextual_chat' | 'diagnostic_explanation' | 'document_review' | 'profile_intake';
+type ChachRequestOptions = {
+  action: ChachAction;
+  context?: ChachContext;
+  document?: DocumentReviewInput;
+};
 type StoredRoute = { profile: unknown; completed_task_ids: string[]; compared_uni_ids: string[] };
+
+const CHACH_MAX_MESSAGES = 12;
+const CHACH_MAX_MESSAGE_CHARS = 2_000;
+const CHACH_MAX_TOTAL_MESSAGE_CHARS = 12_000;
+
+function compactChachMessages(messages: ChachMessage[]) {
+  const sanitized = messages.slice(-CHACH_MAX_MESSAGES).map(message => ({
+    role: message.role,
+    text: message.text.trim().slice(0, CHACH_MAX_MESSAGE_CHARS),
+  })).filter(message => message.text.length > 0);
+
+  const compacted: ChachMessage[] = [];
+  let totalChars = 0;
+  for (let index = sanitized.length - 1; index >= 0; index -= 1) {
+    const remaining = CHACH_MAX_TOTAL_MESSAGE_CHARS - totalChars;
+    if (remaining <= 0) break;
+    const message = sanitized[index];
+    const text = message.text.slice(0, remaining);
+    if (!text) continue;
+    compacted.unshift({ role: message.role, text });
+    totalChars += text.length;
+  }
+  return compacted;
+}
 
 const CHACH_TRACE_STAGES = new Set<ChachTraceStage>([
   'session',
@@ -156,6 +232,12 @@ export function getStoredSession(): SupabaseSession | null {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? localStorage.getItem(LEGACY_SESSION_KEY) ?? 'null'); } catch { return null; }
 }
 
+export function hasStoredSessionPrivacyConsent() {
+  const metadata = getStoredSession()?.user?.user_metadata;
+  return metadata?.privacy_policy_version === PRIVACY_POLICY_VERSION
+    && isValidPrivacyAcceptance(metadata.privacy_accepted_at);
+}
+
 export function storeSession(session: SupabaseSession) {
   const expiresAt = session.expires_at
     ?? (session.expires_in ? Math.floor(Date.now() / 1000) + session.expires_in : undefined);
@@ -165,6 +247,18 @@ export function storeSession(session: SupabaseSession) {
 export function clearStoredSession() {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(LEGACY_SESSION_KEY);
+}
+
+function invalidateStoredPrivacyConsent() {
+  clearPrivacyConsent();
+  const session = getStoredSession();
+  if (session?.user?.user_metadata) {
+    const metadata = { ...session.user.user_metadata };
+    delete metadata.privacy_policy_version;
+    delete metadata.privacy_accepted_at;
+    storeSession({ ...session, user: { ...session.user, user_metadata: metadata } });
+  }
+  window.dispatchEvent(new Event('tysu-auth-changed'));
 }
 
 async function refreshStoredSession(session: SupabaseSession): Promise<SupabaseSession | null> {
@@ -189,7 +283,7 @@ async function refreshStoredSession(session: SupabaseSession): Promise<SupabaseS
   }
 }
 
-async function getActiveSession(): Promise<SupabaseSession | null> {
+export async function getActiveSession(): Promise<SupabaseSession | null> {
   const session = getStoredSession();
   if (!session) return null;
   const expiresSoon = typeof session.expires_at === 'number'
@@ -197,11 +291,12 @@ async function getActiveSession(): Promise<SupabaseSession | null> {
   return expiresSoon ? refreshStoredSession(session) : session;
 }
 
-export async function requestChach(
+async function requestChachResponse(
   messages: ChachMessage[],
   language: 'ru' | 'kk' | 'en',
   onTrace?: (event: ChachTraceEvent) => void,
-): Promise<string> {
+  options: ChachRequestOptions = { action: 'contextual_chat' },
+): Promise<Record<string, unknown>> {
   onTrace?.({ stage: 'session', status: 'active' });
   let session: SupabaseSession | null;
   try {
@@ -245,8 +340,7 @@ export async function requestChach(
   }
   onTrace?.({ stage: 'session', status: 'complete' });
 
-  const recentMessages = messages.slice(-12);
-  if (messages.length > 12 && recentMessages[0]?.role === 'assistant') recentMessages.shift();
+  const recentMessages = compactChachMessages(messages);
 
   const invoke = async (activeSession: SupabaseSession, suppressUnauthorizedTrace = false) => {
     onTrace?.({ stage: 'request', status: 'active' });
@@ -258,7 +352,14 @@ export async function requestChach(
           Authorization: `Bearer ${activeSession.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ version: 1, messages: recentMessages, language }),
+        body: JSON.stringify({
+          version: 1,
+          action: options.action,
+          messages: recentMessages.length ? recentMessages : undefined,
+          language,
+          context: options.context,
+          document: options.document,
+        }),
       });
     } catch {
       const trace: ChachTraceEvent[] = [{ stage: 'request', status: 'failed' }];
@@ -304,6 +405,9 @@ export async function requestChach(
         : 'Chach request failed';
     const parsedTrace = readChachTrace(data?.trace);
     if (!response.ok) {
+      if (response.status === 403 && responseCode === 'privacy_consent_required') {
+        invalidateStoredPrivacyConsent();
+      }
       const serverTrace = parsedTrace.length > 0
         ? parsedTrace
         : [{ stage: responseStage, status: 'failed' as const }];
@@ -390,7 +494,98 @@ export async function requestChach(
       },
     );
   }
-  return data.text.trim();
+  return { ...data, text: data.text.trim() };
+}
+
+function readSources(value: unknown): ChachTextResult['sources'] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const title = (item as { title?: unknown }).title;
+    const url = (item as { url?: unknown }).url;
+    const authority = (item as { authority?: unknown }).authority;
+    const kind = (item as { kind?: unknown }).kind;
+    if (typeof title !== 'string' || typeof url !== 'string') return [];
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'https:' ? [{
+        title: title.trim().slice(0, 160),
+        url: parsed.href,
+        ...(typeof authority === 'string' && authority.trim()
+          ? { authority: authority.trim().slice(0, 60) }
+          : {}),
+        ...(typeof kind === 'string' && kind.trim() ? { kind: kind.trim().slice(0, 80) } : {}),
+      }] : [];
+    } catch { return []; }
+  }).filter(source => source.title);
+}
+
+export async function requestChach(
+  messages: ChachMessage[],
+  language: 'ru' | 'kk' | 'en',
+  onTrace?: (event: ChachTraceEvent) => void,
+  context?: ChachContext,
+): Promise<ChachTextResult> {
+  const data = await requestChachResponse(messages, language, onTrace, {
+    action: 'contextual_chat',
+    context,
+  });
+  return { text: data.text as string, sources: readSources(data.sources) };
+}
+
+export async function requestAiDiagnostic(
+  context: ChachContext & { diagnostics: unknown },
+  language: 'ru' | 'kk' | 'en',
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<AiDiagnosticResult> {
+  const data = await requestChachResponse([], language, onTrace, {
+    action: 'diagnostic_explanation',
+    context,
+  });
+  return { text: data.text as string, sources: readSources(data.sources) };
+}
+
+export async function requestDocumentReview(
+  document: DocumentReviewInput,
+  language: 'ru' | 'kk' | 'en',
+  context?: ChachContext,
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<DocumentReviewResult> {
+  const data = await requestChachResponse([], language, onTrace, {
+    action: 'document_review',
+    context,
+    document,
+  });
+  return { text: data.text as string, sources: readSources(data.sources) };
+}
+
+export async function requestProfileIntake(
+  text: string,
+  language: 'ru' | 'kk' | 'en',
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<ProfileIntakeResult> {
+  const data = await requestChachResponse([{ role: 'user', text }], language, onTrace, {
+    action: 'profile_intake',
+  });
+  const profile = data.profile;
+  const missingQuestions = data.missingQuestions;
+  const summary = data.summary;
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)
+    || !Array.isArray(missingQuestions) || !missingQuestions.every(item => typeof item === 'string')
+    || typeof summary !== 'string' || !summary.trim()) {
+    throw new SupabaseRequestError(
+      'Chach returned an invalid profile extraction',
+      502,
+      'invalid_structured_response',
+      true,
+      { stage: 'response' },
+    );
+  }
+  return {
+    profile: profile as Partial<UserProfile>,
+    missingQuestions: missingQuestions.slice(0, 8),
+    summary: summary.trim(),
+  };
 }
 
 export async function saveUserProfile(session: SupabaseSession, displayName: string) {

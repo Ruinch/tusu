@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { withAtlasGrounding } from './atlasGrounding.ts';
+import type { SafeContext } from './chachPayload.ts';
+
+
+test('grounds Atlas evidence through the same deployment by default', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes('/api/search/suggest')) {
+      return Response.json({
+        results: [{
+          ror_id: '052bx8q98',
+          name: 'Nazarbayev University',
+          city: 'Astana',
+          country_name: 'Kazakhstan',
+        }],
+      });
+    }
+    if (url.includes('/api/profiles/052bx8q98/evidence')) {
+      return Response.json({
+        found: true,
+        answer: 'The registry lists the university in Astana.',
+        sources: [{
+          kind: 'institution page',
+          authority: 'institution',
+          evidence_kind: 'institution_description',
+          excerpt: 'Official campus information from the institution.',
+          url: 'https://nu.edu.kz/about/campus',
+        }],
+      });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  const context: SafeContext = {
+    recommendations: [{ university: 'Nazarbayev University' }],
+  };
+  try {
+    const grounded = await withAtlasGrounding(
+      context,
+      'diagnostic_explanation',
+      null,
+      'en',
+      {},
+      'https://tysu.ai',
+    );
+    assert.equal(requests.length, 2);
+    assert.ok(requests.every(url => url.startsWith('https://tysu.ai/api/')));
+    assert.match(requests[1], /\/evidence\?/);
+    assert.ok(grounded.officialSources?.some(source => source.url === 'https://ror.org/052bx8q98'));
+    const campusSource = grounded.officialSources?.find(source => source.url === 'https://nu.edu.kz/about/campus');
+    assert.equal(campusSource?.excerpt, 'Official campus information from the institution.');
+    assert.equal(campusSource?.subjectId, '052bx8q98');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('does not send applicant profile data to Atlas', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return Response.json({ results: [] });
+  };
+  try {
+    await withAtlasGrounding(
+      {
+        profile: { name: 'Private Applicant', gpa: 4.9 },
+        recommendations: [{ university: 'Nazarbayev University' }],
+      },
+      'diagnostic_explanation',
+      null,
+      'en',
+      {},
+      'https://tysu.ai',
+    );
+    assert.equal(requests.length, 1);
+    assert.doesNotMatch(requests[0], /Private|Applicant|4\.9/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('prefers the public request origin over protected Vercel and local override URLs', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  const cookies: Array<string | null> = [];
+  const internalHeaders: Array<string | null> = [];
+  globalThis.fetch = async (input, init) => {
+    requests.push(String(input));
+    cookies.push(new Headers(init?.headers).get('cookie'));
+    internalHeaders.push(new Headers(init?.headers).get('x-tysu-atlas-internal'));
+    return Response.json({ results: [] });
+  };
+  try {
+    await withAtlasGrounding(
+      { recommendations: [{ university: 'Nazarbayev University' }] },
+      'diagnostic_explanation',
+      null,
+      'en',
+      {
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        VERCEL_URL: 'protected-deployment.vercel.app',
+        TYSU_ATLAS_LOCAL_URL: 'http://127.0.0.1:8765',
+        OPENAI_API_KEY: 'test-atlas-signing-secret',
+      },
+      'https://tysu.ai',
+      '_vercel_jwt=preview-session',
+      'private-supabase-user-id',
+    );
+    assert.equal(requests.length, 1);
+    assert.ok(requests[0].startsWith('https://tysu.ai/api/'));
+    assert.equal(cookies[0], '_vercel_jwt=preview-session');
+    assert.match(internalHeaders[0] || '', /^v1:\d+:[a-f\d]{32}:[a-f\d]{64}$/);
+    assert.doesNotMatch(internalHeaders[0] || '', /private-supabase-user-id/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

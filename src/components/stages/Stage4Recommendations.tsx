@@ -4,7 +4,9 @@ import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { ChanceCategory, RecommendationTier, TargetCountry } from '../../types';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { getAdmissionRoute } from '../../utils/admissionRoute';
+import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
 import { countryLabels, formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
+import { WhatIfSimulator } from '../recommendations/WhatIfSimulator';
 import {
   ExternalLink,
   GitCompare,
@@ -26,7 +28,7 @@ const COUNTRY_FILTER_OPTIONS: TargetCountry[] = ['kz', 'usa', 'canada', 'eu_uk',
 const STAGE4_COPY = {
   ru: {
     code: '04 / ПОДБОР ПРОГРАММ', mode: 'МАТРИЦА СООТВЕТСТВИЯ', type: 'Тип:', selectedSuffix: 'выбрано',
-    tiers: { all: 'Все', target: 'Целевые', dream: 'Амбициозные', safety: 'Резервные' },
+    tiers: { all: 'Все', target: 'Целевые', dream: 'Амбициозные', safety: 'Базовые требования закрыты' },
     badges: { dream: 'Требуется усиление', target: 'Требования в работе', safety: 'Базовые требования закрыты' },
     chance: { requirements_met: 'Требования закрыты', requirements_missing: 'Нужно закрыть требования', competition_uncertain: 'Высокая неопределённость конкурса' },
     campus: 'Кампус', exploreCampus: 'Исследовать кампус', selected: 'Выбран', compare: 'Сравнить', collapse: 'Свернуть', details: 'Детали', requirementStatus: 'Статус требований:',
@@ -38,7 +40,7 @@ const STAGE4_COPY = {
   },
   kk: {
     code: '04 / БАҒДАРЛАМА ТАҢДАУ', mode: 'СӘЙКЕСТІК МАТРИЦАСЫ', type: 'Санат:', selectedSuffix: 'таңдалды',
-    tiers: { all: 'Барлығы', target: 'Мақсатты', dream: 'Амбициялы', safety: 'Қауіпсіз' },
+    tiers: { all: 'Барлығы', target: 'Мақсатты', dream: 'Амбициялы', safety: 'Негізгі талаптар орындалған' },
     badges: { dream: 'Профильді күшейту қажет', target: 'Талаптар орындалу үстінде', safety: 'Негізгі талаптар орындалды' },
     chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
     campus: 'Кампус', exploreCampus: 'Кампусты зерттеу', selected: 'Таңдалды', compare: 'Салыстыру', collapse: 'Жинау', details: 'Толығырақ', requirementStatus: 'Талаптар мәртебесі:',
@@ -50,7 +52,7 @@ const STAGE4_COPY = {
   },
   en: {
     code: '04 / PROGRAMME SELECTION', mode: 'FIT MATRIX', type: 'Type:', selectedSuffix: 'selected',
-    tiers: { all: 'All', target: 'Target', dream: 'Reach', safety: 'Safety' },
+    tiers: { all: 'All', target: 'Target', dream: 'Reach', safety: 'Baseline requirements met' },
     badges: { dream: 'Profile needs strengthening', target: 'Requirements in progress', safety: 'Core requirements met' },
     chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements still to complete', competition_uncertain: 'Competition outcome uncertain' },
     campus: 'Campus', exploreCampus: 'Explore campus', selected: 'Selected', compare: 'Compare', collapse: 'Collapse', details: 'Details', requirementStatus: 'Requirement status:',
@@ -65,6 +67,19 @@ const STAGE4_COPY = {
 export const Stage4Recommendations: React.FC = () => {
   const { language, t } = useLanguage();
   const copy = STAGE4_COPY[language];
+  const evidenceCopy = language === 'kk' ? {
+    planning: 'Жоспарлық жазба — осы цикл үшін қайта тексеру қажет',
+    verify: 'Ағымдағы бағдарлама бетінен тексеріңіз',
+    noNumbers: 'Бұл цикл үшін расталған сандық дерек жоқ',
+  } : language === 'en' ? {
+    planning: 'Planning record — recheck for this cycle',
+    verify: 'Verify on the current programme page',
+    noNumbers: 'No source-checked numeric data for this cycle',
+  } : {
+    planning: 'Планировочная запись — нужна проверка для этого цикла',
+    verify: 'Проверьте на актуальной странице программы',
+    noNumbers: 'Нет проверенных числовых данных для этого цикла',
+  };
   const {
     recommendations,
     comparedUniIds,
@@ -144,6 +159,8 @@ export const Stage4Recommendations: React.FC = () => {
         )}
       </div>
 
+      <WhatIfSimulator profile={profile} recommendations={recommendations} language={language} />
+
       {/* Filter Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
         {/* Tier Tabs */}
@@ -183,7 +200,10 @@ export const Stage4Recommendations: React.FC = () => {
         {filteredRecommendations.slice(0, visibleCount).map((rec) => {
           const uni = rec.university;
           const deadline = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear);
-          const formattedDeadline = formatDate(deadline.date, language);
+          const sourceCheckedForTargetCycle = isSourceCheckedForTargetCycle(uni, profile.targetYear);
+          const formattedDeadline = sourceCheckedForTargetCycle
+            ? language === 'ru' ? uni.deadlineLabel : `${formatDate(deadline.date, language)} — ${language === 'kk' ? 'барлық санатты дереккөзден тексеріңіз' : 'check the source for every intake category'}`
+            : evidenceCopy.verify;
           const admissionRoute = getAdmissionRoute(uni, language);
           const localizedUniversity = getLocalizedUniversityData(uni, language);
           const isCompared = comparedUniIds.includes(uni.id);
@@ -206,14 +226,14 @@ export const Stage4Recommendations: React.FC = () => {
                     {getTierBadge(rec.tier)}
                   </div>
                   <div className="text-xs font-semibold text-zinc-300">
-                    {uni.programName}
+                    {localizedUniversity.programName}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400 font-mono pt-1">
-                    <span>{uni.city}, {localizedUniversity.countryName}</span>
+                    <span>{localizedUniversity.city}, {localizedUniversity.countryName}</span>
                     <span>•</span>
                     <span>{localizedUniversity.language}</span>
                     <span>•</span>
-                    <span>{language === 'ru' ? uni.ranking : copy.verifiedProgramme}</span>
+                    <span>{sourceCheckedForTargetCycle ? copy.verifiedProgramme : evidenceCopy.planning}</span>
                   </div>
                 </div>
 
@@ -310,10 +330,16 @@ export const Stage4Recommendations: React.FC = () => {
                       <span>{copy.annualTuition}</span>
                     </div>
                     <div className="font-semibold text-zinc-100">
-                      {uni.tuitionUsdPerYear === 0 ? copy.fullGrant : `$${uni.tuitionUsdPerYear.toLocaleString()}`}
+                      {sourceCheckedForTargetCycle
+                        ? (uni.tuitionUsdPerYear === 0
+                          ? (uni.scholarshipCoverage === 'full' ? copy.fullGrant : '$0')
+                          : `$${uni.tuitionUsdPerYear.toLocaleString()}`)
+                        : evidenceCopy.noNumbers}
                     </div>
                     <div className="text-[10px] text-zinc-400 truncate mt-0.5">
-                      {language === 'ru' ? uni.scholarshipName : copy.scholarship[uni.scholarshipCoverage]}
+                      {sourceCheckedForTargetCycle
+                        ? (language === 'ru' ? uni.scholarshipName : copy.scholarship[uni.scholarshipCoverage])
+                        : evidenceCopy.verify}
                     </div>
                   </div>
 
@@ -323,10 +349,12 @@ export const Stage4Recommendations: React.FC = () => {
                       <span>{copy.tests}</span>
                     </div>
                     <div className="font-semibold text-zinc-100">
-                      {uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : copy.noLanguageTest} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${uni.minEnt}+` : ''}
+                      {sourceCheckedForTargetCycle
+                        ? <>{uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : copy.noLanguageTest} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${uni.minEnt}+` : ''}</>
+                        : evidenceCopy.noNumbers}
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
-                      {copy.minGpa} {uni.minGpa}
+                      {sourceCheckedForTargetCycle ? <>{copy.minGpa} {uni.minGpa}</> : evidenceCopy.verify}
                     </div>
                   </div>
 

@@ -46,7 +46,7 @@ async def _reddit_official(client: httpx.AsyncClient, query: str, subreddit: str
     """
     if not reddit_configured():
         return []
-    ua = {"User-Agent": "CampusTraceResearch/1.0 (+https://github.com/sNibaAdeka/campustrace)"}
+    ua = {"User-Agent": "TYSUAtlas/1.0 (research service)"}
     if time.time() > _reddit_token["expires"] - 30:
         response = await client.post(
             "https://www.reddit.com/api/v1/access_token", data={"grant_type": "client_credentials"},
@@ -383,7 +383,7 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
     cis = (institution.get("country_code") or "") in {"KZ", "RU", "KG", "UZ", "BY", "UA", "TJ", "AZ", "AM", "GE", "MD", "TM"}
 
     queries = [f"{name} housing", f"{name} student campus", f"{name} dormitory {place}"] + ([f"{short} dorm housing"] if short else [])
-    async with httpx.AsyncClient(headers={"User-Agent": "CampusTraceResearch/1.0 (+https://github.com/sNibaAdeka/campustrace)"}) as client:
+    async with httpx.AsyncClient(headers={"User-Agent": "TYSUAtlas/1.0 (research service)"}) as client:
         official = [_reddit_official(client, f'"{name}" housing OR dorm OR campus')] + (
             [_reddit_official(client, "dorm OR housing OR campus OR classes OR library", own), _reddit_official(client, f"{short} dorm OR housing")] if own or short else [])
         # PullPush only as a fallback: it throttles (HTTP 429) after a few requests.

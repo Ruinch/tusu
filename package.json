@@ -3,10 +3,15 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
+    "atlas:dev": "python -m uvicorn app.main:app --app-dir tysu-atlas-service --host 127.0.0.1 --port 8765",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --experimental-strip-types --test server/atlasGrounding.test.ts server/profileIntake.test.ts server/responseSafety.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

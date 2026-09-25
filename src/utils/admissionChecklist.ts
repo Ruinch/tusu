@@ -1,5 +1,5 @@
-import { UniversityProgram } from '../types';
-import type { AppLanguage } from '../context/LanguageContext';
+import type { UniversityProgram } from '../types/index.js';
+import type { AppLanguage } from '../i18n/messages.js';
 
 export type AdmissionChecklist = { summary: string; documents: string[]; note: string };
 

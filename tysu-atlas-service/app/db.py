@@ -15,7 +15,7 @@ BASE = Path(__file__).resolve().parents[1]
 
 
 def database_path() -> Path:
-    configured = os.getenv("DATABASE_PATH", "./data/campustrace.sqlite3")
+    configured = os.getenv("DATABASE_PATH", "./data/tysu-atlas.sqlite3")
     path = Path(configured)
     if not path.is_absolute():
         path = BASE / path
@@ -154,8 +154,12 @@ def get_asset(asset_id: str, ror_id: str | None = None) -> dict[str, Any] | None
     return asset
 
 
-def save_profile(profile: dict[str, Any], institution_record: dict[str, Any]) -> None:
-    now = int(time.time())
+def save_profile(
+    profile: dict[str, Any],
+    institution_record: dict[str, Any],
+    generated_at: int | None = None,
+) -> None:
+    now = generated_at if generated_at is not None else int(time.time())
     inst = profile["institution"]
     with connection() as con:
         con.execute(

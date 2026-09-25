@@ -11,7 +11,15 @@ import { UNIVERSITIES } from '../data/universities';
 import { computeRecommendations, generateDiagnostics } from '../utils/recommendationEngine';
 import { generatePersonalRoadmap } from '../utils/roadmapGenerator';
 import { getEarliestTargetYear } from '../utils/admissionCycle';
-import { getStoredSession, isSupabaseConfigured, loadUserRoute, saveUserRoute } from '../lib/supabase';
+import {
+  getActiveSession,
+  getStoredSession,
+  hasStoredSessionPrivacyConsent,
+  isSupabaseConfigured,
+  loadUserRoute,
+  saveUserRoute,
+} from '../lib/supabase';
+import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/privacy';
 import { useLanguage } from './LanguageContext';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -46,6 +54,7 @@ interface AppContextType {
   campusTarget: CampusTarget | null;
   setCampusExplorerOpen: (open: boolean, target?: CampusTarget) => void;
   progressPercentage: number;
+  isRouteReady: boolean;
 }
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -74,6 +83,7 @@ const DEFAULT_PROFILE: UserProfile = {
 const STORAGE_KEY_PROFILE = 'tysu_profile_v1';
 const STORAGE_KEY_STAGE = 'tysu_stage_v1';
 const STORAGE_KEY_TASKS = 'tysu_tasks_completed_v1';
+const STORAGE_KEY_ROUTE_OWNER = 'tysu_route_owner_v1';
 const MAX_COMPARED_UNIVERSITIES = 8;
 const LEGACY_STORAGE_KEY_PROFILE = 'admitroute_profile_v1';
 const LEGACY_STORAGE_KEY_STAGE = 'admitroute_stage_v1';
@@ -86,6 +96,10 @@ const isProfileComplete = (profile: UserProfile) => (
 );
 
 const loadStoredProfile = (): UserProfile => {
+  const sessionUserId = getStoredSession()?.user?.id;
+  const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
+  if (routeOwnerId && routeOwnerId !== sessionUserId) return DEFAULT_PROFILE;
+  if (sessionUserId && routeOwnerId !== sessionUserId) return DEFAULT_PROFILE;
   const saved = getStoredValue(STORAGE_KEY_PROFILE, LEGACY_STORAGE_KEY_PROFILE);
   if (!saved) return DEFAULT_PROFILE;
 
@@ -111,8 +125,15 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { language, t } = useLanguage();
+  const [privacySyncRevision, setPrivacySyncRevision] = useState(0);
+  const [isRemoteRouteReady, setIsRemoteRouteReady] = useState(() => (
+    !isSupabaseConfigured || !getStoredSession()?.access_token
+  ));
   // Загрузка состояния из localStorage
   const [currentStage, setCurrentStageState] = useState<StageNumber>(() => {
+    const sessionUserId = getStoredSession()?.user?.id;
+    const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
+    if ((routeOwnerId && routeOwnerId !== sessionUserId) || (sessionUserId && routeOwnerId !== sessionUserId)) return 1;
     const saved = getStoredValue(STORAGE_KEY_STAGE, LEGACY_STORAGE_KEY_STAGE);
     if (saved) {
       const n = parseInt(saved);
@@ -126,6 +147,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [profile, setProfile] = useState<UserProfile>(loadStoredProfile);
 
   const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(() => {
+    const sessionUserId = getStoredSession()?.user?.id;
+    const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
+    if ((routeOwnerId && routeOwnerId !== sessionUserId) || (sessionUserId && routeOwnerId !== sessionUserId)) return [];
     const saved = getStoredValue(STORAGE_KEY_TASKS, LEGACY_STORAGE_KEY_TASKS);
     if (saved) {
       try {
@@ -161,34 +185,85 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [completedTaskIds]);
 
   useEffect(() => {
-    const session = getStoredSession();
-    if (!session || !isSupabaseConfigured) return;
+    const refreshPrivacySync = () => setPrivacySyncRevision(revision => revision + 1);
+    window.addEventListener(PRIVACY_CONSENT_EVENT, refreshPrivacySync);
+    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, refreshPrivacySync);
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isRemoteRouteReady
+      || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) return;
     const timer = window.setTimeout(() => {
-      saveUserRoute(session, profile, completedTaskIds, []).catch(() => {
-        // Local storage remains the resilient fallback if the user is offline.
+      getActiveSession().then((session) => {
+        if (!session || localStorage.getItem(STORAGE_KEY_ROUTE_OWNER) !== session.user.id) return;
+        return saveUserRoute(session, profile, completedTaskIds, []);
+      }).catch(() => {
+        // The account copy remains untouched if refresh or sync is unavailable.
       });
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [profile, completedTaskIds]);
+  }, [profile, completedTaskIds, privacySyncRevision, isRemoteRouteReady]);
 
   // После входа подтягиваем сохраненный маршрут с другого устройства.
   useEffect(() => {
-    const restoreRemoteRoute = () => {
-      const session = getStoredSession();
-      if (!session || !isSupabaseConfigured) return;
-      loadUserRoute(session).then((route) => {
-        if (!route) return;
-        setProfile(prev => ({ ...DEFAULT_PROFILE, ...prev, ...(route.profile as Partial<UserProfile>) }));
-        setCompletedTaskIds(Array.isArray(route.completed_task_ids) ? route.completed_task_ids : []);
+    let active = true;
+    let restoreVersion = 0;
+    const restoreRemoteRoute = async () => {
+      const version = ++restoreVersion;
+      let session: Awaited<ReturnType<typeof getActiveSession>> = null;
+      try {
+        session = await getActiveSession();
+      } catch {
+        session = null;
+      }
+      if (!session || !isSupabaseConfigured || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) {
+        if (active && version === restoreVersion) {
+          if (!session) {
+            setCurrentStageState(1);
+            setProfile(DEFAULT_PROFILE);
+            setCompletedTaskIds([]);
+            setComparedUniIds([]);
+          }
+          setIsRemoteRouteReady(true);
+        }
+        return;
+      }
+      setIsRemoteRouteReady(false);
+      const ownerChanged = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER) !== session.user.id;
+      if (ownerChanged) {
+        setCurrentStageState(1);
+        setProfile(DEFAULT_PROFILE);
+        setCompletedTaskIds([]);
+        setComparedUniIds([]);
+      }
+      try {
+        const route = await loadUserRoute(session);
+        if (!active || version !== restoreVersion) return;
+        localStorage.setItem(STORAGE_KEY_ROUTE_OWNER, session.user.id);
+        if (route) {
+          setProfile({ ...DEFAULT_PROFILE, ...(route.profile as Partial<UserProfile>) });
+          setCompletedTaskIds(Array.isArray(route.completed_task_ids) ? route.completed_task_ids : []);
+        } else {
+          setCurrentStageState(1);
+          setProfile(DEFAULT_PROFILE);
+          setCompletedTaskIds([]);
+        }
         // Не подхватываем исторический список сравнений из базы: это временный выбор.
         setComparedUniIds([]);
-      }).catch(() => {
+      } catch {
         // Локальная версия остается доступной, если таблица еще не создана или сеть недоступна.
-      });
+      } finally {
+        if (active && version === restoreVersion) setIsRemoteRouteReady(true);
+      }
     };
-    restoreRemoteRoute();
+    void restoreRemoteRoute();
     window.addEventListener('tysu-auth-changed', restoreRemoteRoute);
-    return () => window.removeEventListener('tysu-auth-changed', restoreRemoteRoute);
+    window.addEventListener(PRIVACY_CONSENT_EVENT, restoreRemoteRoute);
+    return () => {
+      active = false;
+      window.removeEventListener('tysu-auth-changed', restoreRemoteRoute);
+      window.removeEventListener(PRIVACY_CONSENT_EVENT, restoreRemoteRoute);
+    };
   }, []);
 
   const setCurrentStage = (stage: StageNumber) => {
@@ -320,7 +395,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isCampusExplorerOpen,
         campusTarget,
         setCampusExplorerOpen,
-        progressPercentage
+        progressPercentage,
+        isRouteReady: isRemoteRouteReady,
       }}
     >
       {children}

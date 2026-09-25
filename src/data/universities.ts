@@ -1,7 +1,7 @@
-import { UniversityProgram } from '../types';
-import { ADDITIONAL_KAZAKHSTAN_UNIVERSITIES, REGIONAL_UNIVERSITIES } from './regionalUniversities';
-import { EXPANDED_KAZAKHSTAN_PROGRAMS } from './expandedKazakhstanPrograms';
-import { GLOBAL_UNIVERSITIES } from './globalUniversities';
+import type { UniversityProgram } from '../types/index.js';
+import { ADDITIONAL_KAZAKHSTAN_UNIVERSITIES, REGIONAL_UNIVERSITIES } from './regionalUniversities.js';
+import { EXPANDED_KAZAKHSTAN_PROGRAMS } from './expandedKazakhstanPrograms.js';
+import { GLOBAL_UNIVERSITIES } from './globalUniversities.js';
 
 export const UNIVERSITIES: UniversityProgram[] = [
   // --- КАЗАХСТАН ---

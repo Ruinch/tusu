@@ -13,7 +13,7 @@ export const Dashboard: React.FC = () => {
     manage: 'Мерзімдерді басқарыңыз', manageText: 'Тапсырмаларды белгілеңіз, күнтізбені экспорттаңыз және маңызды өтініш кезеңдерін жіберіп алмаңыз.', openPlan: 'Жоспарды ашу',
     tools: 'Қосымша құралдарды зерттеңіз', toolsText: '«Кабинетте» мамандық таңдауы, ойлау стилі, портфолио және Chach қолжетімді.', openAccount: 'Кабинетті ашу →',
     chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
-    campusCode: 'TYSU.AI · КАМПУСТАР', campusTitle: 'Университетті таңдамай тұрып кампусты көріңіз', campusText: 'Жатақхана, аудитория, кітапхана және студенттік өмір — авторы, лицензиясы және бастапқы дереккөзі көрсетілген ашық материалдар.', sourcePhoto: 'Дереккөзі бар фото', licensed: 'Бөгде фото жоқ', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'Кампусты зерттеу'
+    campusCode: 'TYSU ATLAS · АШЫҚ ДЕРЕКТЕР', campusTitle: 'Университетті таңдамай тұрып кампусты көріңіз', campusText: 'TYSU Atlas жатақхана, аудитория, кітапхана және студенттік өмір материалдарын авторы, лицензиясы және бастапқы дереккөзімен көрсетеді.', sourcePhoto: 'Дереккөзі бар фото', licensed: 'Бөгде фото жоқ', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'TYSU Atlas ашу'
   } : language === 'en' ? {
     workspace: '// WORKSPACE', hello: 'Hello', route: 'Your admission programmes, actions and deadlines are collected in one place.', edit: 'Edit route',
     progress: 'PLAN PROGRESS', complete: 'tasks completed', next: 'NEXT ACTION', allDone: 'All tasks completed', results: 'Check application results',
@@ -21,7 +21,7 @@ export const Dashboard: React.FC = () => {
     manage: 'Manage deadlines', manageText: 'Mark tasks, export your calendar and never miss an important application step.', openPlan: 'Open plan',
     tools: 'Explore extra tools', toolsText: 'Career guidance, thinking style, portfolio and Chach are available in Account.', openAccount: 'Open account →',
     chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements to complete', competition_uncertain: 'Competition outcome uncertain' },
-    campusCode: 'TYSU.AI · CAMPUSES', campusTitle: 'See the campus before choosing a university', campusText: 'Dorms, classrooms, libraries and student life — only open material with its author, licence and original source.', sourcePhoto: 'Sourced photos', licensed: 'No copied images', compareCampuses: 'Compare universities', exploreCampus: 'Explore campus'
+    campusCode: 'TYSU ATLAS · OPEN EVIDENCE', campusTitle: 'See the campus before choosing a university', campusText: 'TYSU Atlas shows dorms, classrooms, libraries and student life using open material with its author, licence and original source.', sourcePhoto: 'Sourced photos', licensed: 'No copied images', compareCampuses: 'Compare universities', exploreCampus: 'Open TYSU Atlas'
   } : {
     workspace: '// РАБОЧЕЕ ПРОСТРАНСТВО', hello: 'Привет', route: 'Твой маршрут на поступление: программы, действия и дедлайны собраны в одном месте.', edit: 'Изменить маршрут',
     progress: 'ПРОГРЕСС ПЛАНА', complete: 'задач выполнено', next: 'СЛЕДУЮЩЕЕ ДЕЙСТВИЕ', allDone: 'Все задачи выполнены', results: 'Проверьте результаты заявок',
@@ -29,7 +29,7 @@ export const Dashboard: React.FC = () => {
     manage: 'Управляй дедлайнами', manageText: 'Отмечай задачи, экспортируй календарь и не теряй важные этапы подачи.', openPlan: 'Открыть план',
     tools: 'Исследуй дополнительные инструменты', toolsText: 'В «Кабинете» доступны профориентация, стиль мышления, портфолио и Chach.', openAccount: 'Открыть кабинет →',
     chance: { requirements_met: 'Требования закрыты', requirements_missing: 'Нужно закрыть требования', competition_uncertain: 'Высокая неопределённость конкурса' },
-    campusCode: 'TYSU.AI · КАМПУСЫ', campusTitle: 'Посмотри кампус до того, как выберешь вуз', campusText: 'Общежития, аудитории, библиотеки и студенческая жизнь — только открытые кадры с автором, лицензией и первоисточником.', sourcePhoto: 'Фото с источником', licensed: 'Без чужих фото', compareCampuses: 'Сравнение вузов', exploreCampus: 'Исследовать кампус'
+    campusCode: 'TYSU ATLAS · ОТКРЫТЫЕ ДАННЫЕ', campusTitle: 'Посмотри кампус до того, как выберешь вуз', campusText: 'TYSU Atlas показывает общежития, аудитории, библиотеки и студенческую жизнь только по открытым материалам с автором, лицензией и первоисточником.', sourcePhoto: 'Фото с источником', licensed: 'Без чужих фото', compareCampuses: 'Сравнение вузов', exploreCampus: 'Открыть TYSU Atlas'
   };
   const nextTask = roadmapTasks.find(task => !task.isCompleted);
   const topPrograms = recommendations.slice(0, 3);

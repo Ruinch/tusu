@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { requestAiDiagnostic, SupabaseRequestError, type ChachTextResult } from '../../lib/supabase';
+import { buildAdmissionsAiContext } from '../../utils/aiContext';
+import { AiRichText } from '../ai/AiRichText';
 import {
   Activity,
   Check,
@@ -8,23 +11,62 @@ import {
   Target,
   ArrowRight,
   ArrowLeft,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Sparkles,
+  LoaderCircle,
+  ExternalLink,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const Stage3Diagnostic: React.FC = () => {
-  const { diagnostics, profile, setCurrentStage } = useApp();
+  const { diagnostics, profile, recommendations, roadmapTasks, setCurrentStage } = useApp();
   const { language } = useLanguage();
+  const [aiResult, setAiResult] = useState<ChachTextResult | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const aiContext = useMemo(
+    () => buildAdmissionsAiContext(profile, diagnostics, recommendations, roadmapTasks, language),
+    [profile, diagnostics, recommendations, roadmapTasks, language],
+  );
   const translatedSummary = diagnostics.summary;
   const translatedGoal = diagnostics.educationalGoal;
   const translatedStrengths = diagnostics.strengths;
   const translatedLimitations = diagnostics.limitations;
   const translatedStrategy = diagnostics.recommendedStrategy;
   const copy = language === 'kk' ? {
-    code: '03 / ҚАБЫЛДАУ АУДИТІ', report: 'СТРАТЕГИЯЛЫҚ ЕСЕП', title: 'Талапкердің диагностикалық аудиті', description: 'Академиялық нәтижелер, тәуекелдер және ұсынылған өтініш стратегиясының объективті бағасы.', edit: 'Параметрлерді өңдеу', applicant: 'Профиль', applicantFallback: 'Талапкер', goal: 'Қалыптастырылған білім беру мақсаты', readiness: 'Дайындық индексі', high: 'Жоғары бәсекеге қабілеттілік', baseline: 'Негізгі шек жабық', improve: 'Ерте толықтыру қажет', strengths: 'БӘСЕКЕЛЕСТІК АРТЫҚШЫЛЫҚТАР', risks: 'ӘЛСІЗ ТҰСТАР ЖӘНЕ МЕРЗІМ ТӘУЕКЕЛДЕРІ', strategy: 'БАҒДАРЛАМАЛАР ПОРТФЕЛІНІҢ ҰСЫНЫЛҒАН СТРАТЕГИЯСЫ', back: 'Сауалнамаға оралу', forward: 'Университет ұсыныстары (4-қадам)', translating: 'Есеп аударылуда…'
+    code: '03 / ҚАБЫЛДАУ АУДИТІ', report: 'СТРАТЕГИЯЛЫҚ ЕСЕП', title: 'Талапкердің диагностикалық аудиті', description: 'Академиялық нәтижелер, тәуекелдер және ұсынылған өтініш стратегиясының объективті бағасы.', edit: 'Параметрлерді өңдеу', applicant: 'Профиль', applicantFallback: 'Талапкер', goal: 'Қалыптастырылған білім беру мақсаты', readiness: 'Дайындық индексі', high: 'Ереже бойынша жоғары дайындық', baseline: 'Негізгі дайындық қалыптасқан', improve: 'Ерте толықтыру қажет', notChance: 'Оқуға түсу ықтималдығы емес', strengths: 'БӘСЕКЕЛЕСТІК АРТЫҚШЫЛЫҚТАР', risks: 'ӘЛСІЗ ТҰСТАР ЖӘНЕ МЕРЗІМ ТӘУЕКЕЛДЕРІ', strategy: 'БАҒДАРЛАМАЛАР ПОРТФЕЛІНІҢ ҰСЫНЫЛҒАН СТРАТЕГИЯСЫ', back: 'Сауалнамаға оралу', forward: 'Университет ұсыныстары (4-қадам)', aiTitle: 'Chach AI түсіндірмесі', aiText: 'Ережелерге негізделген есепті, бағдарлама тәуекелдерін және ресми дереккөздерді бір түсінікті стратегияға біріктіреді.', aiAction: 'AI талдауын жасау', aiAgain: 'Қайта талдау', aiLoading: 'Профиль талдануда…', aiError: 'AI түсіндірмесін қазір алу мүмкін болмады. Ережелерге негізделген есеп жоғарыда қолжетімді.', sources: 'Ресми дереккөздер', safety: 'AI баллдар мен дедлайндарды ойдан шығармайды; есептегі тексерілген деректерге сүйенеді.'
   } : language === 'en' ? {
-    code: '03 / ADMISSION AUDIT', report: 'STRATEGIC REPORT', title: 'Applicant diagnostic audit', description: 'An objective assessment of academic results, risks and the recommended application strategy.', edit: 'Edit parameters', applicant: 'Profile', applicantFallback: 'Applicant', goal: 'Formulated education goal', readiness: 'Readiness index', high: 'Highly competitive', baseline: 'Baseline covered', improve: 'Early improvement needed', strengths: 'COMPETITIVE ADVANTAGES', risks: 'BOTTLENECKS & DEADLINE RISKS', strategy: 'RECOMMENDED PROGRAMME PORTFOLIO STRATEGY', back: 'Back to profile', forward: 'University recommendations (Step 4)', translating: 'Translating report…'
+    code: '03 / ADMISSION AUDIT', report: 'STRATEGIC REPORT', title: 'Applicant diagnostic audit', description: 'An objective assessment of academic results, risks and the recommended application strategy.', edit: 'Edit parameters', applicant: 'Profile', applicantFallback: 'Applicant', goal: 'Formulated education goal', readiness: 'Readiness index', high: 'High rules-based readiness', baseline: 'Baseline preparation in place', improve: 'Early improvement needed', notChance: 'Not an admission probability', strengths: 'COMPETITIVE ADVANTAGES', risks: 'BOTTLENECKS & DEADLINE RISKS', strategy: 'RECOMMENDED PROGRAMME PORTFOLIO STRATEGY', back: 'Back to profile', forward: 'University recommendations (Step 4)', aiTitle: 'Chach AI explanation', aiText: 'Combines the rules-based assessment, programme risks and official sources into one clear application strategy.', aiAction: 'Generate AI analysis', aiAgain: 'Analyse again', aiLoading: 'Analysing your profile…', aiError: 'The AI explanation is temporarily unavailable. Your rules-based assessment remains available above.', sources: 'Official sources', safety: 'AI does not invent scores or deadlines; it is grounded in the verified facts shown in this report.'
   } : {
-    code: '03 / АУДИТ ПОСТУПЛЕНИЯ', report: 'СТРАТЕГИЧЕСКИЙ ОТЧЕТ', title: 'Диагностический аудит абитуриента', description: 'Объективная оценка академических баллов, рисков и рекомендованная формула подачи.', edit: 'Редактировать параметры', applicant: 'Профиль', applicantFallback: 'Абитуриент', goal: 'Сформулированная образовательная цель', readiness: 'Индекс готовности', high: 'Высокая конкурентность', baseline: 'Базовый порог закрыт', improve: 'Нужен ранний добор', strengths: 'КОНКУРЕНТНЫЕ ПРЕИМУЩЕСТВА', risks: 'УЗКИЕ МЕСТА И РИСКИ ДЕДЛАЙНОВ', strategy: 'РЕКОМЕНДОВАННАЯ СТРАТЕГИЯ ПОРТФЕЛЯ ПРОГРАММ', back: 'Назад к анкете', forward: 'Рекомендации университетов (Этап 4)', translating: 'Переводим отчёт…'
+    code: '03 / АУДИТ ПОСТУПЛЕНИЯ', report: 'СТРАТЕГИЧЕСКИЙ ОТЧЕТ', title: 'Диагностический аудит абитуриента', description: 'Объективная оценка академических баллов, рисков и рекомендованная формула подачи.', edit: 'Редактировать параметры', applicant: 'Профиль', applicantFallback: 'Абитуриент', goal: 'Сформулированная образовательная цель', readiness: 'Индекс готовности', high: 'Высокая готовность по правилам', baseline: 'Базовая подготовка сформирована', improve: 'Нужен ранний добор', notChance: 'Не является вероятностью поступления', strengths: 'КОНКУРЕНТНЫЕ ПРЕИМУЩЕСТВА', risks: 'УЗКИЕ МЕСТА И РИСКИ ДЕДЛАЙНОВ', strategy: 'РЕКОМЕНДОВАННАЯ СТРАТЕГИЯ ПОРТФЕЛЯ ПРОГРАММ', back: 'Назад к анкете', forward: 'Рекомендации университетов (Этап 4)', aiTitle: 'Объяснение Chach AI', aiText: 'Объединяет расчёт по правилам, риски программ и официальные источники в одну понятную стратегию поступления.', aiAction: 'Сформировать AI-анализ', aiAgain: 'Проанализировать заново', aiLoading: 'Анализируем профиль…', aiError: 'AI-объяснение временно недоступно. Проверенный расчёт по правилам остаётся доступен выше.', sources: 'Официальные источники', safety: 'AI не придумывает баллы и дедлайны: вывод строится только на проверенных данных этого отчёта.'
+  };
+  const evidenceCopy = language === 'kk' ? {
+    description: 'Ережелерге негізделген есепті, бағдарлама тәуекелдерін және тексеру деректерін бір түсінікті стратегияға біріктіреді.',
+    sources: 'Тексеру дереккөздері',
+    safety: 'AI баллдар мен мерзімдерді ойдан шығармайды: сандық фактілер серверде тексеріледі, ал дерек жетіспесе, жауап тоқтатылады.',
+  } : language === 'en' ? {
+    description: 'Combines the rules-based assessment, programme risks and cited evidence into one clear application strategy.',
+    sources: 'Sources to verify',
+    safety: 'AI cannot introduce unsupported scores or deadlines: numeric facts are checked server-side and an unsafe answer is rejected.',
+  } : {
+    description: 'Объединяет расчёт по правилам, риски программ и данные для проверки в одну понятную стратегию поступления.',
+    sources: 'Источники для проверки',
+    safety: 'AI не может добавить неподтверждённые баллы или дедлайны: числовые факты проверяются сервером, небезопасный ответ отклоняется.',
+  };
+
+  const generateAiExplanation = async () => {
+    if (aiLoading) return;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      setAiResult(await requestAiDiagnostic(aiContext, language));
+    } catch (error) {
+      setAiError(error instanceof SupabaseRequestError && error.status === 401
+        ? `${copy.aiError} ${language === 'kk' ? 'Аккаунтқа қайта кіріңіз.' : language === 'en' ? 'Please sign in again.' : 'Войдите в аккаунт повторно.'}`
+        : copy.aiError);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   return (
@@ -86,7 +128,7 @@ export const Stage3Diagnostic: React.FC = () => {
               {copy.readiness}
             </div>
             <div className="font-mono text-4xl font-extrabold text-white">
-              {diagnostics.readinessScore}%
+              {diagnostics.readinessScore}<span className="ml-1 text-base text-zinc-500">/100</span>
             </div>
             <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
               <div
@@ -101,6 +143,7 @@ export const Stage3Diagnostic: React.FC = () => {
                 ? copy.baseline
                 : copy.improve}
             </span>
+            <span className="text-[9px] leading-tight text-zinc-500">{copy.notChance}</span>
           </div>
         </div>
       </div>
@@ -163,6 +206,53 @@ export const Stage3Diagnostic: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Generative explanation grounded in the deterministic report. */}
+      <section className="rounded-2xl border border-emerald-900/60 bg-zinc-950/20 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-300">
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.aiTitle}</span>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-300">{evidenceCopy.description}</p>
+            <p className="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-zinc-500">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              {evidenceCopy.safety}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={generateAiExplanation}
+            disabled={aiLoading}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-wait disabled:opacity-70"
+          >
+            {aiLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {aiLoading ? copy.aiLoading : aiResult ? copy.aiAgain : copy.aiAction}
+          </button>
+        </div>
+
+        {aiError && <p role="alert" className="mt-4 rounded-xl border border-amber-900/60 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-200">{aiError}</p>}
+        {aiResult && (
+          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/65 p-4 text-sm leading-relaxed text-zinc-200">
+            <AiRichText text={aiResult.text} allowedUrls={aiResult.sources.map(source => source.url)} />
+            {aiResult.sources.length > 0 && (
+              <div className="mt-4 border-t border-zinc-800 pt-3">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">{evidenceCopy.sources}</div>
+                <ul className="mt-2 space-y-1.5">
+                  {aiResult.sources.map(source => (
+                    <li key={source.url}>
+                      <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
+                        {source.title}<ExternalLink className="h-3 w-3" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Navigation */}
       <div className="flex items-center justify-between pt-2">

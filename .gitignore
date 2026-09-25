@@ -14,12 +14,12 @@ dist-ssr
 .env
 .env.*
 !.env.example
-campustrace-service/.venv/
-campustrace-service/*.sqlite3
-campustrace-service/**/__pycache__/
-.env
-.env.*
-!.env.example
+tysu-atlas-service/.venv/
+tysu-atlas-service/**/*.sqlite3
+tysu-atlas-service/**/*.sqlite3-wal
+tysu-atlas-service/**/*.sqlite3-shm
+**/__pycache__/
+*.py[cod]
 
 # Editor directories and files
 .vscode/*

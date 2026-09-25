@@ -19,8 +19,8 @@ from . import db
 
 
 USER_AGENT = os.getenv(
-    "CAMPUS_TRACE_USER_AGENT",
-    "CampusTraceHackathon/0.3 (educational prototype; operator must set contact)",
+    "TYSU_ATLAS_USER_AGENT",
+    "TYSUAtlas/1.0 (educational service; operator must set contact)",
 )
 _nominatim_lock = asyncio.Lock()
 _nominatim_last = 0.0
@@ -321,8 +321,8 @@ class Sources:
         return await self.json("openalex", f"https://api.openalex.org/institutions/ror:{ror_id}")
 
     async def nominatim(self, name: str, city: str) -> list[dict[str, Any]]:
-        if not os.getenv("CAMPUS_TRACE_USER_AGENT") or "your-email@example.com" in USER_AGENT:
-            raise SourceError("nominatim", "укажите контакт оператора в CAMPUS_TRACE_USER_AGENT")
+        if not os.getenv("TYSU_ATLAS_USER_AGENT") or "your-email@example.com" in USER_AGENT:
+            raise SourceError("nominatim", "укажите контакт оператора в TYSU_ATLAS_USER_AGENT")
         global _nominatim_last
         async with _nominatim_lock:
             await asyncio.sleep(max(0.0, 1.1 - (time.monotonic() - _nominatim_last)))

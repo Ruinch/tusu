@@ -102,6 +102,12 @@ export interface UniversityProgram {
   acceptanceRate: string;
   officialSourceUrl: string;
   dataSourceNotice: string;
+  /** Explicit provenance; absence means a planning-only catalogue record. */
+  catalogEvidence?: {
+    status: 'source_checked' | 'planning';
+    sourceCycle?: number;
+    verifiedFields?: Array<'requirements' | 'tuition' | 'livingCost' | 'funding' | 'deadline'>;
+  };
   keyStrengths: string[];
   careerProspects: string;
 }
@@ -140,6 +146,7 @@ export interface RoadmapTask {
   category: 'exams' | 'documents' | 'finance' | 'activities';
   dueDate: string; // "2026-10-15"
   dueLabel: string;
+  dateKind: 'planning_target' | 'source_deadline';
   priority: 'critical' | 'important' | 'recommended';
   isCompleted: boolean;
   relatedUniversityId?: string;

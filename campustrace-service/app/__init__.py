@@ -1,2 +1,0 @@
-"""CampusTrace MVP backend."""
-

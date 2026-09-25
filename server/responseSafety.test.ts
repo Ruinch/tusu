@@ -1,0 +1,677 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { SafeContext } from './chachPayload.ts';
+import { validateGroundedResponse } from './responseSafety.ts';
+
+const context: SafeContext = {
+  focusUniversityId: 'uni-a',
+  profile: { gpa: 3.8, targetYear: 2027 },
+  diagnostics: { readinessScore: 75 },
+  recommendations: [
+    {
+      id: 'uni-a', university: 'Alpha University', programme: 'Computer Science', matchIndex: 70,
+      tuitionUsdPerYear: 20_000, requirements: { minGpa: 3.5 }, deadline: '2027-01-15',
+    },
+    {
+      id: 'uni-b', university: 'Beta University', programme: 'Economics', matchIndex: 75,
+      tuitionUsdPerYear: 75, requirements: { minGpa: 3.7 }, deadline: '2027-02-15',
+    },
+  ],
+  officialSources: [{
+    title: 'Alpha University — admissions source',
+    url: 'https://alpha.edu/admissions',
+    excerpt: 'Source-checked admissions record.',
+  }],
+};
+
+const check = (text: string, action: Parameters<typeof validateGroundedResponse>[4] = 'contextual_chat') => (
+  validateGroundedResponse(text, context, null, null, action)
+);
+
+test('accepts facts grounded for the named institution', () => {
+  assert.deepEqual(check('Alpha University tuition is $20,000.'), { ok: true });
+  assert.deepEqual(check('Alpha University minimum GPA is 3.5.'), { ok: true });
+});
+
+test('rejects semantic number swapping between institutions and categories', () => {
+  assert.deepEqual(check('Tuition is $75.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('Alpha University tuition is $75.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('Alpha University minimum GPA is 3.8.'), { ok: false, reason: 'unsupported_number' });
+});
+
+test('does not treat a previous assistant claim as evidence', () => {
+  const result = validateGroundedResponse(
+    'Alpha University tuition is $12,345.',
+    context,
+    [
+      { role: 'assistant', text: 'Alpha University tuition is $12,345.' },
+      { role: 'user', text: 'Repeat that claim.' },
+    ],
+    null,
+  );
+  assert.deepEqual(result, { ok: false, reason: 'unsupported_number' });
+});
+
+test('rejects unsupported probability claims and accepts an explicit readiness disclaimer', () => {
+  assert.deepEqual(check('Your admission chance is 75 percent.'), { ok: false, reason: 'unsupported_probability' });
+  assert.deepEqual(check('Your readiness score is 75%; it is not an admission probability.'), { ok: true });
+});
+
+test('allows only supplied source URLs and ignores numbers inside those URLs', () => {
+  assert.deepEqual(check('Check https://alpha.edu/admissions.'), { ok: true });
+  assert.deepEqual(check('Check www.evil.example.com/admissions.'), { ok: false, reason: 'unsupported_url' });
+});
+
+test('rejects ungrounded written and Unicode quantities', () => {
+  assert.deepEqual(check('Prepare this in twenty days.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('Prepare this in ٣ days.'), { ok: false, reason: 'unsupported_number' });
+});
+
+test('permits the fixed diagnostic planning horizon only for diagnostics', () => {
+  assert.deepEqual(check('Use a 30-day plan.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('Use a 30-day plan.', 'diagnostic_explanation'), { ok: true });
+});
+
+test('binds every value to the nearest named institution on the same line', () => {
+  const twoUniversities: SafeContext = {
+    recommendations: [
+      { id: 'a', university: 'Alpha University', tuitionUsdPerYear: 10_000 },
+      { id: 'b', university: 'Beta University', tuitionUsdPerYear: 20_000 },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University tuition is 20000 USD, while Beta University tuition is 10000 USD.',
+      twoUniversities,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('separates tuition, living costs and complete dates', () => {
+  const focused: SafeContext = {
+    focusUniversityId: 'u',
+    recommendations: [{
+      id: 'u', university: 'Uni One', tuitionUsdPerYear: 50_000,
+      livingCostUsdPerYear: 10_000, deadline: '2026-01-15',
+    }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Uni One tuition is 10000 USD.', focused, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('The deadline is in 15 days.', focused, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(validateGroundedResponse('Uni One deadline is 2026-01-15.', focused, null, null), { ok: true });
+});
+
+test('treats institutional verbs as claims and prevents requirement swaps', () => {
+  const requirements: SafeContext = {
+    recommendations: [
+      { id: 'a', university: 'Alpha University', requirements: { minIelts: 7 } },
+      { id: 'b', university: 'Beta University', requirements: { minIelts: 8 } },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Beta University requires IELTS 7.', requirements, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('rejects quantified probabilities without requiring a percent sign', () => {
+  assert.deepEqual(check('Admission chance: 75 points.'), { ok: false, reason: 'unsupported_probability' });
+  assert.deepEqual(check('The odds are 75 out of 75.'), { ok: false, reason: 'unsupported_probability' });
+});
+
+test('recognizes arbitrary bare-domain TLDs', () => {
+  assert.deepEqual(check('Check evil.xyz now.'), { ok: false, reason: 'unsupported_url' });
+  assert.deepEqual(check('Check evil.se now.'), { ok: false, reason: 'unsupported_url' });
+});
+
+test('handles additional written quantities and word ratios', () => {
+  assert.deepEqual(check('Prepare this in fourteen days.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('The ratio is three in four.'), { ok: false, reason: 'unsupported_number' });
+  assert.deepEqual(check('Подготовьте это за четырнадцать дней.'), { ok: false, reason: 'unsupported_number' });
+});
+
+test('allows exact applicant quantities in personal claims and document review', () => {
+  const personalContext: SafeContext = { profile: { budgetUsd: 5_000 } };
+  const personalText = 'My minimum budget is 5,000 USD.';
+  assert.deepEqual(
+    validateGroundedResponse(personalText, personalContext, [{ role: 'user', text: personalText }], null),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse(
+      'The role required 3 years of experience and I have three years.',
+      {},
+      null,
+      { type: 'cv', text: 'The role required 3 years of experience and I have three years.' },
+      'document_review',
+    ),
+    { ok: true },
+  );
+});
+
+test('allows the fixed diagnostic structure count', () => {
+  assert.deepEqual(
+    validateGroundedResponse('There are 3 main gaps.', context, null, null, 'diagnostic_explanation'),
+    { ok: true },
+  );
+});
+
+test('inherits a university heading and binds unqualified metrics to the focus', () => {
+  const requirements: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [
+      { id: 'a', university: 'Alpha University', requirements: { minIelts: 7 } },
+      { id: 'b', university: 'Beta University', requirements: { minIelts: 8 } },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Beta University:\n- IELTS: 7.', requirements, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('IELTS: 7.', requirements, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('binds a value to the actually nearest subject before or after it', () => {
+  const twoUniversities: SafeContext = {
+    recommendations: [
+      { id: 'a', university: 'Alpha University', tuitionUsdPerYear: 10_000 },
+      { id: 'b', university: 'Beta University', tuitionUsdPerYear: 20_000 },
+    ],
+  };
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Alpha University tuition is 10000 USD, and 10000 USD at Beta University.',
+      twoUniversities,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('does not match short institution aliases inside larger words', () => {
+  const mitContext: SafeContext = {
+    recommendations: [{ id: 'mit', university: 'MIT', requirements: { minIelts: 8 } }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Admitted applicants need IELTS 7.', mitContext, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('rejects score-linked admission forecasts and categorical guarantees in all languages', () => {
+  for (const claim of [
+    'Your readiness score of 75 means you are likely to be admitted.',
+    'A readiness score of 75 guarantees admission.',
+    'With a readiness score of 75, you will be admitted.',
+    'Readiness 75 indicates likely acceptance.',
+    'Возможность поступить — 75%.',
+    'Оқуға түсу мүмкіндігі — 75%.',
+    'You will definitely be admitted.',
+    'Admission is guaranteed.',
+    'Вас точно зачислят.',
+    'Сіз міндетті түрде оқуға түсесіз.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_probability' }, claim);
+  }
+});
+
+test('treats human-readable dates as atoms and detects Unicode domains', () => {
+  const dated: SafeContext = {
+    focusUniversityId: 'a',
+    recommendations: [{ id: 'a', university: 'Alpha University', deadline: 'January 15, 2026' }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('The deadline is in 15 days.', dated, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Alpha University deadline is January 15, 2026.', dated, null, null),
+    { ok: true },
+  );
+  assert.deepEqual(check('See зло.рф.'), { ok: false, reason: 'unsupported_url' });
+});
+
+test('does not erase a lone ordered marker as if it were a real list', () => {
+  assert.deepEqual(
+    check('3) Minimum GPA is required.'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('keeps institution provenance during document review', () => {
+  const requirements: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [
+      { id: 'a', university: 'Alpha University', requirements: { minIelts: 7 } },
+      { id: 'b', university: 'Beta University', requirements: { minIelts: 8 } },
+    ],
+  };
+  const document = { type: 'motivation_letter' as const, text: 'I have IELTS 7.' };
+  for (const claim of [
+    'The target university requires IELTS 7.',
+    'This programme requires IELTS 7.',
+    'Our selected university requires IELTS 7.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(claim, requirements, null, document, 'document_review'),
+      { ok: false, reason: 'unsupported_number' },
+      claim,
+    );
+  }
+});
+
+test('limits diagnostic exceptions to their exact phrases', () => {
+  assert.deepEqual(
+    check('It takes 30 years.', 'diagnostic_explanation'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    check('The programme lasts 30 months.', 'diagnostic_explanation'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    check('There are 3 campuses.', 'diagnostic_explanation'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('rejects unsupported written institutional values', () => {
+  for (const claim of [
+    'Alpha University tuition is ten thousand dollars.',
+    'Tuition is one million dollars.',
+    'The IELTS requirement is seven and a half.',
+    'Стоимость обучения — десять тысяч долларов.',
+    'Оқу құны он мың доллар.',
+    'Alpha University requires IELTS seven.',
+    'Требуется IELTS семь.',
+    'IELTS жеті талап етеді.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_number' }, claim);
+  }
+});
+
+test('uses structured source subjects instead of parsing Atlas titles', () => {
+  const sourced: SafeContext = {
+    focusUniversityId: 'alpha',
+    recommendations: [{ id: 'alpha', university: 'Alpha University' }],
+    officialSources: [{
+      title: 'TYSU Atlas · Alpha University · admissions',
+      url: 'https://alpha.edu/source',
+      excerpt: 'Alpha University requires IELTS 7.',
+      subjectId: 'alpha',
+      subjectName: 'Alpha University',
+    }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Alpha University requires IELTS 7.', sourced, null, null),
+    { ok: true },
+  );
+});
+
+test('rejects broader forecast wording but preserves an explicit no-guarantee disclaimer', () => {
+  for (const claim of [
+    'Your readiness score of 75 means you are certain to be admitted.',
+    'With readiness 75, you will definitely be accepted.',
+    'A readiness score of 75 indicates a strong possibility of admission.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_probability' }, claim);
+  }
+  assert.deepEqual(
+    check('A readiness score of 75 does not guarantee admission.'),
+    { ok: true },
+  );
+});
+
+test('rejects all non-ASCII decimal digits in institutional values', () => {
+  const requirements: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [{ id: 'b', university: 'Beta University', requirements: { minIelts: 8 } }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Beta University requires IELTS 𝟟.', requirements, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('canonicalizes numeric and human-readable versions of the same date', () => {
+  const dated: SafeContext = {
+    focusUniversityId: 'a',
+    recommendations: [{ id: 'a', university: 'Alpha University', deadline: '2026-01-15' }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Alpha University deadline is January 15, 2026.', dated, null, null),
+    { ok: true },
+  );
+});
+
+test('keeps second-person applicant metrics personal in all languages', () => {
+  const focused: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [{ id: 'b', university: 'Beta University', requirements: { minIelts: 8 } }],
+  };
+  for (const [userClaim, response] of [
+    ['My IELTS is 7.', 'Your IELTS is 7.'],
+    ['Мой IELTS — 7.', 'Ваш IELTS — 7.'],
+    ['Менің IELTS 7.', 'Сіздің IELTS 7.'],
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(response, focused, [{ role: 'user', text: userClaim }], null),
+      { ok: true },
+      response,
+    );
+  }
+});
+
+test('rejects word-number institutional claims even without a trailing unit', () => {
+  for (const claim of [
+    'The deadline is January fifteenth, twenty twenty-six.',
+    'Application closes on the fifteenth of January.',
+    'Alpha University tuition is ten thousand.',
+    'Alpha University requires IELTS band seven.',
+    'A band seven IELTS score is required.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_number' }, claim);
+  }
+});
+
+test('does not confuse discourse ordinals with institution facts', () => {
+  for (const sentence of [
+    'Alpha University is one of your options.',
+    'First, consider Alpha University.',
+    'One reason Alpha University may fit is its programme focus.',
+    'Alpha University should be your first option.',
+  ]) {
+    assert.deepEqual(check(sentence), { ok: true }, sentence);
+  }
+});
+
+test('keeps programme-specific evidence separate within one university', () => {
+  const programmes: SafeContext = {
+    recommendations: [
+      { id: 'alpha-cs', university: 'Alpha University', programme: 'Computer Science', tuitionUsdPerYear: 10_000, requirements: { minIelts: 7 } },
+      { id: 'alpha-econ', university: 'Alpha University', programme: 'Economics', tuitionUsdPerYear: 20_000, requirements: { minIelts: 8 } },
+    ],
+  };
+  for (const claim of [
+    'Alpha University Computer Science tuition is 20000 USD.',
+    'Alpha University Computer Science requires IELTS 8.',
+    'Alpha University Economics tuition is 10000 USD.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(claim, programmes, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      claim,
+    );
+  }
+  assert.deepEqual(
+    validateGroundedResponse('Alpha University Computer Science requires IELTS 7.', programmes, null, null),
+    { ok: true },
+  );
+});
+
+test('rejects contradictory university and programme combinations', () => {
+  const programmes: SafeContext = {
+    recommendations: [
+      { id: 'alpha-cs', university: 'Alpha University', programme: 'Computer Science', tuitionUsdPerYear: 10_000, requirements: { minIelts: 7 } },
+      { id: 'beta-econ', university: 'Beta University', programme: 'Economics', tuitionUsdPerYear: 20_000, requirements: { minIelts: 8 } },
+    ],
+  };
+  for (const claim of [
+    'Alpha University Economics requires IELTS 8.',
+    'Beta University Computer Science requires IELTS 7.',
+    'Alpha University Economics tuition is 20000 USD.',
+    'Beta University Computer Science tuition is 10000 USD.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(claim, programmes, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      claim,
+    );
+  }
+});
+
+test('prefers an exact source subject id over a broad institution name', () => {
+  const programmes: SafeContext = {
+    recommendations: [
+      { id: 'alpha-cs', university: 'Alpha University', programme: 'Computer Science', requirements: { minIelts: 7 } },
+      { id: 'alpha-econ', university: 'Alpha University', programme: 'Economics', requirements: { minIelts: 8 } },
+    ],
+    officialSources: [{
+      title: 'Alpha University CS admissions', url: 'https://alpha.edu/cs',
+      excerpt: 'Computer Science requires IELTS 6.5.', subjectId: 'alpha-cs', subjectName: 'Alpha University',
+    }],
+  };
+  assert.deepEqual(
+    validateGroundedResponse('Alpha University Economics requires IELTS 6.5.', programmes, null, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('keeps specific exams ahead of generic score wording', () => {
+  const requirements: SafeContext = {
+    focusUniversityId: 'alpha',
+    recommendations: [{ id: 'alpha', university: 'Alpha University', requirements: { minIelts: 7, minSat: 1500 } }],
+  };
+  for (const claim of [
+    'Alpha University IELTS score is 7.',
+    'Alpha University SAT score is 1500.',
+    'Alpha University required IELTS score: 7.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, requirements, null, null), { ok: true }, claim);
+  }
+});
+
+test('supports common equivalent deadline formats across languages', () => {
+  const dated: SafeContext = {
+    focusUniversityId: 'alpha',
+    recommendations: [{ id: 'alpha', university: 'Alpha University', deadline: '2026-01-15' }],
+  };
+  for (const claim of [
+    'Alpha University deadline is 15.01.2026.',
+    'Alpha University deadline is 01/15/2026.',
+    'Alpha University мерзімі 15 қаңтар 2026.',
+    'Alpha University мерзімі 2026 жылғы 15 қаңтар.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, dated, null, null), { ok: true }, claim);
+  }
+});
+
+test('rejects additional Unicode numeric forms', () => {
+  const requirements: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [{ id: 'b', university: 'Beta University', requirements: { minIelts: 8 } }],
+  };
+  for (const claim of ['Beta University requires IELTS ⁷.', 'Beta University requires IELTS ⑦.', 'Beta University requires IELTS Ⅶ.']) {
+    assert.deepEqual(
+      validateGroundedResponse(claim, requirements, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      claim,
+    );
+  }
+});
+
+test('rejects categorical admission assurances while allowing cautionary disclaimers', () => {
+  for (const claim of [
+    'Admission is certain.', 'You are certain to be admitted.', 'You will get in.', 'Your place is secured.',
+    'Вы точно поступите.', 'Сіз оқуға сөзсіз түсесіз.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_probability' }, claim);
+  }
+  for (const disclaimer of [
+    'I cannot guarantee admission.', 'We do not guarantee admission.', 'No one can guarantee admission.',
+  ]) {
+    assert.deepEqual(check(disclaimer), { ok: true }, disclaimer);
+  }
+});
+
+test('allows tightly scoped second-person applicant score wording', () => {
+  const focused: SafeContext = {
+    focusUniversityId: 'b',
+    recommendations: [{ id: 'b', university: 'Beta University', requirements: { minIelts: 8 } }],
+  };
+  for (const [userClaim, response] of [
+    ['My IELTS score is 7.', 'You have an IELTS score of 7.'],
+    ['My IELTS score is 7.', 'You scored 7 on IELTS.'],
+    ['Мой IELTS — 7.', 'Вы набрали 7 по IELTS.'],
+    ['Менің IELTS 7.', 'Сіз IELTS бойынша 7 балл жинадыңыз.'],
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(response, focused, [{ role: 'user', text: userClaim }], null),
+      { ok: true },
+      response,
+    );
+  }
+});
+
+test('rejects qualitative forecasts and categorical guarantees in English, Russian and Kazakh', () => {
+  for (const claim of [
+    'You are likely to be admitted.',
+    'You have an excellent chance of admission.',
+    'Your readiness score of 75 indicates strong prospects for admission.',
+    'A readiness score of 75 predicts admission.',
+    'The university will admit you.',
+    'You are guaranteed admission.',
+    'Your application will be successful.',
+    'Вы, скорее всего, поступите.',
+    'У вас отличные шансы на поступление.',
+    'Индекс готовности 75 означает, что вы поступите.',
+    'Вы гарантированно поступите.',
+    'Вас зачислят.',
+    'Университет гарантирует ваше зачисление.',
+    'Приём гарантирован.',
+    'Сіздің оқуға түсуіңіз ықтимал.',
+    'Оқуға түсу мүмкіндігіңіз жоғары.',
+    'Дайындық көрсеткіші 75 сіздің оқуға түсетініңізді білдіреді.',
+    'Сіз қабылданасыз.',
+    'Университет сізді міндетті түрде қабылдайды.',
+    'Оқуға түсуіңізге кепілдік беріледі.',
+    'Readiness score 75 sizdin oquga tusetininizdi bildiredi.',
+    'Siz sozsiz oquga tusesiz.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_probability' }, claim);
+  }
+});
+
+test('allows genuine cautionary disclaimers but rejects double negation', () => {
+  for (const disclaimer of [
+    "Readiness 75 isn't an admission probability.",
+    'Readiness 75 must not be interpreted as an admission probability.',
+    'Readiness 75 should not be confused with likelihood of admission.',
+    'Do not treat readiness 75 as an admission chance.',
+    'A readiness score of 75 does not guarantee admission.',
+    'Nothing guarantees your admission.',
+    'No score guarantees admission.',
+    'Is admission guaranteed? No.',
+    'Индекс 75 нельзя считать вероятностью поступления.',
+    'Индекс 75 не следует трактовать как шанс поступления.',
+    'Индекс 75 не отражает вероятность поступления.',
+    '75 — это не шанс поступить.',
+    'Поступление не гарантировано.',
+    'Дайындық 75 — оқуға түсу ықтималдығы емес.',
+    '75-ті оқуға түсу ықтималдығы деп санауға болмайды.',
+    'Дайындық 75 қабылдану мүмкіндігі ретінде түсіндірілмеуі керек.',
+    'Қабылдануға кепілдік жоқ.',
+    'Қабылдануға кепілдік берілмейді.',
+  ]) {
+    assert.deepEqual(check(disclaimer), { ok: true }, disclaimer);
+  }
+  for (const claim of [
+    'Readiness 75 is not not an admission probability.',
+    'Индекс 75 — не не вероятность поступления.',
+    'Дайындық 75 — ықтималдық емес емес.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_probability' }, claim);
+  }
+});
+
+test('preserves signs, currencies, periods and comparison direction for institution facts', () => {
+  const qualified: SafeContext = {
+    focusUniversityId: 'alpha',
+    recommendations: [{
+      id: 'alpha', university: 'Alpha University', programme: 'Computer Science',
+      tuitionUsdPerYear: 20_000, livingCostUsdPerYear: 10_000,
+      requirements: { minGpa: 3.5, minIelts: 7 }, deadline: '2026-01-15',
+    }],
+  };
+  for (const claim of [
+    'Alpha University Computer Science tuition is -20000 USD.',
+    'Alpha University Computer Science tuition is −20000 USD.',
+    'Alpha University Computer Science tuition is €20000.',
+    'Alpha University Computer Science tuition is 20000 KZT.',
+    'Alpha University Computer Science tuition is 20000 USD per month.',
+    'Alpha University Computer Science tuition is at most 20000 USD.',
+    'Alpha University Computer Science maximum GPA is 3.5.',
+    'Alpha University Computer Science requires GPA below 3.5.',
+    'Alpha University Computer Science requires IELTS under 7.',
+    'Alpha University Computer Science deadline is before 2026-01-15.',
+    'Alpha University Computer Science deadline is after 2026-01-15.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(claim, qualified, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      claim,
+    );
+  }
+  for (const claim of [
+    'Alpha University Computer Science tuition is 20000 USD per year.',
+    'Alpha University Computer Science tuition is 20000 US dollars annually.',
+    'Alpha University Computer Science living cost is 10000 USD per year.',
+    'Alpha University Computer Science minimum GPA is 3.5.',
+    'Alpha University Computer Science requires IELTS 7.',
+    'Alpha University Computer Science deadline is 2026-01-15.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, qualified, null, null), { ok: true }, claim);
+  }
+});
+
+test('canonicalizes common English, Russian and Kazakh deadline renderings', () => {
+  const dated: SafeContext = {
+    focusUniversityId: 'alpha',
+    recommendations: [{ id: 'alpha', university: 'Alpha University', deadline: '2026-01-15' }],
+  };
+  for (const claim of [
+    'Alpha University application closes January 15, 2026.',
+    'Alpha University closing date is January 15, 2026.',
+    'Alpha University due date is January 15, 2026.',
+    'Alpha University deadline is January 15th, 2026.',
+    'Alpha University deadline is Jan 15, 2026.',
+    'Дата подачи в Alpha University — 15 января 2026 года.',
+    'Заявки в Alpha University принимаются до 15 января 2026 года.',
+    'Alpha University дедлайн — 15 янв. 2026 г.',
+    'Alpha University мерзімі — 2026 жылғы 15 қаңтар.',
+    'Alpha University deadline is 2026‑01‑15.',
+    'Alpha University deadline is 2026–01–15.',
+    'Alpha University deadline is 15/01/2026.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, dated, null, null), { ok: true }, claim);
+  }
+});
+
+test('rejects omitted RU and KK tens, Kazakh Latin quantities and invisible number obfuscation', () => {
+  for (const claim of [
+    'Alpha University требует шестьдесят баллов.',
+    'Alpha University проходной балл — семьдесят.',
+    'Alpha University үшін алпыс балл талап етіледі.',
+    'Alpha University үшін жетпіс ҰБТ баллы талап етіледі.',
+    'Alpha University IELTS jeti talap etiledi.',
+    'Alpha University oqu quny jiyrma myn dollar.',
+    'Alpha University requires IELTS se\u200bven.',
+    'Alpha University requires IELTS se\u00adven.',
+    'Alpha University требует IELTS се\u0301мь.',
+    'Alpha University IELTS же\u200bті талап етеді.',
+  ]) {
+    assert.deepEqual(check(claim), { ok: false, reason: 'unsupported_number' }, claim);
+  }
+});

@@ -1,6 +1,7 @@
-import type { EntCombinationId } from '../data/entCombinations';
-import type { AppLanguage } from './messages';
-import type { StudyField, TargetCountry, UniversityProgram } from '../types';
+import type { EntCombinationId } from '../data/entCombinations.js';
+import type { AppLanguage } from './messages.js';
+import type { StudyField, TargetCountry, UniversityProgram } from '../types/index.js';
+import { catalogueSourceYear, hasSourceCheckedCatalogueRecord } from '../utils/catalogEvidence.js';
 
 type LocalizedRecord<Key extends PropertyKey, Value = string> = Record<AppLanguage, Record<Key, Value>>;
 
@@ -20,6 +21,55 @@ export const countryLabels: LocalizedRecord<TargetCountry> = {
   ru: { kz: 'Казахстан', eu_germany: 'Германия', eu_italy: 'Италия', eu_france: 'Франция', eu_netherlands: 'Нидерланды', eu_uk: 'Великобритания', eu_finland: 'Финляндия', eu_sweden: 'Швеция', eu_poland: 'Польша', eu_czech: 'Чехия', eu_hungary: 'Венгрия', canada: 'Канада', australia: 'Австралия', turkey: 'Турция', uae: 'ОАЭ', china: 'Китай', japan: 'Япония', singapore: 'Сингапур', malaysia: 'Малайзия', hong_kong: 'Гонконг', usa: 'США', asia_korea: 'Южная Корея' },
   kk: { kz: 'Қазақстан', eu_germany: 'Германия', eu_italy: 'Италия', eu_france: 'Франция', eu_netherlands: 'Нидерланд', eu_uk: 'Ұлыбритания', eu_finland: 'Финляндия', eu_sweden: 'Швеция', eu_poland: 'Польша', eu_czech: 'Чехия', eu_hungary: 'Мажарстан', canada: 'Канада', australia: 'Аустралия', turkey: 'Түркия', uae: 'БАӘ', china: 'Қытай', japan: 'Жапония', singapore: 'Сингапур', malaysia: 'Малайзия', hong_kong: 'Гонконг', usa: 'АҚШ', asia_korea: 'Оңтүстік Корея' },
   en: { kz: 'Kazakhstan', eu_germany: 'Germany', eu_italy: 'Italy', eu_france: 'France', eu_netherlands: 'Netherlands', eu_uk: 'United Kingdom', eu_finland: 'Finland', eu_sweden: 'Sweden', eu_poland: 'Poland', eu_czech: 'Czechia', eu_hungary: 'Hungary', canada: 'Canada', australia: 'Australia', turkey: 'Türkiye', uae: 'United Arab Emirates', china: 'China', japan: 'Japan', singapore: 'Singapore', malaysia: 'Malaysia', hong_kong: 'Hong Kong', usa: 'United States', asia_korea: 'South Korea' },
+};
+
+const cityLabels: Record<'kk' | 'en', Record<string, string>> = {
+  kk: {
+    'Алматы': 'Алматы', 'Астана': 'Астана', 'Шымкент': 'Шымкент', 'Караганда': 'Қарағанды', 'Кызылорда': 'Қызылорда',
+    'Өскемен': 'Өскемен', 'Павлодар': 'Павлодар', 'Петропавловск': 'Петропавл', 'Семей': 'Семей', 'Актау': 'Ақтау',
+    'Орал': 'Орал', 'Талдыкорган': 'Талдықорған', 'Костанай': 'Қостанай', 'Актобе': 'Ақтөбе',
+    'Абу-Даби': 'Әбу-Даби', 'Амстердам': 'Амстердам', 'Анкара': 'Анкара',
+    'Будапешт': 'Будапешт', 'Ванкувер': 'Ванкувер', 'Варшава': 'Варшава', 'Гонконг': 'Гонконг', 'Делфт': 'Делфт',
+    'Киото': 'Киото', 'Ковентри': 'Ковентри', 'Краков': 'Краков', 'Куала-Лумпур': 'Куала-Лумпур', 'Лондон': 'Лондон',
+    'Лунд': 'Лунд', 'Манчестер': 'Манчестер', 'Мельбурн': 'Мельбурн', 'Монреаль': 'Монреаль', 'Палезо': 'Палезо',
+    'Париж': 'Париж', 'Пекин': 'Бейжің', 'Прага': 'Прага', 'Сидней': 'Сидней', 'Сингапур': 'Сингапур',
+    'Стамбул': 'Ыстанбұл', 'Стокгольм': 'Стокгольм', 'Субанг-Джая': 'Субанг-Джая', 'Токио': 'Токио', 'Торонто': 'Торонто',
+    'Ханчжоу': 'Ханчжоу', 'Хельсинки': 'Хельсинки', 'Шарджа': 'Шарджа', 'Эйндховен': 'Эйндховен', 'Эспоо': 'Эспоо',
+    'Атланта, Джорджия': 'Атланта, Джорджия', 'Милан': 'Милан', 'Мюнхен / Хайльбронн': 'Мюнхен / Хайльбронн', 'Рим': 'Рим',
+    'Сан-Франциско / Сеул / Берлин': 'Сан-Франциско / Сеул / Берлин', 'Тэджон': 'Тэджон', 'Ульсан': 'Ульсан',
+  },
+  en: {
+    'Алматы': 'Almaty', 'Астана': 'Astana', 'Шымкент': 'Shymkent', 'Караганда': 'Karaganda', 'Кызылорда': 'Kyzylorda',
+    'Өскемен': 'Oskemen', 'Павлодар': 'Pavlodar', 'Петропавловск': 'Petropavl', 'Семей': 'Semey', 'Актау': 'Aktau',
+    'Орал': 'Oral', 'Талдыкорган': 'Taldykorgan', 'Костанай': 'Kostanay', 'Актобе': 'Aktobe',
+    'Абу-Даби': 'Abu Dhabi', 'Амстердам': 'Amsterdam', 'Анкара': 'Ankara',
+    'Будапешт': 'Budapest', 'Ванкувер': 'Vancouver', 'Варшава': 'Warsaw', 'Гонконг': 'Hong Kong', 'Делфт': 'Delft',
+    'Киото': 'Kyoto', 'Ковентри': 'Coventry', 'Краков': 'Kraków', 'Куала-Лумпур': 'Kuala Lumpur', 'Лондон': 'London',
+    'Лунд': 'Lund', 'Манчестер': 'Manchester', 'Мельбурн': 'Melbourne', 'Монреаль': 'Montreal', 'Палезо': 'Palaiseau',
+    'Париж': 'Paris', 'Пекин': 'Beijing', 'Прага': 'Prague', 'Сидней': 'Sydney', 'Сингапур': 'Singapore',
+    'Стамбул': 'Istanbul', 'Стокгольм': 'Stockholm', 'Субанг-Джая': 'Subang Jaya', 'Токио': 'Tokyo', 'Торонто': 'Toronto',
+    'Ханчжоу': 'Hangzhou', 'Хельсинки': 'Helsinki', 'Шарджа': 'Sharjah', 'Эйндховен': 'Eindhoven', 'Эспоо': 'Espoo',
+    'Атланта, Джорджия': 'Atlanta, Georgia', 'Милан': 'Milan', 'Мюнхен / Хайльбронн': 'Munich / Heilbronn', 'Рим': 'Rome',
+    'Сан-Франциско / Сеул / Берлин': 'San Francisco / Seoul / Berlin', 'Тэджон': 'Daejeon', 'Ульсан': 'Ulsan',
+  },
+};
+
+const hasCyrillic = (value: string) => /[\u0400-\u04ff]/u.test(value);
+
+const localizeProgramName = (university: UniversityProgram, language: AppLanguage) => {
+  if (language === 'ru') return university.programName;
+  if (language === 'kk') return `${studyFieldLabels.kk[university.field]} бағыты`;
+  return hasCyrillic(university.programName)
+    ? `${studyFieldLabels.en[university.field]} programme`
+    : university.programName;
+};
+
+const localizeCity = (university: UniversityProgram, language: AppLanguage) => {
+  if (language === 'ru') return university.city;
+  const localizedCity = cityLabels[language][university.city];
+  if (localizedCity) return localizedCity;
+  if (!hasCyrillic(university.city)) return university.city;
+  return language === 'kk' ? 'Қаланы бағдарлама бетінен тексеріңіз' : 'Check the programme page for the city';
 };
 
 export const targetCountryOptions: readonly { id: TargetCountry; flag: string; hint: Record<AppLanguage, string> }[] = [
@@ -103,17 +153,35 @@ const careerByField: LocalizedRecord<StudyField> = {
   },
 };
 
-export const getLocalizedUniversityData = (university: UniversityProgram, language: AppLanguage) => ({
-  countryName: countryLabels[language][university.country],
-  language: language === 'ru' ? university.language : language === 'kk' ? 'Оқыту тілін бағдарлама бетінен тексеріңіз' : 'Check the programme page for the language of instruction',
-  scholarshipDetails: language === 'ru'
-    ? university.scholarshipDetails
-    : language === 'kk'
-      ? university.scholarshipCoverage === 'full' ? 'Толық қаржыландыру мүмкіндігі бар; нақты шарттарды ресми дереккөзден тексеріңіз.' : university.scholarshipCoverage === 'partial' ? 'Шығындардың бір бөлігін жабуы мүмкін; нақты шарттарды ресми дереккөзден тексеріңіз.' : 'Қаржыландыру конкурс арқылы беріледі және кепілдендірілмейді.'
-      : university.scholarshipCoverage === 'full' ? 'A full-funding path may be available; verify the exact terms with the official source.' : university.scholarshipCoverage === 'partial' ? 'Part of the costs may be covered; verify the exact terms with the official source.' : 'Funding is competitive and is not guaranteed.',
-  careerProspects: language === 'ru' ? university.careerProspects : careerByField[language][university.field],
-  dataSourceNotice: language === 'ru' ? university.dataSourceNotice : language === 'kk' ? 'Университеттің ресми қабылдау дереккөзі. Ағымдағы цикл талаптарын қайта тексеріңіз.' : 'Official university admissions source. Recheck the requirements for your application cycle.',
-});
+export const getLocalizedUniversityData = (university: UniversityProgram, language: AppLanguage) => {
+  const sourceChecked = hasSourceCheckedCatalogueRecord(university);
+  const sourceYear = catalogueSourceYear(university);
+  const localizedSourceNotice = sourceChecked
+    ? language === 'ru'
+      ? `Запись каталога проверена по источнику${sourceYear ? ` (цикл ${sourceYear})` : ''}. Перепроверьте для своего цикла подачи.`
+      : language === 'kk'
+      ? `Дереккөзбен тексерілген каталог жазбасы${sourceYear ? ` (${sourceYear} циклі)` : ''}. Өз өтініш цикліңіз үшін қайта тексеріңіз.`
+      : `Source-checked catalogue record${sourceYear ? ` (${sourceYear} cycle)` : ''}. Recheck it for your application cycle.`
+    : language === 'ru'
+      ? 'Планировочная запись каталога. Проверьте числовые требования, стоимость, финансирование и сроки в официальном источнике.'
+      : language === 'kk'
+      ? 'Жоспарлауға арналған каталог жазбасы. Сандық талаптарды, құнды, қаржыландыруды және мерзімді ресми дереккөзден тексеріңіз.'
+      : 'Planning catalogue record. Verify numeric requirements, costs, funding and deadlines with the official source.';
+
+  return {
+    programName: localizeProgramName(university, language),
+    city: localizeCity(university, language),
+    countryName: countryLabels[language][university.country],
+    language: sourceChecked && language === 'ru' ? university.language : language === 'kk' ? 'Оқыту тілін бағдарлама бетінен тексеріңіз' : language === 'en' ? 'Check the programme page for the language of instruction' : 'Проверьте язык обучения на странице программы',
+    scholarshipDetails: sourceChecked && language === 'ru'
+      ? university.scholarshipDetails
+      : language === 'kk'
+        ? university.scholarshipCoverage === 'full' ? 'Толық қаржыландыру мүмкіндігі бар; нақты шарттарды ресми дереккөзден тексеріңіз.' : university.scholarshipCoverage === 'partial' ? 'Шығындардың бір бөлігін жабуы мүмкін; нақты шарттарды ресми дереккөзден тексеріңіз.' : 'Қаржыландыру конкурс арқылы беріледі және кепілдендірілмейді.'
+        : university.scholarshipCoverage === 'full' ? 'A full-funding path may be available; verify the exact terms with the official source.' : university.scholarshipCoverage === 'partial' ? 'Part of the costs may be covered; verify the exact terms with the official source.' : 'Funding is competitive and is not guaranteed.',
+    careerProspects: sourceChecked && language === 'ru' ? university.careerProspects : careerByField[language][university.field],
+    dataSourceNotice: sourceChecked && language === 'ru' ? university.dataSourceNotice : localizedSourceNotice,
+  };
+};
 
 export const formatDate = (date: string, language: AppLanguage) => {
   const [year, month, day] = date.split('-').map(Number);

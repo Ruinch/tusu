@@ -8,12 +8,15 @@ import {
   ClipboardList,
   Compass,
   FileText,
+  ExternalLink,
   MessageCircle,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useApp } from '../../context/AppContext';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
+import { AiRichText } from '../ai/AiRichText';
 import {
   accountContent,
   careerTrackOptions,
@@ -24,13 +27,17 @@ import {
 import {
   isSupabaseConfigured,
   requestChach,
+  requestDocumentReview,
   saveUserProfile,
   storeSession,
   SupabaseRequestError,
   supabaseAuth,
   type ChachMessage,
+  type ChachTextResult,
+  type DocumentReviewResult,
 } from '../../lib/supabase';
-import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
+import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
+import { buildAdmissionsAiContext } from '../../utils/aiContext';
 
 type Account = {
   firstName: string;
@@ -41,13 +48,31 @@ type Account = {
   email: string;
 };
 
+type ChatUiMessage = ChachMessage & { sources?: ChachTextResult['sources'] };
+
 type Portfolio = {
+  cvText: string;
   experience: string;
   skills: string;
   achievements: string;
   volunteering: string;
   hobbies: string;
   files: string[];
+};
+
+type PortfolioTextKey = Exclude<keyof Portfolio, 'files' | 'cvText'>;
+
+const PORTFOLIO_TEXT_KEYS: readonly PortfolioTextKey[] = ['experience', 'skills', 'achievements', 'volunteering', 'hobbies'];
+const PORTFOLIO_FIELD_LIMITS: Record<PortfolioTextKey, number> = {
+  experience: 2_200,
+  skills: 1_500,
+  achievements: 2_200,
+  volunteering: 1_600,
+  hobbies: 1_000,
+};
+const CV_TEXT_LIMIT = 10_000;
+const EMPTY_PORTFOLIO: Portfolio = {
+  cvText: '', experience: '', skills: '', achievements: '', volunteering: '', hobbies: '', files: [],
 };
 
 type AccountView = 'auth' | 'login' | 'tour' | 'hub' | 'chat' | 'profile' | 'mbti' | 'career' | null;
@@ -69,7 +94,57 @@ const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
 const LEGACY_PORTFOLIO_KEY = 'tusu_portfolio_v1';
 const LEGACY_MBTI_KEY = 'tusu_mbti_v1';
 const LEGACY_CAREER_KEY = 'tusu_career_v1';
-const PRIVACY_CONSENT_KEY = 'tysu_privacy_consent_v1';
+
+const aiPortfolioCopy = {
+  ru: {
+    reviewButton: 'Проверить CV с AI',
+    reviewing: 'AI анализирует CV…',
+    reviewTitle: 'AI-разбор CV',
+    reviewHint: 'Chach проверит вставленный текст CV и заполненные поля. Содержимое выбранных файлов не читается и не отправляется.',
+    emptyError: 'Вставьте текст CV или заполните хотя бы одно поле портфолио, чтобы начать AI-анализ.',
+    failed: 'Не удалось проанализировать CV. Попробуйте ещё раз через несколько секунд.',
+    sources: 'Источники для проверки',
+    pasteLabel: 'Текст готового CV для AI-разбора',
+    pastePlaceholder: 'Вставьте сюда текст CV. Перед отправкой удалите ИИН, адрес, номер документа, телефон и другие лишние персональные данные.',
+    pasteHint: 'Текст отправится в Chach только после нажатия «Проверить CV с AI».',
+    fileHint: 'Файлы здесь — только список приложений для PDF. Чтобы AI прочитал CV, вставьте его текст выше.',
+    pastedSection: 'Вставленный текст CV', structuredSection: 'Структурированные поля портфолио',
+    characterCount: (current: number, limit: number) => `${current}/${limit} символов`,
+    trimmedNotice: 'В сохранённом портфолио есть текст сверх нового лимита поля. Он останется в браузере, но не будет отправлен на AI-разбор.',
+  },
+  kk: {
+    reviewButton: 'CV-ді AI арқылы тексеру',
+    reviewing: 'AI CV-ді талдап жатыр…',
+    reviewTitle: 'CV бойынша AI талдауы',
+    reviewHint: 'Chach енгізілген CV мәтінін және толтырылған өрістерді тексереді. Таңдалған файлдардың мазмұны оқылмайды және жіберілмейді.',
+    emptyError: 'AI талдауын бастау үшін CV мәтінін енгізіңіз немесе портфолионың кемінде бір өрісін толтырыңыз.',
+    failed: 'CV-ді талдау мүмкін болмады. Бірнеше секундтан кейін қайталап көріңіз.',
+    sources: 'Тексеру дереккөздері',
+    pasteLabel: 'AI талдауына арналған дайын CV мәтіні',
+    pastePlaceholder: 'CV мәтінін осында енгізіңіз. Жіберер алдында ЖСН, мекенжай, құжат нөмірі, телефон және артық жеке деректерді өшіріңіз.',
+    pasteHint: 'Мәтін Chach-қа тек «CV-ді AI арқылы тексеру» батырмасын басқаннан кейін жіберіледі.',
+    fileHint: 'Мұндағы файлдар PDF-тегі қосымшалар тізіміне ғана арналған. AI CV-ді оқуы үшін мәтінді жоғарыға енгізіңіз.',
+    pastedSection: 'Енгізілген CV мәтіні', structuredSection: 'Портфолионың құрылымдалған өрістері',
+    characterCount: (current: number, limit: number) => `${current}/${limit} таңба`,
+    trimmedNotice: 'Сақталған портфолиода өрістің жаңа шегінен асатын мәтін бар. Ол браузерде қалады, бірақ AI талдауына жіберілмейді.',
+  },
+  en: {
+    reviewButton: 'Review CV with AI',
+    reviewing: 'AI is reviewing your CV…',
+    reviewTitle: 'AI CV review',
+    reviewHint: 'Chach reviews the pasted CV text and completed fields. Selected file contents are not read or sent.',
+    emptyError: 'Paste your CV text or complete at least one portfolio field to start the AI review.',
+    failed: 'The CV could not be reviewed. Try again in a few seconds.',
+    sources: 'Sources to verify',
+    pasteLabel: 'Existing CV text for AI review',
+    pastePlaceholder: 'Paste your CV text here. Remove national IDs, addresses, document numbers, phone numbers and unnecessary personal data first.',
+    pasteHint: 'The text is sent to Chach only after you click “Review CV with AI”.',
+    fileHint: 'Files here are only listed as PDF attachments. To let AI read a CV, paste its text above.',
+    pastedSection: 'Pasted CV text', structuredSection: 'Structured portfolio fields',
+    characterCount: (current: number, limit: number) => `${current}/${limit} characters`,
+    trimmedNotice: 'Some saved portfolio text exceeds the new field limit. It stays in your browser but will not be sent for AI review.',
+  },
+} as const;
 
 const fieldClass = 'w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-zinc-500';
 const passwordTests = [
@@ -136,7 +211,9 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
 
 export const AccountHub: React.FC = () => {
   const { language } = useLanguage();
+  const { profile, diagnostics, recommendations, roadmapTasks } = useApp();
   const copy = accountContent[language];
+  const aiCopy = aiPortfolioCopy[language];
   const [account, setAccount] = useState<Account | null>(() => {
     try { return JSON.parse(readStoredValue(ACCOUNT_KEY, LEGACY_ACCOUNT_KEY) || 'null'); }
     catch { return null; }
@@ -147,18 +224,40 @@ export const AccountHub: React.FC = () => {
   const [career, setCareer] = useState<CareerTrack | null>(readCareerTrack);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     try {
-      return JSON.parse(readStoredValue(PORTFOLIO_KEY, LEGACY_PORTFOLIO_KEY) || '') || {
-        experience: '', skills: '', achievements: '', volunteering: '', hobbies: '', files: [],
+      const stored = JSON.parse(readStoredValue(PORTFOLIO_KEY, LEGACY_PORTFOLIO_KEY) || 'null');
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return { ...EMPTY_PORTFOLIO };
+      return {
+        cvText: typeof stored.cvText === 'string' ? stored.cvText : '',
+        experience: typeof stored.experience === 'string' ? stored.experience : '',
+        skills: typeof stored.skills === 'string' ? stored.skills : '',
+        achievements: typeof stored.achievements === 'string' ? stored.achievements : '',
+        volunteering: typeof stored.volunteering === 'string' ? stored.volunteering : '',
+        hobbies: typeof stored.hobbies === 'string' ? stored.hobbies : '',
+        files: Array.isArray(stored.files) ? stored.files.filter((item: unknown): item is string => typeof item === 'string').slice(0, 30) : [],
       };
     } catch {
-      return { experience: '', skills: '', achievements: '', volunteering: '', hobbies: '', files: [] };
+      return { ...EMPTY_PORTFOLIO };
     }
   });
-  const [messages, setMessages] = useState<ChachMessage[]>([]);
+  const [messages, setMessages] = useState<ChatUiMessage[]>([]);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cvReview, setCvReview] = useState<DocumentReviewResult | null>(null);
+  const [cvReviewLoading, setCvReviewLoading] = useState(false);
+  const [cvReviewError, setCvReviewError] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState<RegistrationError | null>(null);
   const [passwordDraft, setPasswordDraft] = useState('');
+
+  const admissionsAiContext = useMemo(
+    () => buildAdmissionsAiContext(profile, diagnostics, recommendations, roadmapTasks, language, {
+      mbti,
+      career: career ? accountContent[language].careerTracks[career] : undefined,
+    }),
+    [profile, diagnostics, recommendations, roadmapTasks, language, mbti, career],
+  );
+  const chatSourcesLabel = language === 'kk' ? 'Тексеру дереккөздері' : language === 'en' ? 'Sources to verify' : 'Источники для проверки';
+  const hasPortfolioOverflow = portfolio.cvText.length > CV_TEXT_LIMIT
+    || PORTFOLIO_TEXT_KEYS.some(key => portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key]);
 
   const passwordRequirements = copy.passwordRules.map((rule, index) => ({
     ...rule,
@@ -169,7 +268,7 @@ export const AccountHub: React.FC = () => {
     prompt,
     careerTrackOptions[index].map(track => copy.careerTracks[track]),
   ]), [copy]);
-  const visibleMessages: ChachMessage[] = messages.length > 0 ? messages : [{ role: 'assistant', text: copy.chatGreeting }];
+  const visibleMessages: ChatUiMessage[] = messages.length > 0 ? messages : [{ role: 'assistant', text: copy.chatGreeting }];
   const registrationErrorText = registrationError
     ? ('key' in registrationError ? copy[registrationError.key] : registrationError.message)
     : null;
@@ -185,11 +284,18 @@ export const AccountHub: React.FC = () => {
   useEffect(() => {
     const openHub = () => { setPasswordDraft(''); setView(account ? 'hub' : 'auth'); };
     const openLogin = () => { setPasswordDraft(''); setView('login'); };
+    const openChach = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: unknown }>).detail?.prompt;
+      if (typeof prompt === 'string') setQuestion(prompt.trim().slice(0, 2000));
+      setView('chat');
+    };
     window.addEventListener('open-account-hub', openHub);
     window.addEventListener('open-login-hub', openLogin);
+    window.addEventListener('open-chach', openChach);
     return () => {
       window.removeEventListener('open-account-hub', openHub);
       window.removeEventListener('open-login-hub', openLogin);
+      window.removeEventListener('open-chach', openChach);
     };
   }, [account]);
 
@@ -227,7 +333,7 @@ export const AccountHub: React.FC = () => {
     }
 
     const privacyAcceptedAt = new Date().toISOString();
-    localStorage.setItem(PRIVACY_CONSENT_KEY, JSON.stringify({ version: PRIVACY_POLICY_VERSION, acceptedAt: privacyAcceptedAt }));
+    storePrivacyConsent(privacyAcceptedAt);
     const nextAccount = {
       firstName: String(data.get('firstName')),
       lastName: String(data.get('lastName')),
@@ -282,8 +388,8 @@ export const AccountHub: React.FC = () => {
     setMessages(nextMessages);
     setLoading(true);
     try {
-      const answer = await requestChach(nextMessages, language);
-      setMessages([...nextMessages, { role: 'assistant', text: answer }]);
+      const answer = await requestChach(nextMessages.map(({ role, text: messageText }) => ({ role, text: messageText })), language, undefined, admissionsAiContext);
+      setMessages([...nextMessages, { role: 'assistant', text: answer.text, sources: answer.sources }]);
     } catch (error) {
       const isBusy = !(error instanceof SupabaseRequestError) || error.retryable;
       setMessages([...nextMessages, {
@@ -292,6 +398,40 @@ export const AccountHub: React.FC = () => {
       }]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const reviewCv = async () => {
+    if (cvReviewLoading) return;
+    const structuredText = PORTFOLIO_TEXT_KEYS
+      .map(key => {
+        const value = portfolio[key].trim().slice(0, PORTFOLIO_FIELD_LIMITS[key]);
+        return value ? `${copy.portfolioFields[key]}:\n${value}` : '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
+    const pastedText = portfolio.cvText.trim().slice(0, CV_TEXT_LIMIT);
+    const text = [
+      pastedText ? `${aiCopy.pastedSection}:\n${pastedText}` : '',
+      structuredText ? `${aiCopy.structuredSection}:\n${structuredText}` : '',
+    ].filter(Boolean).join('\n\n').slice(0, 12_000);
+
+    if (!text) {
+      setCvReview(null);
+      setCvReviewError(aiCopy.emptyError);
+      return;
+    }
+
+    setCvReviewLoading(true);
+    setCvReviewError(null);
+    setCvReview(null);
+    try {
+      const result = await requestDocumentReview({ type: 'cv', text }, language, admissionsAiContext);
+      setCvReview(result);
+    } catch {
+      setCvReviewError(aiCopy.failed);
+    } finally {
+      setCvReviewLoading(false);
     }
   };
 
@@ -515,7 +655,10 @@ export const AccountHub: React.FC = () => {
           <div className="h-80 space-y-3 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
             {visibleMessages.map((message, index) => (
               <div key={`${message.role}-${index}`} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : 'bg-zinc-800 text-zinc-100'}`}>
-                {message.text}
+                {message.role === 'assistant' ? <>
+                  <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
+                  {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}
+                </> : message.text}
               </div>
             ))}
             {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
@@ -559,19 +702,81 @@ export const AccountHub: React.FC = () => {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {(['experience', 'skills', 'achievements', 'volunteering', 'hobbies'] as const).map(key => (
+            {PORTFOLIO_TEXT_KEYS.map(key => (
               <label key={key} className="text-sm text-zinc-300">
                 {copy.portfolioFields[key]}
-                <textarea value={portfolio[key]} onChange={event => setPortfolio({ ...portfolio, [key]: event.target.value })} className={`${fieldClass} mt-1 min-h-20`} />
+                <textarea
+                  value={portfolio[key]}
+                  maxLength={PORTFOLIO_FIELD_LIMITS[key]}
+                  onChange={event => setPortfolio({ ...portfolio, [key]: event.target.value })}
+                  className={`${fieldClass} mt-1 min-h-20`}
+                />
+                <span className={`mt-1 block text-right text-[10px] ${portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key] ? 'text-amber-300' : 'text-zinc-500'}`}>
+                  {aiCopy.characterCount(portfolio[key].length, PORTFOLIO_FIELD_LIMITS[key])}
+                </span>
               </label>
             ))}
           </div>
+          {hasPortfolioOverflow && <p role="status" className="mt-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">{aiCopy.trimmedNotice}</p>}
+          <label className="mt-5 block text-sm text-zinc-300">
+            {aiCopy.pasteLabel}
+            <textarea
+              value={portfolio.cvText}
+              maxLength={CV_TEXT_LIMIT}
+              rows={8}
+              onChange={event => setPortfolio({ ...portfolio, cvText: event.target.value })}
+              placeholder={aiCopy.pastePlaceholder}
+              className={`${fieldClass} mt-1 min-h-40 resize-y leading-relaxed`}
+            />
+            <span className="mt-1 flex flex-col gap-1 text-[10px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+              <span>{aiCopy.pasteHint}</span>
+              <span>{aiCopy.characterCount(portfolio.cvText.length, CV_TEXT_LIMIT)}</span>
+            </span>
+          </label>
           <label className="mt-4 block rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
             <FileText className="mr-2 inline h-4 w-4" />{copy.addFiles}
             <input multiple type="file" className="mt-2 block text-xs" onChange={event => setPortfolio({ ...portfolio, files: [...portfolio.files, ...Array.from(event.target.files || []).map(file => file.name)] })} />
+            <span className="mt-2 block text-[10px] leading-relaxed text-zinc-500">{aiCopy.fileHint}</span>
           </label>
           {portfolio.files.length > 0 && <p className="mt-2 text-xs text-zinc-400">{copy.files}: {portfolio.files.join(', ')}</p>}
-          <button type="button" onClick={makePdf} className="mt-5 w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.generateCv}</button>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={makePdf} className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.generateCv}</button>
+            <button
+              type="button"
+              onClick={reviewCv}
+              disabled={cvReviewLoading}
+              className="w-full rounded-xl border border-emerald-700 bg-emerald-950/30 py-3 text-sm font-semibold text-emerald-300 transition hover:border-emerald-500 hover:bg-emerald-950/50 disabled:cursor-wait disabled:opacity-60"
+            >
+              <Sparkles className="mr-2 inline h-4 w-4" />
+              {cvReviewLoading ? aiCopy.reviewing : aiCopy.reviewButton}
+            </button>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-zinc-500">{aiCopy.reviewHint}</p>
+          {cvReviewError && (
+            <p role="alert" className="mt-4 rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{cvReviewError}</p>
+          )}
+          {cvReview && (
+            <section className="mt-5 rounded-2xl border border-emerald-900/70 bg-zinc-950/20 p-5" aria-live="polite">
+              <div className="mb-3 flex items-center gap-2 font-semibold text-emerald-300">
+                <Sparkles className="h-4 w-4" />{aiCopy.reviewTitle}
+              </div>
+              <AiRichText text={cvReview.text} allowedUrls={cvReview.sources.map(source => source.url)} className="text-sm leading-relaxed text-zinc-200" />
+              {cvReview.sources.length > 0 && (
+                <div className="mt-5 border-t border-emerald-900/60 pt-4">
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">{aiCopy.sources}</div>
+                  <ul className="space-y-1.5 text-sm">
+                    {cvReview.sources.map(source => (
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
+                          {source.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
         </Modal>
       )}
     </>

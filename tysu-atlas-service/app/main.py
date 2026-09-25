@@ -1,4 +1,4 @@
-"""CampusTrace MVP API and single-page application."""
+"""TYSU Atlas API: the research and evidence module of TYSU.AI."""
 
 from __future__ import annotations
 
@@ -11,28 +11,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ask as ask_module, db, triage, vision
-from .atlas import build_atlas, campus_geocode_crosscheck, isochrone, enrich_osm
-from .discovery import suggest, SEEDS
-from .integrations import SourceError, Sources, official_youtube_channel
-from .pipeline import VERSION as PIPELINE_VERSION, build_profile, build_preview, institution_summary, latest_student_count, norm
-from .voices import cached_voices, student_voices
-
-
 BASE = Path(__file__).resolve().parents[1]
-ROR_ID = re.compile(r"^[0-9a-z]{9}$")
-# P1.3: the case allows 30 seconds from submit to a useful result. The budget
-# below covers the *whole* server side of that, including the ROR lookup that
-# used to sit outside the measured window, and leaves headroom for transfer.
-PROFILE_BUDGET_SECONDS = float(os.getenv("PROFILE_BUDGET_SECONDS", "21"))
-# P1.9: two visitors asking for the same university must not run two identical
-# pipelines against Wikimedia. The second one waits for the first result.
-_inflight: dict[str, asyncio.Task] = {}
 
 
 def load_local_env() -> None:
@@ -47,19 +31,81 @@ def load_local_env() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
 
+# Middleware and limit objects are constructed at import time, so local
+# development configuration must be loaded before those objects are imported.
+load_local_env()
+
+from . import ask as ask_module, db, shared_profiles, triage, vision
+from .atlas import build_atlas, campus_geocode_crosscheck, isochrone, enrich_osm
+from .discovery import suggest, SEEDS
+from .integrations import SourceError, Sources, official_youtube_channel
+from .pipeline import VERSION as PIPELINE_VERSION, build_profile, build_preview, institution_summary, latest_student_count, norm
+from .security import limit_ai, limit_research, limit_search
+from .voices import cached_voices, student_voices
+
+
+ROR_ID = re.compile(r"^[0-9a-z]{9}$")
+# P1.3: the case allows 30 seconds from submit to a useful result. The budget
+# below covers the *whole* server side of that, including the ROR lookup that
+# used to sit outside the measured window, and leaves headroom for transfer.
+PROFILE_BUDGET_SECONDS = float(os.getenv("PROFILE_BUDGET_SECONDS", "21"))
+AI_ROUTE_BUDGET_SECONDS = min(
+    52.0,
+    max(5.0, float(os.getenv("TYSU_ATLAS_AI_ROUTE_TIMEOUT_SECONDS", "48"))),
+)
+# P1.9: two visitors asking for the same university must not run two identical
+# pipelines against Wikimedia. The second one waits for the first result.
+_inflight: dict[str, asyncio.Task] = {}
+
+
+def cors_origins() -> list[str]:
+    """Return exact browser origins; wildcard values are never accepted."""
+    configured = os.getenv(
+        "TYSU_ATLAS_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
+    )
+    origins: list[str] = []
+    for candidate in configured.split(","):
+        candidate = candidate.strip().rstrip("/")
+        parsed = urlparse(candidate)
+        if (
+            candidate
+            and "*" not in candidate
+            and parsed.scheme in {"http", "https"}
+            and parsed.netloc
+            and not parsed.path
+            and not parsed.params
+            and not parsed.query
+            and not parsed.fragment
+        ):
+            origins.append(candidate)
+    return list(dict.fromkeys(origins))
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     load_local_env()
-    # The adapters read the contact User-Agent at import time, before .env
-    # was loaded; refresh it so Wikimedia and Nominatim see the real contact.
+    # Refresh the adapter value as well, so process-level overrides applied by
+    # the host before startup always win over its import-time default.
     from . import integrations
-    integrations.USER_AGENT = os.getenv("CAMPUS_TRACE_USER_AGENT", integrations.USER_AGENT)
+    integrations.USER_AGENT = os.getenv("TYSU_ATLAS_USER_AGENT", integrations.USER_AGENT)
     db.initialize()
     yield
 
 
-app = FastAPI(title="CampusTrace MVP", version=PIPELINE_VERSION, lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
+app = FastAPI(
+    title="TYSU Atlas API",
+    description="First-party research and evidence service for TYSU.AI.",
+    version=PIPELINE_VERSION,
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins(),
+    allow_methods=["GET"],
+    allow_headers=["Accept", "Content-Type"],
+    max_age=600,
+)
 STATIC_DIR = BASE / "static"
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -77,13 +123,19 @@ async def index() -> FileResponse:
     # or a visitor keeps yesterday's scripts after a deploy.
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
-        raise HTTPException(404, "CampusTrace is available through the TUSU interface")
+        raise HTTPException(404, "TYSU Atlas is available through the TYSU.AI interface")
     return FileResponse(index_file, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True, "database": "sqlite", "version": app.version}
+    return {
+        "ok": True,
+        "service": "TYSU Atlas",
+        "product": "TYSU.AI",
+        "database": "sqlite",
+        "version": app.version,
+    }
 
 
 @app.get("/api/integrations")
@@ -92,7 +144,7 @@ async def integrations() -> dict[str, Any]:
         "required": ["ROR", "Wikidata", "Wikimedia Commons", "SQLite"],
         "keyless_enrichment": ["OpenAlex", "Open-Meteo"],
         "optional_configured": {
-            "Nominatim": bool(os.getenv("CAMPUS_TRACE_USER_AGENT")) and "your-email@example.com" not in os.getenv("CAMPUS_TRACE_USER_AGENT", ""),
+            "Nominatim": bool(os.getenv("TYSU_ATLAS_USER_AGENT")) and "your-email@example.com" not in os.getenv("TYSU_ATLAS_USER_AGENT", ""),
             "Flickr": bool(os.getenv("FLICKR_API_KEY")),
             "Brave Search": bool(os.getenv("BRAVE_API_KEY")),
             "YouTube Data API": bool(os.getenv("YOUTUBE_API_KEY")),
@@ -112,19 +164,32 @@ async def integrations() -> dict[str, Any]:
 
 
 @app.get("/api/institutions")
-async def search_institutions(q: str = Query(min_length=2, max_length=120)) -> dict[str, Any]:
-    return await suggest(q)
+async def search_institutions(
+    request: Request,
+    q: str = Query(min_length=2, max_length=120),
+) -> dict[str, Any]:
+    async def before_live_search() -> None:
+        await limit_search(request)
+
+    return await suggest(q, before_live_search=before_live_search)
 
 
 @app.get("/api/search/suggest")
-async def search_suggestions(q: str = Query(min_length=2, max_length=120), page: int = Query(default=1, ge=1, le=500)) -> dict[str, Any]:
-    return await suggest(q, page)
+async def search_suggestions(
+    request: Request,
+    q: str = Query(min_length=2, max_length=120),
+    page: int = Query(default=1, ge=1, le=500),
+) -> dict[str, Any]:
+    async def before_live_search() -> None:
+        await limit_search(request)
+
+    return await suggest(q, page, before_live_search=before_live_search)
 
 
 @app.get("/api/atlas/{ror_id}")
 async def atlas(ror_id: str) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
-    cached = db.get_profile(ror_id)
+    cached = await shared_profiles.get_profile(ror_id, PIPELINE_VERSION)
     if not cached:
         seed = next((item for item in SEEDS if item['ror_id']==ror_id), None)
         if seed:
@@ -140,7 +205,7 @@ async def atlas(ror_id: str) -> dict[str, Any]:
     return await enrich_osm(build_atlas(cached["institution"], cached["assets"]), cached['institution'])
 
 
-@app.get("/api/atlas/{ror_id}/isochrone")
+@app.get("/api/atlas/{ror_id}/isochrone", dependencies=[Depends(limit_research)])
 async def campus_isochrone(ror_id: str, mode: str = "walking", minutes: int = 15) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
     item = await atlas(ror_id)
@@ -150,11 +215,11 @@ async def campus_isochrone(ror_id: str, mode: str = "walking", minutes: int = 15
     return await isochrone(campus["lat"], campus["lon"], mode, minutes)
 
 
-@app.get("/api/profiles/{ror_id}/preview")
+@app.get("/api/profiles/{ror_id}/preview", dependencies=[Depends(limit_research)])
 async def profile_preview(ror_id: str) -> dict[str, Any]:
     """First licensed photographs in a few seconds, while the full build runs."""
     ror_id = valid_ror(ror_id)
-    cached = db.get_profile(ror_id)
+    cached = await shared_profiles.get_profile(ror_id, PIPELINE_VERSION)
     if cached and cached.get("pipeline_version") == PIPELINE_VERSION:
         return {"institution": cached["institution"], "assets": cached["assets"][:12],
                 "elapsed_ms": 0, "preview": True, "from_cache": True}
@@ -169,10 +234,10 @@ async def profile_preview(ror_id: str) -> dict[str, Any]:
         await sources.close()
 
 
-@app.get("/api/profiles/{ror_id}")
+@app.get("/api/profiles/{ror_id}", dependencies=[Depends(limit_research)])
 async def profile(ror_id: str, refresh: bool = False) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
-    cached = db.get_profile(ror_id)
+    cached = await shared_profiles.get_profile(ror_id, PIPELINE_VERSION)
     ttl = int(os.getenv("CACHE_TTL_SECONDS", "86400"))
     if cached and not refresh and cached.get("pipeline_version") == PIPELINE_VERSION and cached["cache_age_seconds"] < ttl:
         cached["from_cache"] = True
@@ -183,6 +248,10 @@ async def profile(ror_id: str, refresh: bool = False) -> dict[str, Any]:
         return await asyncio.shield(existing)
     task = asyncio.ensure_future(_build(ror_id, cached))
     _inflight[ror_id] = task
+    def discard_finished(completed: asyncio.Task) -> None:
+        if _inflight.get(ror_id) is completed:
+            _inflight.pop(ror_id, None)
+    task.add_done_callback(discard_finished)
     try:
         return await asyncio.shield(task)
     finally:
@@ -220,7 +289,7 @@ async def _build(ror_id: str, cached: dict[str, Any] | None) -> dict[str, Any]:
             cached.setdefault("warnings", []).append(
                 "Обновление получилось неполным (" + ", ".join(result["incomplete_sources"]) + "); сохранена предыдущая полная версия")
             return cached
-        db.save_profile(result, record)
+        await shared_profiles.save_profile(result, record)
         result["from_cache"] = False
         return result
     except TimeoutError as exc:
@@ -239,20 +308,37 @@ async def _build(ror_id: str, cached: dict[str, Any] | None) -> dict[str, Any]:
         await sources.close()
 
 
-@app.get("/api/assets/{asset_id}")
+async def _required_profile(ror_id: str) -> dict[str, Any]:
+    """Return a current profile, rebuilding after cache eviction if needed."""
+    cached = await shared_profiles.get_profile(ror_id, PIPELINE_VERSION)
+    ttl = int(os.getenv("CACHE_TTL_SECONDS", "86400"))
+    if (
+        cached
+        and cached.get("pipeline_version") == PIPELINE_VERSION
+        and cached.get("cache_age_seconds", ttl) < ttl
+    ):
+        return cached
+    return await profile(ror_id)
+
+
+@app.get("/api/assets/{asset_id}", dependencies=[Depends(limit_research)])
 async def asset(asset_id: str, ror_id: str | None = None) -> dict[str, Any]:
-    item = db.get_asset(asset_id, valid_ror(ror_id) if ror_id else None)
+    checked_ror = valid_ror(ror_id) if ror_id else None
+    if checked_ror:
+        profile_data = await _required_profile(checked_ror)
+        complete = next((item for item in profile_data.get("assets", []) if item.get("id") == asset_id), None)
+        if complete:
+            return complete
+    item = db.get_asset(asset_id, checked_ror)
     if not item:
         raise HTTPException(404, "Asset not found")
     return item
 
 
-@app.get("/api/profiles/{ror_id}/extras")
+@app.get("/api/profiles/{ror_id}/extras", dependencies=[Depends(limit_research)])
 async def extras(ror_id: str) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
-    profile_data = db.get_profile(ror_id)
-    if not profile_data:
-        raise HTTPException(404, "Build the profile first")
+    profile_data = await _required_profile(ror_id)
     institution = profile_data["institution"]
     # P1.6: /extras used to re-hit OpenAlex, Wikidata, Open-Meteo and Nominatim
     # on every profile open. During judging that is a reliable way to earn a 429
@@ -361,47 +447,123 @@ async def extras(ror_id: str) -> dict[str, Any]:
     return {**result, "from_cache": False}
 
 
-@app.get("/api/profiles/{ror_id}/student-voices")
-async def voices(ror_id: str) -> dict[str, Any]:
+@app.get("/api/profiles/{ror_id}/student-voices", dependencies=[Depends(limit_ai)])
+async def voices(
+    ror_id: str,
+    lang: str = Query(default="ru", min_length=2, max_length=2),
+) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
-    profile_data = db.get_profile(ror_id)
-    if not profile_data:
-        raise HTTPException(404, "Build the profile first")
+    language = lang if lang in {"ru", "kk", "en"} else "ru"
+    timeout_copy = {
+        "ru": "Исследование обсуждений заняло слишком много времени. Повторите позже.",
+        "kk": "Талқылауларды зерттеу тым ұзаққа созылды. Кейінірек қайталап көріңіз.",
+        "en": "Discussion research took too long. Please try again later.",
+    }
     try:
-        return await asyncio.wait_for(student_voices(profile_data["institution"]), timeout=55)
+        async with asyncio.timeout(AI_ROUTE_BUDGET_SECONDS):
+            profile_data = await _required_profile(ror_id)
+            return await student_voices(profile_data["institution"])
     except TimeoutError:
-        return {'available':False,'reason':'Поиск обсуждений занял больше 55 секунд. Повторите через минуту.'}
+        return {"available": False, "reason": timeout_copy[language]}
 
 
-@app.get("/api/profiles/{ror_id}/news")
+@app.get("/api/profiles/{ror_id}/news", dependencies=[Depends(limit_research)])
 async def news(ror_id: str) -> dict[str, Any]:
     ror_id = valid_ror(ror_id)
-    profile_data = db.get_profile(ror_id)
-    if not profile_data:
-        raise HTTPException(404, "Build the profile first")
+    profile_data = await _required_profile(ror_id)
     from .news import university_news
     return await university_news(profile_data["institution"])
 
 
-@app.get("/api/profiles/{ror_id}/ask")
-async def ask(ror_id: str, q: str = Query(min_length=3, max_length=300)) -> dict[str, Any]:
+@app.get("/api/profiles/{ror_id}/ask", dependencies=[Depends(limit_ai)])
+async def ask(
+    ror_id: str,
+    q: str = Query(min_length=3, max_length=300),
+    lang: str = Query(default="ru", min_length=2, max_length=2),
+) -> dict[str, Any]:
     """Answer a question only from the evidence this profile collected."""
     ror_id = valid_ror(ror_id)
-    profile_data = db.get_profile(ror_id)
+    language = lang if lang in {"ru", "kk", "en"} else "ru"
+    try:
+        async with asyncio.timeout(AI_ROUTE_BUDGET_SECONDS):
+            profile_data = await _required_profile(ror_id)
+            voices_cached = cached_voices(profile_data["institution"])
+            return await ask_module.answer(profile_data, voices_cached, q, language)
+    except TimeoutError:
+        return {
+            "answer": ask_module.COPY[language]["unavailable"],
+            "sources": [],
+            "found": False,
+            "available": False,
+        }
+
+
+@app.get("/api/profiles/{ror_id}/evidence")
+async def profile_evidence(
+    ror_id: str,
+    q: str = Query(min_length=3, max_length=300),
+    lang: str = Query(default="ru", min_length=2, max_length=2),
+) -> dict[str, Any]:
+    """Return bounded retrieval snippets without requiring another AI provider.
+
+    Chach performs the explanation. Atlas only retrieves source-backed public
+    facts and preserves their authority/kind, which keeps this path fast and
+    available in a one-deployment setup.
+    """
+    ror_id = valid_ror(ror_id)
+    language = lang if lang in {"ru", "kk", "en"} else "ru"
+    profile_data = await shared_profiles.get_profile(ror_id, PIPELINE_VERSION)
     if not profile_data:
-        raise HTTPException(404, "Build the profile first")
-    voices_cached = cached_voices(profile_data["institution"])
-    return await ask_module.answer(profile_data, voices_cached, q)
+        # Chach has a short grounding budget. A miss must not start an
+        # abandoned 21-second research pipeline; the caller already has the
+        # institution's ROR registry source and Atlas can enrich it after a
+        # user explicitly builds the visual profile.
+        return {"found": False, "answer": "", "sources": [], "cache_miss": True}
+    items = ask_module.evidence(
+        profile_data,
+        cached_voices(profile_data["institution"]),
+        language,
+    )
+    query_terms = {
+        token for token in re.findall(r"[\w-]+", q.casefold(), flags=re.UNICODE)
+        if len(token) >= 3
+    }
+
+    def relevance(item: dict[str, Any]) -> tuple[int, int]:
+        haystack = f"{item.get('kind', '')} {item.get('text', '')}".casefold()
+        overlap = sum(1 for token in query_terms if token in haystack)
+        # A registry identity is always useful context, but matching material
+        # appears first when the question names a campus aspect.
+        registry = 1 if item.get("evidence_kind") == "institution_registry" else 0
+        return overlap, registry
+
+    ranked = sorted(items, key=relevance, reverse=True)
+    selected = [item for item in ranked if relevance(item)[0] > 0][:5]
+    registry = next((item for item in items if item.get("evidence_kind") == "institution_registry"), None)
+    if registry and registry not in selected:
+        selected.insert(0, registry)
+    selected = selected[:6]
+    return {
+        "found": bool(selected),
+        "answer": "\n".join(str(item.get("text") or "") for item in selected)[:1800],
+        "sources": [{
+            "id": item.get("id"),
+            "kind": item.get("kind"),
+            "authority": item.get("authority"),
+            "evidence_kind": item.get("evidence_kind"),
+            "excerpt": item.get("text"),
+            "url": item.get("url"),
+        } for item in selected],
+    }
 
 
-@app.get("/api/compare")
+@app.get("/api/compare", dependencies=[Depends(limit_research)])
 async def compare(left: str, right: str) -> dict[str, Any]:
-    profiles = []
-    for value in (left, right):
-        item = db.get_profile(valid_ror(value))
-        if not item:
-            raise HTTPException(404, f"Build profile {value} first")
-        profiles.append(item)
+    left_id, right_id = valid_ror(left), valid_ror(right)
+    profiles = list(await asyncio.gather(
+        _required_profile(left_id),
+        _required_profile(right_id),
+    ))
     # P1.8: a comparison that hides three of the eight categories, or puts a
     # "0" produced by a dead source next to a genuine "0", is not a comparison.
     comparable = all(p.get("profile_status", "complete") == "complete" for p in profiles)

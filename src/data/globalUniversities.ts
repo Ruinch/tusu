@@ -1,4 +1,4 @@
-import { ScholarshipCoverage, StudyField, TargetCountry, UniversityProgram } from '../types';
+import type { ScholarshipCoverage, StudyField, TargetCountry, UniversityProgram } from '../types/index.js';
 
 type Entry = {
   id: string; name: string; nativeName: string; country: TargetCountry; countryName: string; city: string; field: StudyField; programName: string; language: string; tuition: number; living: number; source: string; scholarship?: string; coverage?: ScholarshipCoverage;

@@ -9,37 +9,38 @@ import {
   ArrowRight,
   ArrowLeft,
   Plane,
-  ShieldCheck
+  ShieldCheck,
+  Sparkles
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 const STAGE6_COPY = {
   ru: {
-    code: '06 / ПЕРСОНАЛЬНЫЙ ROADMAP', mode: 'ПОКВАРТАЛЬНЫЙ ПЛАН', export: 'Экспорт дедлайнов в iCal (.ics)',
+    code: '06 / ПЕРСОНАЛЬНЫЙ ROADMAP', mode: 'ПОКВАРТАЛЬНЫЙ ПЛАН', export: 'Экспорт контрольных дат в iCal (.ics)',
     visaTitle: 'Виза: начинайте после оффера', visaText: 'TYSU.AI добавил визовый шаг в план, но финальный список документов всегда проверяйте на сайте посольства: правила, финансовые суммы и сроки меняются.', visaFlow: 'Оффер → финансы → страховка → запись',
-    empty: 'Чек-листы документов появятся здесь после того, как вы выберете программы кнопкой «Сравнить» в рекомендациях.',
+    empty: 'Выберите программы кнопкой «Сравнить», чтобы добавить их в персональный план.', verificationPending: 'Программы выбраны, но для целевого цикла пока нет проверенных дедлайнов. В план добавлены задачи проверки официальных страниц.',
     progress: 'Общий прогресс:', completed: (done: number, total: number) => `Выполнено ${done} из ${total} контрольных точек`, category: 'Категория:',
     categories: { all: 'Все', exams: 'Экзамены', documents: 'Документы и эссе', finance: 'Гранты и стипендии', activities: 'Внеучебная активность' },
     priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендованный' },
-    checklist: 'Документы и условия:', action: 'План действий:', back: 'Назад к сравнению', forward: 'Ключевое действие (этап 7)',
+    checklist: 'Документы и условия:', action: 'План действий:', planningDate: 'Личная контрольная дата', sourceDeadline: 'Проверенный дедлайн', back: 'Назад к сравнению', forward: 'Ключевое действие (этап 7)', coachTitle: 'Разобрать план с Chach AI', coachText: 'Получите персональный разбор незакрытых задач, рисков по срокам и следующего шага.', coachAction: 'Спросить AI-коуча', coachPrompt: 'Проанализируй мой текущий roadmap поступления. Назови три самые важные незакрытые задачи, объясни риски по срокам и предложи конкретный план на ближайшие 7 дней. Опирайся только на данные моего профиля, roadmap и переданные источники для проверки; если фактов недостаточно, скажи об этом прямо.',
   },
   kk: {
     code: '06 / ЖЕКЕ ЖОЛ КАРТАСЫ', mode: 'ТОҚСАНДЫҚ ЖОСПАР', export: 'Мерзімдерді iCal-ға экспорттау (.ics)',
     visaTitle: 'Виза: офферден кейін бастаңыз', visaText: 'TYSU.AI жоспарға виза қадамын қосты, бірақ соңғы құжаттар тізімін елшіліктің ресми сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгереді.', visaFlow: 'Оффер → қаржы → сақтандыру → жазылу',
-    empty: 'Ұсынымдарда бағдарламаларды «Салыстыру» түймесімен таңдағаннан кейін құжат чек-листері осында шығады.',
+    empty: 'Бағдарламаларды жеке жоспарға қосу үшін ұсынымдардан «Салыстыру» түймесімен таңдаңыз.', verificationPending: 'Бағдарламалар таңдалды, бірақ мақсатты циклдің тексерілген дедлайндары әзірге жоқ. Жоспарға ресми беттерді тексеру міндеттері қосылды.',
     progress: 'Жалпы прогресс:', completed: (done: number, total: number) => `${total} бақылау нүктесінің ${done} орындалды`, category: 'Санат:',
     categories: { all: 'Барлығы', exams: 'Емтихандар', documents: 'Құжаттар мен эссе', finance: 'Гранттар мен шәкіртақылар', activities: 'Сабақтан тыс белсенділік' },
     priorities: { critical: 'Шұғыл', important: 'Маңызды', recommended: 'Ұсынылған' },
-    checklist: 'Құжаттар мен талаптар:', action: 'Әрекет жоспары:', back: 'Салыстыруға оралу', forward: 'Негізгі әрекет (7-қадам)',
+    checklist: 'Құжаттар мен талаптар:', action: 'Әрекет жоспары:', planningDate: 'Жеке бақылау күні', sourceDeadline: 'Тексерілген дедлайн', back: 'Салыстыруға оралу', forward: 'Негізгі әрекет (7-қадам)', coachTitle: 'Жоспарды Chach AI-мен талдау', coachText: 'Аяқталмаған міндеттер, мерзім тәуекелдері және келесі қадам бойынша жеке талдау алыңыз.', coachAction: 'AI-коучтан сұрау', coachPrompt: 'Менің қазіргі оқуға түсу жол картамды талда. Ең маңызды үш аяқталмаған міндетті ата, мерзім тәуекелдерін түсіндір және алдағы 7 күнге нақты жоспар ұсын. Тек профилімдегі, жол картасындағы және берілген тексеру дереккөздеріндегі деректерге сүйен; фактілер жеткіліксіз болса, оны ашық айт.',
   },
   en: {
-    code: '06 / PERSONAL ROADMAP', mode: 'QUARTERLY PLAN', export: 'Export deadlines to iCal (.ics)',
+    code: '06 / PERSONAL ROADMAP', mode: 'QUARTERLY PLAN', export: 'Export milestone dates to iCal (.ics)',
     visaTitle: 'Visa: start after your offer', visaText: 'TYSU.AI added the visa step to your plan, but always check the final document list on the embassy website: rules, financial amounts and timelines change.', visaFlow: 'Offer → funds → insurance → appointment',
-    empty: 'Application checklists will appear here after you add programmes to comparison from the recommendations.',
+    empty: 'Select programmes with “Compare” to add them to your personal plan.', verificationPending: 'Programmes are selected, but no target-cycle deadlines are source-checked yet. The plan includes tasks to verify the official programme pages.',
     progress: 'Overall progress:', completed: (done: number, total: number) => `${done} of ${total} milestones completed`, category: 'Category:',
     categories: { all: 'All', exams: 'Exams', documents: 'Documents and essays', finance: 'Grants and scholarships', activities: 'Extracurricular activities' },
     priorities: { critical: 'Critical', important: 'Important', recommended: 'Recommended' },
-    checklist: 'Documents and requirements:', action: 'Action plan:', back: 'Back to comparison', forward: 'Next key action (Step 7)',
+    checklist: 'Documents and requirements:', action: 'Action plan:', planningDate: 'Personal planning date', sourceDeadline: 'Source-checked deadline', back: 'Back to comparison', forward: 'Next key action (Step 7)', coachTitle: 'Review the plan with Chach AI', coachText: 'Get a personal review of unfinished tasks, deadline risks and your next move.', coachAction: 'Ask the AI coach', coachPrompt: 'Review my current admissions roadmap. Identify the three most important unfinished tasks, explain deadline risks, and give me a concrete plan for the next 7 days. Use only my profile, roadmap and supplied verification sources; state clearly when evidence is missing.',
   },
 } satisfies Record<AppLanguage, Record<string, unknown>>;
 
@@ -64,6 +65,7 @@ export const Stage6Roadmap: React.FC = () => {
   const quarters = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
   const needsVisa = profile.targetCountries.some(country => country !== 'kz');
   const applicationChecklists = roadmapTasks.filter(task => task.id.startsWith('apply-'));
+  const verificationTasks = roadmapTasks.filter(task => task.id.startsWith('verify-cycle-'));
 
   const handleToggle = (taskId: string, currentStatus: boolean) => {
     toggleTaskCompletion(taskId);
@@ -74,6 +76,10 @@ export const Stage6Roadmap: React.FC = () => {
         origin: { y: 0.7 }
       });
     }
+  };
+
+  const openAiCoach = () => {
+    window.dispatchEvent(new CustomEvent('open-chach', { detail: { prompt: copy.coachPrompt } }));
   };
 
   const getPriorityBadge = (priority: RoadmapTask['priority']) => {
@@ -142,7 +148,7 @@ export const Stage6Roadmap: React.FC = () => {
 
       {applicationChecklists.length === 0 && (
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 px-5 py-4 text-sm text-zinc-400">
-          {copy.empty}
+          {verificationTasks.length > 0 ? copy.verificationPending : copy.empty}
         </div>
       )}
 
@@ -165,6 +171,28 @@ export const Stage6Roadmap: React.FC = () => {
           />
         </div>
       </div>
+
+      <section className="rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/25 via-zinc-900/60 to-zinc-950 p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-white">{copy.coachTitle}</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">{copy.coachText}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openAiCoach}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300"
+          >
+            <Sparkles className="h-4 w-4" />
+            {copy.coachAction}
+          </button>
+        </div>
+      </section>
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
@@ -281,8 +309,8 @@ export const Stage6Roadmap: React.FC = () => {
 
                           <div className="flex items-center gap-2">
                             {getPriorityBadge(task.priority)}
-                            <span className="text-[11px] font-mono text-zinc-400">
-                              {task.dueLabel}
+                            <span className="text-[11px] font-mono text-zinc-400" title={task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}>
+                              {task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}: {task.dueLabel}
                             </span>
                           </div>
                         </div>

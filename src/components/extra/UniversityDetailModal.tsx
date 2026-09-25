@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
+import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
 import {
@@ -15,11 +16,11 @@ import {
 export const UniversityDetailModal: React.FC = () => {
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    closeLabel: 'Университет мәліметтерін жабу', programmeInfo: 'Бағдарлама деректері ресми дереккөзбен тексерілді', strengths: 'Бағдарламаның артықшылықтары:', funding: 'Қаржыландыру', thresholds: 'Қабылдау шектері:', minGpa: 'Мин. GPA', admissions: 'Қабылдау мерзімі:', semester: 'Оқу басталуы:', autumn: 'Күз', career: 'Мансап бағыты:', official: 'Ресми сайт', explore: 'Кампусты зерттеу', essay: 'Эссе дайындау', close: 'Жабу', full: 'Толық қаржыландыру', partial: 'Ішінара қаржыландыру', competitive: 'Конкурстық қаржыландыру',
+    closeLabel: 'Университет мәліметтерін жабу', programmeInfo: 'Бағдарлама деректері ресми дереккөзбен тексерілді', strengths: 'Бағдарлама туралы:', funding: 'Қаржыландыру', thresholds: 'Қабылдау шектері:', minGpa: 'Мин. GPA', admissions: 'Қабылдау мерзімі:', targetCycle: 'Мақсатты цикл:', career: 'Мансап бағыты:', official: 'Ресми сайт', explore: 'TYSU Atlas-та зерттеу', essay: 'Эссе дайындау', close: 'Жабу', full: 'Толық қаржыландыру', partial: 'Ішінара қаржыландыру', competitive: 'Конкурстық қаржыландыру',
   } : language === 'en' ? {
-    closeLabel: 'Close university details', programmeInfo: 'Programme data checked against an official source', strengths: 'Programme strengths:', funding: 'Funding', thresholds: 'Entry thresholds:', minGpa: 'Min. GPA', admissions: 'Admission deadline:', semester: 'Start term:', autumn: 'Autumn', career: 'Career direction:', official: 'Official website', explore: 'Explore campus', essay: 'Draft an essay', close: 'Close', full: 'Full funding', partial: 'Partial funding', competitive: 'Competitive funding',
+    closeLabel: 'Close university details', programmeInfo: 'Programme data checked against an official source', strengths: 'About the programme:', funding: 'Funding', thresholds: 'Entry thresholds:', minGpa: 'Min. GPA', admissions: 'Admission deadline:', targetCycle: 'Target cycle:', career: 'Career direction:', official: 'Official website', explore: 'Explore in TYSU Atlas', essay: 'Draft an essay', close: 'Close', full: 'Full funding', partial: 'Partial funding', competitive: 'Competitive funding',
   } : {
-    closeLabel: 'Закрыть детали университета', programmeInfo: 'Данные программы проверены по официальному источнику', strengths: 'Преимущества программы:', funding: 'Финансирование', thresholds: 'Входные пороги:', minGpa: 'Мин. GPA', admissions: 'Сроки приёма:', semester: 'Семестр начала:', autumn: 'Осень', career: 'Карьерный вектор:', official: 'Официальный сайт', explore: 'Исследовать кампус', essay: 'Составить эссе', close: 'Закрыть', full: 'Полное финансирование', partial: 'Частичное финансирование', competitive: 'Конкурсное финансирование',
+    closeLabel: 'Закрыть детали университета', programmeInfo: 'Данные программы проверены по официальному источнику', strengths: 'О программе:', funding: 'Финансирование', thresholds: 'Входные пороги:', minGpa: 'Мин. GPA', admissions: 'Сроки приёма:', targetCycle: 'Целевой цикл:', career: 'Карьерный вектор:', official: 'Официальный сайт', explore: 'Исследовать в TYSU Atlas', essay: 'Составить эссе', close: 'Закрыть', full: 'Полное финансирование', partial: 'Частичное финансирование', competitive: 'Конкурсное финансирование',
   };
   const {
     selectedUniForDetail,
@@ -33,8 +34,27 @@ export const UniversityDetailModal: React.FC = () => {
 
   const uni = selectedUniForDetail;
   const localizedUniversity = getLocalizedUniversityData(uni, language);
-  const deadline = formatDate(getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).date, language);
-  const strengths = language === 'ru' ? uni.keyStrengths : [localizedUniversity.careerProspects, localizedUniversity.scholarshipDetails];
+  const sourceCheckedForTargetCycle = isSourceCheckedForTargetCycle(uni, profile.targetYear);
+  const evidenceCopy = language === 'kk' ? {
+    planning: 'Жоспарлық жазба — осы цикл үшін қайта тексеріңіз',
+    verify: 'Ағымдағы бағдарлама бетінен тексеріңіз',
+    noNumbers: 'Бұл цикл үшін расталған сандық дерек жоқ',
+  } : language === 'en' ? {
+    planning: 'Planning record — recheck for this cycle',
+    verify: 'Verify on the current programme page',
+    noNumbers: 'No source-checked numeric data for this cycle',
+  } : {
+    planning: 'Планировочная запись — перепроверьте для этого цикла',
+    verify: 'Проверьте на актуальной странице программы',
+    noNumbers: 'Нет проверенных числовых данных для этого цикла',
+  };
+  const deadlineData = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear);
+  const deadline = sourceCheckedForTargetCycle
+    ? language === 'ru' ? uni.deadlineLabel : `${formatDate(deadlineData.date, language)} — ${language === 'kk' ? 'барлық санаттарды дереккөзден тексеріңіз' : 'check the source for every intake category'}`
+    : evidenceCopy.verify;
+  const strengths = sourceCheckedForTargetCycle && language === 'ru'
+    ? uni.keyStrengths
+    : [evidenceCopy.planning, localizedUniversity.careerProspects];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -46,9 +66,9 @@ export const UniversityDetailModal: React.FC = () => {
               <h3 className="text-lg font-bold text-white">{uni.name}</h3>
               <span className="text-xs text-zinc-400">({uni.nativeName})</span>
             </div>
-            <div className="text-xs font-semibold text-zinc-300 mt-0.5">{uni.programName}</div>
+            <div className="text-xs font-semibold text-zinc-300 mt-0.5">{localizedUniversity.programName}</div>
             <div className="text-[11px] font-mono text-zinc-500 mt-1">
-              {uni.city}, {localizedUniversity.countryName} • {language === 'ru' ? uni.ranking : copy.programmeInfo}
+              {localizedUniversity.city}, {localizedUniversity.countryName} • {sourceCheckedForTargetCycle ? copy.programmeInfo : evidenceCopy.planning}
             </div>
           </div>
 
@@ -82,30 +102,36 @@ export const UniversityDetailModal: React.FC = () => {
           </div>
 
           {/* Scholarship & Funding */}
-          <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
-              {copy.funding}: {language === 'ru' ? uni.scholarshipName : copy[uni.scholarshipCoverage]}
+          {sourceCheckedForTargetCycle ? (
+            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                {copy.funding}: {language === 'ru' ? uni.scholarshipName : copy[uni.scholarshipCoverage]}
+              </div>
+              <p className="text-zinc-300 leading-relaxed">
+                {localizedUniversity.scholarshipDetails}
+              </p>
             </div>
-            <p className="text-zinc-300 leading-relaxed">
-              {localizedUniversity.scholarshipDetails}
-            </p>
-          </div>
+          ) : (
+            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300">{evidenceCopy.noNumbers}</div>
+          )}
 
           {/* Requirements & Deadlines */}
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1 font-mono text-[11px]">
               <div className="text-zinc-400 font-semibold uppercase text-[10px]">{copy.thresholds}</div>
-              <div className="text-zinc-200">• {copy.minGpa}: {uni.minGpa}</div>
-              <div className="text-zinc-200">• IELTS: {uni.minIelts}+</div>
-              {uni.minSat && <div className="text-zinc-200">• SAT: {uni.minSat}+</div>}
-              {uni.minEnt && <div className="text-zinc-200">• {language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'}: {uni.minEnt}+</div>}
+              {sourceCheckedForTargetCycle ? <>
+                <div className="text-zinc-200">• {copy.minGpa}: {uni.minGpa}</div>
+                <div className="text-zinc-200">• IELTS: {uni.minIelts}+</div>
+                {uni.minSat && <div className="text-zinc-200">• SAT: {uni.minSat}+</div>}
+                {uni.minEnt && <div className="text-zinc-200">• {language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'}: {uni.minEnt}+</div>}
+              </> : <div className="text-zinc-300">{evidenceCopy.noNumbers}</div>}
             </div>
 
             <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
               <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">{copy.admissions}</div>
               <div className="font-semibold text-zinc-200">{deadline}</div>
               <div className="text-[11px] text-zinc-400 mt-1">
-                {copy.semester} {copy.autumn} {profile.targetYear}
+                {copy.targetCycle} {profile.targetYear}
               </div>
             </div>
           </div>
@@ -147,7 +173,6 @@ export const UniversityDetailModal: React.FC = () => {
             </button>
             <button
               onClick={() => {
-                setSelectedUniForDetail(null);
                 setIsEssayModalOpen(true);
               }}
               className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex items-center gap-1.5 cursor-pointer"

@@ -13,11 +13,11 @@ import {
 export const CalendarExportModal: React.FC = () => {
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    title: 'Бақылау мерзімдерінің күнтізбесі', subtitle: 'Жеке кестені iCal / Google Calendar форматына экспорттау', count: (value: number) => `${value} мерзім бір файлда`, includes: 'Емтихан күндері, университет пен шәкіртақы мерзімдері кіреді.', download: '.ICS жүктеу', guide: 'Синхрондау нұсқаулығы:', apple: 'Жүктелген .ics файлын ашып, «Барлығын қосу» түймесін басыңыз.', google: 'Google Calendar параметрлері → «Импорт және экспорт» → Файлды жүктеу.', events: 'Оқиғалар тізімі:', close: 'Жабу', closeLabel: 'Күнтізбе терезесін жабу',
+    title: 'Жоспар күнтізбесі', subtitle: 'Жеке кестені iCal / Google Calendar форматына экспорттау', count: (value: number) => `${value} бақылау нүктесі бір файлда`, includes: 'Жеке жоспар күндері және тек дереккөзбен расталған университет дедлайндары кіреді.', download: '.ICS жүктеу', guide: 'Синхрондау нұсқаулығы:', apple: 'Жүктелген .ics файлын ашып, «Барлығын қосу» түймесін басыңыз.', google: 'Google Calendar параметрлері → «Импорт және экспорт» → Файлды жүктеу.', events: 'Оқиғалар тізімі:', planning: 'Жоспарлы', verified: 'Расталған дедлайн', close: 'Жабу', closeLabel: 'Күнтізбе терезесін жабу',
   } : language === 'en' ? {
-    title: 'Milestone calendar', subtitle: 'Export your personalised schedule to iCal / Google Calendar', count: (value: number) => `${value} deadlines in one file`, includes: 'Includes test dates, university deadlines and scholarship milestones.', download: 'Download .ICS', guide: 'How to sync:', apple: 'Open the downloaded .ics file and choose “Add All”.', google: 'Google Calendar settings → “Import & export” → Upload a file.', events: 'Event list:', close: 'Close', closeLabel: 'Close calendar window',
+    title: 'Milestone calendar', subtitle: 'Export your personalised schedule to iCal / Google Calendar', count: (value: number) => `${value} milestones in one file`, includes: 'Includes personal planning dates and only source-checked university deadlines.', download: 'Download .ICS', guide: 'How to sync:', apple: 'Open the downloaded .ics file and choose “Add All”.', google: 'Google Calendar settings → “Import & export” → Upload a file.', events: 'Event list:', planning: 'Planning', verified: 'Verified deadline', close: 'Close', closeLabel: 'Close calendar window',
   } : {
-    title: 'Календарь контрольных дедлайнов', subtitle: 'Экспорт персонального расписания в iCal / Google Calendar', count: (value: number) => `${value} дедлайнов в одном файле`, includes: 'Включает даты тестов, дедлайны вузов и стипендий.', download: 'Скачать .ICS', guide: 'Инструкция по синхронизации:', apple: 'Откройте скачанный файл .ics и нажмите «Добавить все».', google: 'Настройки Google Календаря → «Импорт и экспорт» → Загрузить файл.', events: 'Список событий:', close: 'Закрыть', closeLabel: 'Закрыть окно календаря',
+    title: 'Календарь контрольных точек', subtitle: 'Экспорт персонального расписания в iCal / Google Calendar', count: (value: number) => `${value} контрольных точек в одном файле`, includes: 'Включает личные плановые даты и только проверенные дедлайны вузов.', download: 'Скачать .ICS', guide: 'Инструкция по синхронизации:', apple: 'Откройте скачанный файл .ics и нажмите «Добавить все».', google: 'Настройки Google Календаря → «Импорт и экспорт» → Загрузить файл.', events: 'Список событий:', planning: 'Плановая', verified: 'Проверенный дедлайн', close: 'Закрыть', closeLabel: 'Закрыть окно календаря',
   };
   const {
     isCalendarModalOpen,
@@ -117,7 +117,7 @@ export const CalendarExportModal: React.FC = () => {
                     <span className="truncate text-zinc-200">{t.title}</span>
                   </div>
                   <span className="font-mono text-[10px] text-zinc-400 shrink-0">
-                    {t.dueLabel}
+                    {t.dateKind === 'source_deadline' ? copy.verified : copy.planning} · {t.dueLabel}
                   </span>
                 </div>
               ))}

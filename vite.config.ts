@@ -10,10 +10,27 @@ export default defineConfig(({ mode }) => {
   const publicSupabaseUrl = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || ''
   const publicSupabaseKey = env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
   const serverEnv = { ...process.env, ...env }
+  const atlasLocalUrl = env.TYSU_ATLAS_LOCAL_URL || 'http://127.0.0.1:8765'
+  const atlasProxy = { target: atlasLocalUrl, changeOrigin: true }
   return {
     define: {
       __TYSU_SUPABASE_URL__: JSON.stringify(publicSupabaseUrl),
       __TYSU_SUPABASE_PUBLIC_KEY__: JSON.stringify(publicSupabaseKey)
+    },
+    server: {
+      // Production is same-origin automatically. During `npm run dev`, these
+      // paths reach the locally running Python module without exposing a
+      // browser-side Atlas URL.
+      proxy: {
+        '/api/health': atlasProxy,
+        '/api/integrations': atlasProxy,
+        '/api/institutions': atlasProxy,
+        '/api/search': atlasProxy,
+        '/api/atlas': atlasProxy,
+        '/api/profiles': atlasProxy,
+        '/api/assets': atlasProxy,
+        '/api/compare': atlasProxy,
+      },
     },
     plugins: [
       react(),
@@ -35,7 +52,7 @@ export default defineConfig(({ mode }) => {
                 else if (value !== undefined) headers.set(name, value)
               }
               const method = req.method || 'GET'
-              const request = new Request('http://localhost/api/chach', {
+              const request = new Request(`http://${req.headers.host || 'localhost:5173'}/api/chach`, {
                 method,
                 headers,
                 body: method === 'GET' || method === 'HEAD' ? undefined : rawBody,

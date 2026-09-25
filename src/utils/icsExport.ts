@@ -1,4 +1,4 @@
-import { RoadmapTask } from '../types';
+import type { RoadmapTask } from '../types/index.js';
 import type { AppLanguage } from '../context/LanguageContext';
 
 /**
@@ -6,10 +6,10 @@ import type { AppLanguage } from '../context/LanguageContext';
  */
 export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', language: AppLanguage = 'ru') {
   const copy = language === 'kk'
-    ? { applicant: 'Талапкер', prefix: 'Оқуға түсу', priority: 'Басымдық', calendar: 'Оқуға түсу жолы', product: 'Жеке оқуға түсу жоспары', priorities: { critical: 'Шұғыл', important: 'Маңызды', recommended: 'Ұсынылған' } }
+    ? { applicant: 'Талапкер', prefix: 'Оқуға түсу', priority: 'Басымдық', dateType: 'Күн түрі', planning: 'Жеке жоспарлы күн', verified: 'Дереккөзбен расталған дедлайн', calendar: 'Оқуға түсу жолы', product: 'Жеке оқуға түсу жоспары', priorities: { critical: 'Шұғыл', important: 'Маңызды', recommended: 'Ұсынылған' } }
     : language === 'en'
-      ? { applicant: 'Applicant', prefix: 'Admissions', priority: 'Priority', calendar: 'Admissions roadmap', product: 'Personal Admissions Roadmap', priorities: { critical: 'Critical', important: 'Important', recommended: 'Recommended' } }
-      : { applicant: 'Абитуриент', prefix: 'Поступление', priority: 'Приоритет', calendar: 'Маршрут поступления', product: 'Персональный план поступления', priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендованный' } };
+      ? { applicant: 'Applicant', prefix: 'Admissions', priority: 'Priority', dateType: 'Date type', planning: 'Personal planning date', verified: 'Source-checked deadline', calendar: 'Admissions roadmap', product: 'Personal Admissions Roadmap', priorities: { critical: 'Critical', important: 'Important', recommended: 'Recommended' } }
+      : { applicant: 'Абитуриент', prefix: 'Поступление', priority: 'Приоритет', dateType: 'Тип даты', planning: 'Личная плановая дата', verified: 'Проверенный по источнику дедлайн', calendar: 'Маршрут поступления', product: 'Персональный план поступления', priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендованный' } };
   const displayName = studentName.trim() || copy.applicant;
   const exportedAt = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const events = tasks.map((task) => {
@@ -25,8 +25,8 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', l
       `DTSTART;VALUE=DATE:${cleanDate}`,
       `DTEND;VALUE=DATE:${endDate}`,
       `SUMMARY:${escapeIcsText(`[${copy.prefix}] ${task.title}`)}`,
-      `DESCRIPTION:${escapeIcsText(`${task.description}\n${copy.priority}: ${copy.priorities[task.priority]}`)}`,
-      `STATUS:${task.isCompleted ? 'COMPLETED' : 'CONFIRMED'}`,
+      `DESCRIPTION:${escapeIcsText(`${task.description}\n${copy.dateType}: ${task.dateKind === 'source_deadline' ? copy.verified : copy.planning}\n${copy.priority}: ${copy.priorities[task.priority]}`)}`,
+      `STATUS:${task.isCompleted ? 'COMPLETED' : task.dateKind === 'source_deadline' ? 'CONFIRMED' : 'TENTATIVE'}`,
       'END:VEVENT'
     ].join('\r\n');
   }).join('\r\n');
@@ -47,7 +47,7 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', l
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `tysu-ai-deadlines-${cleanFilename(displayName)}.ics`);
+  link.setAttribute('download', `tysu-ai-roadmap-${cleanFilename(displayName)}.ics`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

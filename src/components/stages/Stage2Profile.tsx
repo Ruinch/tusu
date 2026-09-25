@@ -5,6 +5,7 @@ import { AdmissionScope, StudyField, TargetCountry, BudgetTier, EducationLevel, 
 import { ENT_COMBINATIONS, getEntCombination } from '../../data/entCombinations';
 import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { countryLabels, entCombinationCopy, studyFieldLabels, targetCountryOptions } from '../../i18n/localizedData';
+import { AiQuickIntake } from '../profile/AiQuickIntake';
 import {
   User,
   GraduationCap,
@@ -156,6 +157,8 @@ export const Stage2Profile: React.FC = () => {
       </div>
 
       <div className="profile-form-shell bg-zinc-900/40 border border-zinc-800/90 rounded-2xl p-6 sm:p-8 space-y-8 backdrop-blur-sm">
+        <AiQuickIntake language={language} profile={profile} updateProfile={updateProfile} />
+
         {/* Section 1: Базовые данные */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">

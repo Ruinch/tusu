@@ -1,8 +1,10 @@
-import { UserProfile, UniversityProgram, ScoredRecommendation, DiagnosticReport, RecommendationTier } from '../types';
-import { UNIVERSITIES } from '../data/universities';
-import { getEntCombination } from '../data/entCombinations';
-import type { AppLanguage } from '../context/LanguageContext';
-import { getLocalizedUniversityData, studyFieldLabels } from '../i18n/localizedData';
+import type { UserProfile, UniversityProgram, ScoredRecommendation, DiagnosticReport, RecommendationTier } from '../types/index.js';
+import { UNIVERSITIES } from '../data/universities.js';
+import { getEntCombination } from '../data/entCombinations.js';
+import { getLocalizedUniversityData, studyFieldLabels } from '../i18n/localizedData.js';
+import { isSourceCheckedForTargetCycle } from './catalogEvidence.js';
+
+type AppLanguage = 'ru' | 'kk' | 'en';
 
 const localized = <Value,>(language: AppLanguage, values: Record<AppLanguage, Value>) => values[language];
 
@@ -17,17 +19,11 @@ export function normalizeGpa(gpa: number, scale: '4.0' | '5.0'): number {
 }
 
 export function getBestLanguageTest(profile: UserProfile): { label: string; ieltsEquivalent: number } | null {
-  const tests: { label: string; ieltsEquivalent: number }[] = [];
-  if (profile.ielts !== null) tests.push({ label: `IELTS ${profile.ielts}`, ieltsEquivalent: profile.ielts });
-  if (profile.toefl !== null) {
-    const equivalent = profile.toefl >= 110 ? 7.5 : profile.toefl >= 100 ? 7 : profile.toefl >= 90 ? 6.5 : profile.toefl >= 78 ? 6 : profile.toefl >= 60 ? 5.5 : 5;
-    tests.push({ label: `TOEFL iBT ${profile.toefl}`, ieltsEquivalent: equivalent });
-  }
-  if (profile.duolingo !== null) {
-    const equivalent = profile.duolingo >= 135 ? 7.5 : profile.duolingo >= 125 ? 7 : profile.duolingo >= 115 ? 6.5 : profile.duolingo >= 105 ? 6 : profile.duolingo >= 95 ? 5.5 : 5;
-    tests.push({ label: `Duolingo English Test ${profile.duolingo}`, ieltsEquivalent: equivalent });
-  }
-  return tests.sort((a, b) => b.ieltsEquivalent - a.ieltsEquivalent)[0] ?? null;
+  // The catalogue currently stores only IELTS thresholds. Never invent a
+  // universal TOEFL/DET conversion or assume a programme accepts either test.
+  return profile.ielts === null
+    ? null
+    : { label: `IELTS ${profile.ielts}`, ieltsEquivalent: profile.ielts };
 }
 
 /**
@@ -53,6 +49,7 @@ export function computeRecommendations(
 
   const scoredList: ScoredRecommendation[] = scopedUniversities.map((uni) => {
     const localizedUniversity = getLocalizedUniversityData(uni, language);
+    const sourceCheckedForTargetCycle = isSourceCheckedForTargetCycle(uni, profile.targetYear);
     let score = 50; // Базовый скор
     const matchReasons: string[] = [];
     const risks: string[] = [];
@@ -63,9 +60,9 @@ export function computeRecommendations(
     if (fieldMatch) {
       score += 20;
       matchReasons.push(localized(language, {
-        ru: `Программа точно соответствует интересу: ${uni.programName}`,
-        kk: `Бағдарлама таңдалған бағытқа дәл сәйкес келеді: ${uni.programName}`,
-        en: `The programme directly matches your chosen field: ${uni.programName}`,
+        ru: `Программа точно соответствует интересу: ${localizedUniversity.programName}`,
+        kk: `Бағдарлама таңдалған бағытқа дәл сәйкес келеді: ${localizedUniversity.programName}`,
+        en: `The programme directly matches your chosen field: ${localizedUniversity.programName}`,
       }));
     } else {
       score -= 15;
@@ -79,39 +76,42 @@ export function computeRecommendations(
       score -= 25; // Если страна вообще не выбрана пользователем
     }
 
+    // Numeric requirements affect the fit index only when this exact target
+    // cycle was source-checked. Planning catalogue placeholders never do.
+    if (sourceCheckedForTargetCycle) {
     // 3. Академическая успеваемость (GPA)
     if (normGpa >= uni.minGpa) {
       score += 15;
       matchReasons.push(localized(language, {
-        ru: `Ваш средний балл (${profile.gpa.toFixed(2)}) выше проходного (${uni.minGpa})`,
-        kk: `Орташа балыңыз (${profile.gpa.toFixed(2)}) ең төменгі талаптан (${uni.minGpa}) жоғары`,
-        en: `Your GPA (${profile.gpa.toFixed(2)}) is above the minimum (${uni.minGpa})`,
+        ru: `Ваш GPA, приведённый к шкале 5 (${normGpa.toFixed(2)}/5), не ниже каталогового минимума (${uni.minGpa}/5)`,
+        kk: `5 балдық шкалаға келтірілген GPA (${normGpa.toFixed(2)}/5) каталог минимумынан (${uni.minGpa}/5) төмен емес`,
+        en: `Your GPA normalized to a 5-point scale (${normGpa.toFixed(2)}/5) meets the catalogue minimum (${uni.minGpa}/5)`,
       }));
     } else {
       score -= 20;
       risks.push(localized(language, {
-        ru: `Текущий GPA (${profile.gpa.toFixed(2)}) ниже желаемого минимума вуза (${uni.minGpa})`,
-        kk: `Қазіргі GPA (${profile.gpa.toFixed(2)}) университеттің қалаған минимумынан (${uni.minGpa}) төмен`,
-        en: `Your current GPA (${profile.gpa.toFixed(2)}) is below the university’s preferred minimum (${uni.minGpa})`,
+        ru: `GPA по шкале 5 (${normGpa.toFixed(2)}/5) ниже каталогового минимума (${uni.minGpa}/5)`,
+        kk: `5 балдық шкаладағы GPA (${normGpa.toFixed(2)}/5) каталог минимумынан (${uni.minGpa}/5) төмен`,
+        en: `Your GPA on a 5-point scale (${normGpa.toFixed(2)}/5) is below the catalogue minimum (${uni.minGpa}/5)`,
       }));
     }
 
     // 4. Языковой тест (IELTS)
-    if (uni.country !== 'kz' && uni.minIelts > 0 && languageTest && languageTest.ieltsEquivalent >= uni.minIelts) {
+    if (uni.minIelts > 0 && languageTest && languageTest.ieltsEquivalent >= uni.minIelts) {
       score += 15;
       matchReasons.push(localized(language, {
         ru: `${languageTest.label} закрывает языковое требование (эквивалент IELTS ${uni.minIelts}+)`,
         kk: `${languageTest.label} тіл талабын орындайды (IELTS баламасы ${uni.minIelts}+)`,
         en: `${languageTest.label} meets the language requirement (IELTS equivalent ${uni.minIelts}+)`,
       }));
-    } else if (uni.country !== 'kz' && uni.minIelts > 0 && languageTest) {
+    } else if (uni.minIelts > 0 && languageTest) {
       score -= 15;
       risks.push(localized(language, {
         ru: `${languageTest.label} ниже требуемого языкового уровня (эквивалент IELTS ${uni.minIelts}+)`,
         kk: `${languageTest.label} қажетті тіл деңгейінен төмен (IELTS баламасы ${uni.minIelts}+)`,
         en: `${languageTest.label} is below the required language level (IELTS equivalent ${uni.minIelts}+)`,
       }));
-    } else if (uni.country !== 'kz' && uni.minIelts > 0) {
+    } else if (uni.minIelts > 0) {
       // IELTS не сдан
       risks.push(localized(language, {
         ru: `Сертификат IELTS пока не сдан (для поступления нужен балл от ${uni.minIelts})`,
@@ -134,6 +134,13 @@ export function computeRecommendations(
         score -= 5;
       }
     }
+    } else {
+      risks.push(localized(language, {
+        ru: `Требования, стоимость и дедлайн для цикла ${profile.targetYear} ещё не сверены с актуальным источником; текущий индекс учитывает только направление, географию и данные вашего профиля.`,
+        kk: `${profile.targetYear} цикліне арналған талаптар, құн және мерзім өзекті дереккөзбен әлі тексерілмеген; қазіргі индекс тек бағытты, географияны және профиль деректерін ескереді.`,
+        en: `Requirements, costs and the deadline for the ${profile.targetYear} cycle have not yet been source-checked; the current index uses only field, geography and your own profile data.`,
+      }));
+    }
 
     // NUET — отдельный трек NU. Он не объявляется автоматической заменой SAT:
     // проходной балл и доступные способы подачи меняются по циклам приема.
@@ -153,20 +160,32 @@ export function computeRecommendations(
       matchReasons.push(localized(language, { ru: `A-Level / UCAS Tariff (${extraExams.a_level_ucas}) усиливает академический профиль.`, kk: `A-Level / UCAS Tariff (${extraExams.a_level_ucas}) академиялық профильді күшейтеді.`, en: `A-Level / UCAS Tariff (${extraExams.a_level_ucas}) strengthens your academic profile.` }));
     }
 
-    if (uni.country === 'kz' && uni.minEnt) {
+    if (sourceCheckedForTargetCycle && uni.country === 'kz' && uni.minEnt) {
       if (profile.ent && profile.ent >= uni.minEnt) {
         score += 20;
         matchReasons.push(localized(language, { ru: `Балл ЕНТ ${profile.ent} выше ориентира программы; конкурс грантов остаётся отдельным конкурсом`, kk: `ҰБТ ${profile.ent} бағдарлама бағдарынан жоғары; грант конкурсы бөлек өткізіледі`, en: `UNT ${profile.ent} is above the programme benchmark; the state-grant competition remains separate` }));
       } else if (profile.ent && profile.ent < uni.minEnt) {
         score -= 20;
         risks.push(localized(language, { ru: `Балл ЕНТ ${profile.ent} рискован для гранта (желательно ${uni.minEnt}+)`, kk: `ҰБТ ${profile.ent} грант үшін тәуекелді (ұсынылатын нәтиже ${uni.minEnt}+)`, en: `UNT ${profile.ent} is risky for a grant (recommended ${uni.minEnt}+)` }));
+      } else {
+        score -= 10;
+        risks.push(localized(language, { ru: `Результат ЕНТ не указан; для этого маршрута в каталоге есть порог ${uni.minEnt}+`, kk: `ҰБТ нәтижесі көрсетілмеген; каталогта бұл бағыт үшін ${uni.minEnt}+ шегі бар`, en: `No UNT result is recorded; the catalogue lists a ${uni.minEnt}+ threshold for this route` }));
       }
     }
 
     // 6. Олимпиады и внеучебная деятельность
     if (profile.olympiadLevel === 'republic' || profile.olympiadLevel === 'international') {
       score += 15;
-      matchReasons.push(localized(language, { ru: 'Олимпиадный опыт даёт преимущество при конкурсной оценке портфолио', kk: 'Олимпиада тәжірибесі портфолионы конкурстық бағалауда артықшылық береді', en: 'Olympiad experience can strengthen a portfolio-based selection' }));
+      matchReasons.push(localized(language, { ru: 'Олимпиадный опыт учтён как общий профильный сигнал; проверьте, рассматривает ли его эта программа', kk: 'Олимпиада тәжірибесі жалпы профильдік белгі ретінде есептелді; бұл бағдарлама оны қарастыра ма — тексеріңіз', en: 'Olympiad experience is counted as a general profile signal; verify whether this programme considers it' }));
+    }
+
+    if (profile.hasVolunteeringOrProjects) {
+      score += 5;
+      matchReasons.push(localized(language, {
+        ru: 'Проекты или волонтёрство учтены как общий профильный сигнал, а не подтверждённое требование программы',
+        kk: 'Жобалар немесе волонтёрлік жалпы профильдік белгі ретінде есептелді, бұл бағдарламаның расталған талабы емес',
+        en: 'Projects or volunteering are counted as a general profile signal, not a confirmed programme requirement',
+      }));
     }
 
     // У творческих, спортивных и военных треков есть обязательные этапы,
@@ -185,11 +204,12 @@ export function computeRecommendations(
     }
 
     // 7. Финансовое соответствие (Бюджет)
+    if (sourceCheckedForTargetCycle) {
     if (uni.scholarshipAvailable) {
       scholarships.push(`${uni.scholarshipName}: ${localizedUniversity.scholarshipDetails}`);
     }
 
-    const hasFullFundingPath = uni.tuitionUsdPerYear === 0 || uni.scholarshipCoverage === 'full';
+    const hasFullFundingPath = uni.scholarshipCoverage === 'full';
 
     if (profile.budget === 'grant_only') {
       if (hasFullFundingPath) {
@@ -203,17 +223,19 @@ export function computeRecommendations(
             : localized(language, { ru: `Стоимость обучения ($${uni.tuitionUsdPerYear}/год) не соответствует нулевому бюджету`, kk: `Оқу құны ($${uni.tuitionUsdPerYear}/жыл) нөлдік бюджетке сәйкес келмейді`, en: `Tuition ($${uni.tuitionUsdPerYear}/year) does not fit a zero-tuition budget` })
         );
       }
-    } else if (profile.budget === 'low_5k') {
-      if (uni.tuitionUsdPerYear <= 5000) {
+    } else {
+      const annualLimit = profile.budget === 'low_5k' ? 5_000 : profile.budget === 'mid_15k' ? 15_000 : Number.POSITIVE_INFINITY;
+      if (uni.tuitionUsdPerYear <= annualLimit) {
         score += 10;
       } else if (!hasFullFundingPath) {
         score -= 20;
-        risks.push(localized(language, { ru: `Стоимость программы ($${uni.tuitionUsdPerYear}) превышает комфортный лимит ($5,000/год), а полного покрытия нет.`, kk: `Бағдарлама құны ($${uni.tuitionUsdPerYear}) қолайлы шектен ($5,000/жыл) жоғары және толық қаржыландыру жоқ.`, en: `Programme tuition ($${uni.tuitionUsdPerYear}) exceeds the comfortable limit ($5,000/year), with no full-funding path.` }));
+        risks.push(localized(language, { ru: `Стоимость программы ($${uni.tuitionUsdPerYear}) превышает выбранный лимит ($${annualLimit.toLocaleString('en-US')}/год), а полного покрытия нет.`, kk: `Бағдарлама құны ($${uni.tuitionUsdPerYear}) таңдалған шектен ($${annualLimit.toLocaleString('en-US')}/жыл) жоғары және толық қаржыландыру жоқ.`, en: `Programme tuition ($${uni.tuitionUsdPerYear}) exceeds the selected limit ($${annualLimit.toLocaleString('en-US')}/year), with no full-funding path.` }));
       }
+    }
     }
 
     // Нормализация скора в диапазон 20 - 98
-    const finalScore = Math.max(20, Math.min(98, Math.round(score)));
+    const finalScore = Math.max(20, Math.min(sourceCheckedForTargetCycle ? 98 : 70, Math.round(score)));
 
     // Определение категории (Dream / Target / Safety)
     let tier: RecommendationTier = 'target';
@@ -221,7 +243,10 @@ export function computeRecommendations(
 
     const hasUnmetRequirement = risks.length > 0;
 
-    if (!hasUnmetRequirement && finalScore >= 75) {
+    if (!sourceCheckedForTargetCycle) {
+      tier = finalScore >= 60 ? 'target' : 'dream';
+      chanceCategory = 'competition_uncertain';
+    } else if (!hasUnmetRequirement && finalScore >= 75) {
       tier = 'safety';
       chanceCategory = 'requirements_met';
     } else if (finalScore >= 60) {
@@ -240,10 +265,22 @@ export function computeRecommendations(
       whyItFits: {
         title: localized(language, { ru: `Почему ${uni.name} подходит под ваш профиль:`, kk: `${uni.name} профиліңізге неге сәйкес келеді:`, en: `Why ${uni.name} fits your profile:` }),
         points: matchReasons.length > 0 ? matchReasons.slice(0, 3) : [localized(language, { ru: 'Совпадение по профилю и академическому треку', kk: 'Профиль мен академиялық бағытқа сәйкес келеді', en: 'Matches your profile and academic pathway' })],
-        academicFit: normGpa >= uni.minGpa
+        academicFit: !sourceCheckedForTargetCycle
+          ? localized(language, {
+            ru: `Числовые требования для цикла ${profile.targetYear} не используются до повторной проверки источника.`,
+            kk: `${profile.targetYear} цикліне арналған сандық талаптар дереккөз қайта тексерілгенше қолданылмайды.`,
+            en: `Numeric requirements for the ${profile.targetYear} cycle are not used until the source is checked again.`,
+          })
+          : normGpa >= uni.minGpa
           ? localized(language, { ru: `Ваш GPA (${profile.gpa.toFixed(2)}) полностью удовлетворяет академическому порогу программы.`, kk: `GPA (${profile.gpa.toFixed(2)}) бағдарламаның академиялық шегіне толық сәйкес келеді.`, en: `Your GPA (${profile.gpa.toFixed(2)}) meets the programme’s academic threshold.` })
           : localized(language, { ru: `Требуется усилить академический средний балл (порог ${uni.minGpa}).`, kk: `Академиялық орташа балды көтеру қажет (шек ${uni.minGpa}).`, en: `Your academic average needs improvement (threshold ${uni.minGpa}).` }),
-        financialFit: uni.scholarshipAvailable
+        financialFit: !sourceCheckedForTargetCycle
+          ? localized(language, {
+            ru: `Стоимость и финансирование для цикла ${profile.targetYear} требуют проверки на странице программы.`,
+            kk: `${profile.targetYear} цикліне арналған құн мен қаржыландыру бағдарлама бетінде тексерілуі керек.`,
+            en: `Costs and funding for the ${profile.targetYear} cycle must be verified on the programme page.`,
+          })
+          : uni.scholarshipAvailable
           ? `${uni.scholarshipName}: ${localized(language, {
             ru: uni.scholarshipCoverage === 'full' ? 'есть путь к полному покрытию.' : uni.scholarshipCoverage === 'partial' ? 'покрывает часть расходов.' : 'конкурсное финансирование, его получение не гарантировано.',
             kk: uni.scholarshipCoverage === 'full' ? 'толық қаржыландыру жолы бар.' : uni.scholarshipCoverage === 'partial' ? 'шығындардың бір бөлігін жабады.' : 'қаржыландыру конкурстық, берілуі кепілдендірілмейді.',
@@ -280,47 +317,51 @@ export function generateDiagnostics(
 
   // Сильные стороны
   if (normGpa >= 4.5) {
-    strengths.push(localized(language, { ru: `Отличный академический показатель: GPA ${profile.gpa.toFixed(2)} открывает доступ к селективным грантам.`, kk: `Өте жақсы академиялық нәтиже: GPA ${profile.gpa.toFixed(2)} іріктеуі жоғары гранттарға жол ашады.`, en: `Excellent academic performance: GPA ${profile.gpa.toFixed(2)} opens access to selective grants.` }));
+    strengths.push(localized(language, { ru: `Высокий текущий GPA (${profile.gpa.toFixed(2)}); способ пересчёта и вес оценки нужно подтвердить по правилам каждой программы.`, kk: `Қазіргі GPA (${profile.gpa.toFixed(2)}) жоғары; бағалауды қайта есептеу тәсілі мен салмағын әр бағдарламаның ережесінен тексеріңіз.`, en: `The current GPA (${profile.gpa.toFixed(2)}) is strong; verify how each programme recalculates and weighs it.` }));
   } else if (normGpa >= 4.0) {
-    strengths.push(localized(language, { ru: `Уверенный средний балл (GPA ${profile.gpa.toFixed(2)}), достаточный для большинства бакалаврских программ.`, kk: `Сенімді орташа балл (GPA ${profile.gpa.toFixed(2)}), бакалавриат бағдарламаларының көбі үшін жеткілікті.`, en: `A solid GPA (${profile.gpa.toFixed(2)}) that meets the baseline for most bachelor’s programmes.` }));
+    strengths.push(localized(language, { ru: `Текущий GPA (${profile.gpa.toFixed(2)}) даёт рабочую академическую базу, но сам по себе не подтверждает требования конкретной программы.`, kk: `Қазіргі GPA (${profile.gpa.toFixed(2)}) бастапқы академиялық негіз береді, бірақ нақты бағдарлама талабына сәйкестікті өздігінен растамайды.`, en: `The current GPA (${profile.gpa.toFixed(2)}) provides a useful academic baseline, but does not by itself confirm eligibility for a particular programme.` }));
   }
 
   if (languageTest && languageTest.ieltsEquivalent >= 7.0) {
-    strengths.push(localized(language, { ru: `Высокий уровень английского (${languageTest.label}) даёт преимущество при поступлении.`, kk: `Ағылшын тілінің жоғары деңгейі (${languageTest.label}) оқуға түсуде артықшылық береді.`, en: `A strong English level (${languageTest.label}) supports a competitive application.` }));
+    strengths.push(localized(language, { ru: `В профиле указан сильный результат ${languageTest.label}; принимаемый сертификат и порог всё равно нужно проверить у каждой программы.`, kk: `Профильде ${languageTest.label} жоғары нәтижесі көрсетілген; қабылданатын сертификат пен шекті әр бағдарламадан тексеру қажет.`, en: `The profile includes a strong ${languageTest.label} result; verify the accepted certificate and threshold for every programme.` }));
   } else if (languageTest && languageTest.ieltsEquivalent >= 6.0) {
-    strengths.push(localized(language, { ru: `Рабочий уровень английского (${languageTest.label}), покрывающий стандартные требования.`, kk: `Стандартты талаптарды орындайтын ағылшын тілі деңгейі (${languageTest.label}).`, en: `A practical English level (${languageTest.label}) that meets standard requirements.` }));
+    strengths.push(localized(language, { ru: `В профиле указан ${languageTest.label}; это полезный ориентир, но не подтверждение языкового требования конкретной программы.`, kk: `Профильде ${languageTest.label} көрсетілген; бұл пайдалы бағдар, бірақ нақты бағдарламаның тіл талабын растау емес.`, en: `The profile includes ${languageTest.label}; this is a useful planning signal, not confirmation of a particular programme’s language requirement.` }));
   }
 
   if (profile.sat && profile.sat >= 1350) {
-    strengths.push(localized(language, { ru: `Сильный результат SAT (${profile.sat}) помогает конкурировать за стипендии в США, Корее и NU.`, kk: `SAT (${profile.sat}) жоғары нәтижесі АҚШ, Корея және NU шәкіртақыларына бәсекелесуге көмектеседі.`, en: `A strong SAT score (${profile.sat}) supports scholarship applications in the US, Korea and NU.` }));
+    strengths.push(localized(language, { ru: `В профиле указан SAT ${profile.sat}; его роль в отборе и финансировании зависит от правил конкретной программы и цикла.`, kk: `Профильде SAT ${profile.sat} көрсетілген; оның іріктеу мен қаржыландырудағы рөлі нақты бағдарлама мен цикл ережесіне байланысты.`, en: `The profile includes SAT ${profile.sat}; its role in selection or funding depends on the programme and current cycle.` }));
   }
 
   if (profile.additionalExams?.ib && profile.additionalExams.ib >= 30) {
-    strengths.push(localized(language, { ru: `IB Diploma (${profile.additionalExams.ib}/45) подтверждает готовность к международной учебной нагрузке.`, kk: `IB Diploma (${profile.additionalExams.ib}/45) халықаралық оқу жүктемесіне дайындықты көрсетеді.`, en: `The IB Diploma (${profile.additionalExams.ib}/45) demonstrates readiness for an international academic workload.` }));
+    strengths.push(localized(language, { ru: `В профиле указан IB Diploma (${profile.additionalExams.ib}/45); порядок его учёта нужно проверить у выбранных программ.`, kk: `Профильде IB Diploma (${profile.additionalExams.ib}/45) көрсетілген; оның қалай есептелетінін таңдалған бағдарламалардан тексеріңіз.`, en: `The profile includes an IB Diploma score (${profile.additionalExams.ib}/45); verify how each selected programme evaluates it.` }));
   }
   if (profile.additionalExams?.a_level_ucas && profile.additionalExams.a_level_ucas >= 96) {
-    strengths.push(localized(language, { ru: `A-Level / UCAS Tariff (${profile.additionalExams.a_level_ucas}) усиливает академическую часть заявки.`, kk: `A-Level / UCAS Tariff (${profile.additionalExams.a_level_ucas}) өтінімнің академиялық бөлігін күшейтеді.`, en: `A-Level / UCAS Tariff (${profile.additionalExams.a_level_ucas}) strengthens the academic part of the application.` }));
+    strengths.push(localized(language, { ru: `В профиле указан A-Level / UCAS Tariff (${profile.additionalExams.a_level_ucas}); применимость результата зависит от правил программы.`, kk: `Профильде A-Level / UCAS Tariff (${profile.additionalExams.a_level_ucas}) көрсетілген; нәтижені қолдану бағдарлама ережесіне байланысты.`, en: `The profile includes an A-Level / UCAS Tariff score (${profile.additionalExams.a_level_ucas}); its use depends on programme rules.` }));
   }
 
   if (profile.ent && profile.ent >= 110) {
-    strengths.push(localized(language, { ru: `Высокий балл ЕНТ (${profile.ent}) усиливает позицию в конкурсе грантов РК.`, kk: `ҰБТ-ның жоғары балы (${profile.ent}) ҚР грант конкурсында позицияны күшейтеді.`, en: `A high UNT score (${profile.ent}) strengthens your position in Kazakhstan’s state-grant competition.` }));
+    strengths.push(localized(language, { ru: `В профиле указан ЕНТ ${profile.ent}; значение результата для грантового конкурса зависит от группы программ, правил цикла и других участников.`, kk: `Профильде ҰБТ ${profile.ent} көрсетілген; грант конкурсында оның мәні бағдарлама тобына, цикл ережесіне және басқа қатысушыларға байланысты.`, en: `The profile includes UNT ${profile.ent}; its relevance to the state-grant competition depends on the programme group, cycle rules and applicant pool.` }));
   }
 
   if (profile.olympiadLevel === 'republic' || profile.olympiadLevel === 'international') {
-    strengths.push(localized(language, { ru: 'Победы на республиканских и международных олимпиадах заметно выделяют профиль.', kk: 'Республикалық және халықаралық олимпиада жеңістері профильді айқын ерекшелейді.', en: 'National and international olympiad achievements clearly differentiate the profile.' }));
+    strengths.push(localized(language, { ru: 'Олимпиадный опыт может быть дополнительным сигналом там, где программа действительно оценивает такие достижения.', kk: 'Олимпиада тәжірибесі бағдарлама мұндай жетістіктерді бағалайтын жағдайда ғана қосымша белгі бола алады.', en: 'Olympiad experience can be an additional signal where a programme explicitly considers such achievements.' }));
   }
 
   if (profile.hasVolunteeringOrProjects) {
-    strengths.push(localized(language, { ru: 'Внеучебные проекты и волонтёрство усиливают профиль при целостной оценке.', kk: 'Сабақтан тыс жобалар мен волонтёрлік тәжірибе тұтас бағалауда профильді күшейтеді.', en: 'Extracurricular projects and volunteering strengthen the profile in holistic review.' }));
+    strengths.push(localized(language, { ru: 'Проекты и волонтёрство могут дать дополнительный контекст, если программа использует целостную оценку заявки.', kk: 'Бағдарлама өтінімді тұтас бағаласа, жобалар мен волонтёрлік қосымша контекст бере алады.', en: 'Projects and volunteering can add context when a programme uses holistic application review.' }));
   }
 
   if (strengths.length === 0) {
-    strengths.push(localized(language, { ru: 'Есть чёткая мотивация и готовность к поступлению на профильные программы.', kk: 'Бейіндік бағдарламаларға түсуге айқын уәж бен дайындық бар.', en: 'You have a clear goal and are ready to prepare for relevant programmes.' }));
+    strengths.push(localized(language, { ru: 'Базовые параметры профиля заполнены; преимущества для конкретных программ нужно подтверждать их актуальными правилами.', kk: 'Профильдің негізгі параметрлері толтырылған; нақты бағдарламаға артықшылықтарды оның өзекті ережесімен растау қажет.', en: 'The core profile fields are complete; any programme-specific advantage still needs confirmation from current rules.' }));
   }
 
   // Ограничения и риски
+  if (normGpa < 3.0) {
+    limitations.push(localized(language, { ru: `Текущий GPA (${profile.gpa.toFixed(2)}/${profile.gpaScale}) требует осторожного подбора программ; вывод о соответствии возможен только после проверки опубликованного порога.`, kk: `Қазіргі GPA (${profile.gpa.toFixed(2)}/${profile.gpaScale}) бағдарламаларды мұқият таңдауды қажет етеді; сәйкестік туралы қорытындыны жарияланған шекті тексергеннен кейін ғана жасауға болады.`, en: `The current GPA (${profile.gpa.toFixed(2)}/${profile.gpaScale}) calls for careful programme selection; eligibility cannot be inferred without a published, source-checked threshold.` }));
+  }
+
   if (!languageTest || languageTest.ieltsEquivalent < 6.0) {
-    limitations.push(localized(language, { ru: 'Отсутствие подтверждённого IELTS 6.5+ сейчас ограничивает выбор зарубежных программ и грантов.', kk: 'Расталған IELTS 6.5+ нәтижесінің болмауы шетелдік бағдарламалар мен гранттар таңдауын шектейді.', en: 'Without a verified IELTS 6.5+, access to many international programmes and scholarships is limited.' }));
+    limitations.push(localized(language, { ru: 'IELTS не указан либо ниже внутреннего ориентира диагностики. Нужный тест и порог проверьте отдельно для каждой зарубежной программы.', kk: 'IELTS көрсетілмеген немесе диагностиканың ішкі бағдарынан төмен. Қажетті тест пен шекті әр шетелдік бағдарламадан бөлек тексеріңіз.', en: 'IELTS is missing or below the diagnostic planning benchmark. Check the accepted test and threshold separately for every international programme.' }));
   }
 
   if (profile.budget === 'grant_only') {
@@ -328,15 +369,15 @@ export function generateDiagnostics(
   }
 
   if (!profile.hasVolunteeringOrProjects && profile.targetCountries.includes('usa')) {
-    limitations.push(localized(language, { ru: 'Для вузов США нужно усилить внеклассную активность и лидерское портфолио.', kk: 'АҚШ университеттері үшін сабақтан тыс белсенділік пен көшбасшылық портфолионы күшейту керек.', en: 'US applications need stronger extracurricular activity and a clearer leadership portfolio.' }));
+    limitations.push(localized(language, { ru: 'Для выбранных программ США проверьте, оценивают ли они внеучебную активность и лидерство: это не универсальное требование.', kk: 'АҚШ-тағы таңдалған бағдарламалар сабақтан тыс белсенділік пен көшбасшылықты бағалай ма — тексеріңіз; бұл әмбебап талап емес.', en: 'Check whether the selected US programmes assess extracurricular activity or leadership; this is not a universal requirement.' }));
   }
 
   if (profile.level === 'grade_11' && (!profile.sat || !languageTest)) {
-    limitations.push(localized(language, { ru: 'Сроки сжаты: в 11 классе экзамены лучше закрыть до основных дедлайнов первой половины учебного года.', kk: 'Уақыт тығыз: 11-сыныпта емтихандарды оқу жылының алғашқы жартысындағы негізгі мерзімдерге дейін аяқтау керек.', en: 'The timeline is tight in Grade 11: complete key exams before the main first-semester deadlines.' }));
+    limitations.push(localized(language, { ru: 'В 11 классе полезно заранее составить план экзаменов, но конкретные даты определяйте только после проверки дедлайнов выбранных программ.', kk: '11-сыныпта емтихан жоспарын алдын ала құрған дұрыс, ал нақты күндерді таңдалған бағдарламалардың мерзімдерін тексергеннен кейін ғана белгілеңіз.', en: 'In Grade 11, plan exams early, but set specific dates only after checking the selected programmes’ current deadlines.' }));
   }
 
   if (limitations.length === 0) {
-    limitations.push(localized(language, { ru: 'Конкуренция за ведущие грантовые места остаётся высокой.', kk: 'Жетекші грант орындары үшін бәсеке жоғары болып қалады.', en: 'Competition for leading scholarship places remains high.' }));
+    limitations.push(localized(language, { ru: 'Даже при заполненном профиле требования, финансирование и конкурс нужно проверять отдельно для каждой программы и цикла.', kk: 'Профиль толық болса да, талаптарды, қаржыландыруды және конкурсты әр бағдарлама мен цикл үшін бөлек тексеру қажет.', en: 'Even with a complete profile, requirements, funding and competition must be checked for each programme and cycle.' }));
   }
 
   // Расчет индекса готовности (Readiness Score)
@@ -361,9 +402,9 @@ export function generateDiagnostics(
 
   const strategy = profile.budget === 'grant_only'
     ? localized(language, {
-      ru: `Собрать сбалансированный портфель: один амбициозный вариант (например, ${topTierUni}), два целевых и один резервный с реальным путём к финансированию. Сначала закрыть языковые требования и ранние дедлайны.`,
-      kk: `Теңгерімді портфель құрыңыз: бір амбициялық нұсқа (мысалы, ${topTierUni}), екі мақсатты және қаржыландыру жолы нақты бір резервтік нұсқа. Алдымен тіл талаптары мен ерте мерзімдерді жабыңыз.`,
-      en: `Build a balanced portfolio: one reach option (for example, ${topTierUni}), two target options and one safety with a realistic funding route. Prioritise language requirements and early deadlines.`,
+      ru: `Собрать сбалансированный портфель: амбициозный вариант (например, ${topTierUni}), несколько целевых и запасной вариант. Финансирование, языковые требования и сроки подтвердить по источникам текущего цикла до подачи.`,
+      kk: `Теңгерімді портфель құрыңыз: амбициялық нұсқа (мысалы, ${topTierUni}), бірнеше мақсатты және қосалқы нұсқа. Өтінімге дейін қаржыландыруды, тіл талаптарын және мерзімдерді ағымдағы цикл дереккөздерімен растаңыз.`,
+      en: `Build a balanced portfolio with a reach option (for example, ${topTierUni}), several target options and a fallback. Verify funding, language requirements and dates from current-cycle sources before applying.`,
     })
     : localized(language, {
       ru: 'Подайте документы в 3–5 программ с разным уровнем риска и опорой на практическое портфолио.',
@@ -373,9 +414,9 @@ export function generateDiagnostics(
 
   return {
     summary: localized(language, {
-      ru: `${profile.name || 'Абитуриент'} рассматривает направление ${selectedFields}. Академический профиль ${normGpa >= 4.5 ? 'высокий' : 'уверенный'}, старт обучения запланирован на ${profile.targetYear} год.`,
-      kk: `${profile.name || 'Талапкер'} ${selectedFields} бағытын қарастырады. Академиялық профилі ${normGpa >= 4.5 ? 'жоғары' : 'сенімді'}, оқу ${profile.targetYear} жылы басталады.`,
-      en: `${profile.name || 'The applicant'} is considering ${selectedFields}. The academic profile is ${normGpa >= 4.5 ? 'strong' : 'solid'}, with university entry planned for ${profile.targetYear}.`,
+      ru: `${profile.name || 'Абитуриент'} рассматривает направление ${selectedFields}. В профиле указан GPA ${profile.gpa.toFixed(2)}/${profile.gpaScale}; соответствие требованиям конкретных программ оценивается только после проверки источников. Старт обучения запланирован на ${profile.targetYear} год.`,
+      kk: `${profile.name || 'Талапкер'} ${selectedFields} бағытын қарастырады. Профильде GPA ${profile.gpa.toFixed(2)}/${profile.gpaScale} көрсетілген; нақты бағдарлама талаптарына сәйкестік дереккөз тексерілгеннен кейін ғана бағаланады. Оқу ${profile.targetYear} жылы басталады.`,
+      en: `${profile.name || 'The applicant'} is considering ${selectedFields}. The profile records a GPA of ${profile.gpa.toFixed(2)}/${profile.gpaScale}; programme eligibility is assessed only against source-checked requirements. University entry is planned for ${profile.targetYear}.`,
     }),
     strengths,
     limitations,

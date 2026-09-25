@@ -1,4 +1,4 @@
-import { StudyField } from '../types';
+import type { StudyField } from '../types/index.js';
 
 export type EntCombinationId = 'math_physics' | 'math_informatics' | 'math_geography' | 'biology_chemistry' | 'biology_geography' | 'foreign_world_history' | 'geography_foreign' | 'world_history_law' | 'world_history_geography' | 'language_literature' | 'chemistry_physics' | 'creative_exams';
 export type EntCombination = { id: EntCombinationId; subjects: string; title: string; groups: string; fields: StudyField[]; specialNote?: string };

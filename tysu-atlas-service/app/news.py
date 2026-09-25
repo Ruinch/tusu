@@ -52,7 +52,7 @@ async def university_news(institution: dict[str, Any]) -> dict[str, Any]:
         async with _lock:
             await asyncio.sleep(max(0.0, 5.2 - (time.monotonic() - _last)))
             _last = time.monotonic()
-            async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "CampusTraceResearch/1.0"}) as client:
+            async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "TYSUAtlas/1.0 (research service)"}) as client:
                 response = await client.get(GDELT_URL, params={"query": query, "mode": "artlist", "format": "json",
                                                                "maxrecords": "40", "sort": "datedesc", "timespan": "12m"})
         data = response.json()
