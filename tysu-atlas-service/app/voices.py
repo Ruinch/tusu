@@ -16,7 +16,6 @@ from . import db, llm
 from .pipeline import names_institution_exactly
 
 
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 PULLPUSH_URL = "https://api.pullpush.io/reddit/search/submission/"
 MAX_EXCERPT = 520
 
@@ -104,8 +103,6 @@ async def _reddit_search(client: httpx.AsyncClient, query: str) -> list[dict[str
 
 def _relevant(posts: list[dict[str, str]], name: str, aliases: list[str] | None = None,
               own_subreddit: str | None = None, official_domain: str | None = None) -> list[dict[str, str]]:
-    generic = {"university", "universiteit", "universität", "universite", "université", "университет", "college", "institute", "technology", "national", "state", "the"}
-    tokens = {piece.lower() for piece in re.findall(r"[\w-]{3,}", name)} - generic
     keywords = {"dorm", "housing", "hostel", "residen", "campus", "tour", "choose", "review", "experience", "semester",
                 "student", "study", "life", "accommodation", "admission", "общеж", "жиль", "студент", "отзыв", "опыт",
                 "учёб", "учеб", "поступ", "кампус", "жатақхана", "пікір"}
@@ -124,8 +121,6 @@ def _relevant(posts: list[dict[str, str]], name: str, aliases: list[str] | None 
         if official_domain and (host == official_domain or host.endswith('.' + official_domain)):
             identity = True
             post['official'] = True  # shown, but labelled as the university speaking, not students
-        if not identity and post.get('provider') == 'Groq web search':
-            identity = len(tokens) > 0 and all(t in haystack for t in tokens) and any(w in haystack for w in ('university','college','университет'))
         context = sum(keyword in haystack for keyword in keywords)
         score = identity * 5 + context + (3 if post.get('opened') else 0)
         # A university name alone often finds job adverts and news reposts. Keep
@@ -213,13 +208,9 @@ async def _forum_search(client: httpx.AsyncClient, name: str) -> list[dict[str, 
             for row in response.json().get("web",{}).get("results",[]) if _safe_url(row.get("url"))]
 
 
-# Each Groq model has its own per-minute token budget. Browsing is expensive
-# (tens of thousands of tokens of page text), so it runs on its own model and
-# never falls back onto the model that writes the summary and reads captions.
 async def _tavily_search(client: httpx.AsyncClient, name: str, place: str, local: bool = False) -> list[dict[str, Any]]:
     """Web search API with page snippets (free plan: 1000 searches/month, no
-    card). Fast and cheap, so it replaces model-driven browsing when a key is
-    set; Groq is then used only to summarise what these pages say."""
+    card). Search is deterministic; Luna only summarises returned excerpts."""
     key = os.getenv("TAVILY_API_KEY")
     if not key:
         return []
@@ -239,68 +230,70 @@ async def _tavily_search(client: httpx.AsyncClient, name: str, place: str, local
             match = re.search(r'reddit\.com/r/([^/]+)', url)
             posts.append({"title": _text(row.get("title"), 180), "excerpt": _text(row.get("content"), 900), "url": url,
                           "subreddit": match.group(1) if match else "", "date": row.get("published_date"),
-                          "provider": "Groq web search", "opened": True})
+                          "provider": "Tavily", "opened": True})
     return posts
 
 
-SEARCH_MODELS = (os.getenv("GROQ_SEARCH_MODEL", "openai/gpt-oss-120b"),)
+def _openai_search_sources(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """Accept only URLs that the Responses web-search tool actually returned.
 
-
-async def _groq_web_search(client: httpx.AsyncClient, name: str, place: str, local: bool = False) -> list[dict[str, Any]]:
-    """One browsing session through Groq's built-in browser_search tool.
-
-    Only URLs that the tool actually visited or listed are accepted; anything
-    the model writes in prose is ignored. Each Groq model has its own per-minute
-    token budget, so a 429 on the first model falls back to the second.
+    Model prose is deliberately ignored. Titles and URLs come from citation or
+    tool-source metadata, so an ungrounded URL written into the answer cannot
+    enter the Atlas evidence set.
     """
-    key = os.getenv('GROQ_API_KEY')
-    if not key:
+    by_url: dict[str, dict[str, Any]] = {}
+
+    def add(value: Any) -> None:
+        if not isinstance(value, dict):
+            return
+        url = _safe_url(value.get("url"))
+        title = _text(value.get("title"), 180)
+        if not url or not title:
+            return
+        match = re.search(r"reddit\.com/r/([^/]+)", url)
+        by_url.setdefault(url.rstrip("/"), {
+            "title": title,
+            # A search-result title is useful for discovery, but is not treated
+            # as a page excerpt or as proof of any claim.
+            "excerpt": title,
+            "url": url,
+            "subreddit": match.group(1) if match else "",
+            "date": None,
+            "provider": "OpenAI web search",
+        })
+
+    for item in body.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        action = item.get("action")
+        if isinstance(action, dict):
+            for source in action.get("sources") or []:
+                add(source)
+        for part in item.get("content") or []:
+            if not isinstance(part, dict):
+                continue
+            for annotation in part.get("annotations") or []:
+                if isinstance(annotation, dict) and annotation.get("type") == "url_citation":
+                    add(annotation)
+    return list(by_url.values())
+
+
+async def _openai_web_search(name: str, place: str, local: bool = False) -> list[dict[str, Any]]:
+    """Low-token Luna web-search fallback used only when Tavily is absent."""
+    if not llm.configured():
         return []
-    ask = (f"Find what students say about {name} ({place}): dormitories and housing, campus life, studies, "
-           "cost of living. Search forums (Reddit, Quora, The Student Room), student review sites, student media "
-           "and map reviews. Then OPEN and read the 3-4 most relevant pages written by students "
-           "(reviews, forum threads, blog posts), not the university's own site. List the pages you found.")
+    prompt = (
+        f"Find public student discussions about {name} ({place}) covering dormitories or housing, campus life, "
+        "studies, or cost of living. Prefer forums, student-review sites, student media, and map reviews; "
+        "exclude the university's own marketing pages. Return a very short linked list of up to 6 relevant pages."
+    )
     if local:
-        ask += f" Also search in Russian and Kazakh: «{name} отзывы студентов общежитие»."
-    for model in SEARCH_MODELS:
-        try:
-            response = await client.post(GROQ_URL, headers={'Authorization': f'Bearer {key}'}, timeout=48, json={
-                'model': model, 'messages': [{'role': 'user', 'content': ask}], 'max_tokens': 300,
-                'reasoning_effort': 'low', 'tools': [{'type': 'browser_search'}], 'tool_choice': 'required'})
-        except httpx.HTTPError:
-            continue
-        if response.status_code == 429:
-            continue
-        if response.status_code != 200:
-            return []
-        message = (response.json().get('choices') or [{}])[0].get('message', {})
-        by_url: dict[str, dict[str, Any]] = {}
-        opened: dict[str, str] = {}
-        for tool in message.get('executed_tools') or []:
-            for row in (tool.get('search_results') or {}).get('results', []):
-                url = _safe_url(row.get('url'))
-                title = _text(row.get('title'), 180)
-                if not url or not title:
-                    continue
-                key = url.rstrip('/')
-                content = _text(row.get('content'), 1500)
-                if ' - viewing lines ' in title:
-                    # The tool opened this page: its text is real page content,
-                    # the only text we let the summary rely on.
-                    if content:
-                        opened[key] = content
-                    continue
-                if key in by_url:
-                    continue
-                match = re.search(r'reddit\.com/r/([^/]+)', url)
-                by_url[key] = {'title': title, 'excerpt': content, 'url': url, 'subreddit': match.group(1) if match else '',
-                               'date': row.get('published_date'), 'provider': 'Groq web search'}
-        for key, content in opened.items():
-            if key in by_url:
-                by_url[key]['excerpt'] = content
-                by_url[key]['opened'] = True
-        return list(by_url.values())
-    return []
+        prompt += f" Also search in Russian and Kazakh for «{name} отзывы студентов общежитие»."
+    try:
+        body = await llm.web_search(prompt, max_tokens=220, timeout=48)
+    except (llm.LimitReached, httpx.HTTPError, RuntimeError, ValueError, KeyError, IndexError, TypeError):
+        return []
+    return _openai_search_sources(body)[:6]
 
 
 def _parse_report(raw: str) -> dict[str, Any] | None:
@@ -338,10 +331,10 @@ def _fallback_report(name: str, posts: list[dict[str, str]]) -> dict[str, Any]:
     }
 
 
-async def _summarise_with_groq(key: str, name: str, posts: list[dict[str, str]]) -> dict[str, Any] | None:
+async def _summarise_with_openai(name: str, posts: list[dict[str, str]]) -> dict[str, Any] | None:
     evidence = "\n\n".join(
-        f"SOURCE {i + 1}\nTitle: {post['title']}\nDate: {post.get('date')}\nExcerpt: {(post['excerpt'] or '[no self-text]')[:900]}"
-        for i, post in enumerate(posts[:10])
+        f"SOURCE {i + 1}\nTitle: {post['title']}\nDate: {post.get('date')}\nExcerpt: {(post['excerpt'] or '[no self-text]')[:600]}"
+        for i, post in enumerate(posts[:8])
     )
     prompt = f'''Сделай нейтральную русскоязычную сводку только по приведённым ниже публичным постам о {name}.
 Не добавляй факты, даты, оценки или мнения, которых нет в источниках. Пустой или нерелевантный текст не используй.
@@ -353,14 +346,14 @@ async def _summarise_with_groq(key: str, name: str, posts: list[dict[str, str]])
     messages = [{"role": "system", "content": "Ты аккуратный исследователь. Твои выводы ограничены переданными источниками."},
                 {"role": "user", "content": prompt}]
     try:
-        raw, _ = await llm.chat(messages, max_tokens=1800, groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"), timeout=18)
-    except (llm.LimitReached, httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+        raw, _ = await llm.chat(messages, max_tokens=700, timeout=18)
+    except (llm.LimitReached, httpx.HTTPError, RuntimeError, ValueError, KeyError, IndexError, TypeError):
         return None
     return _parse_report(raw)
 
 
 def voices_cache_key(institution: dict[str, Any]) -> str:
-    return f"voices:v10:{institution['ror_id']}:{bool(os.getenv('TAVILY_API_KEY'))}:{bool(os.getenv('BRAVE_API_KEY'))}:{bool(os.getenv('GROQ_API_KEY'))}:{reddit_configured()}"
+    return f"voices:v11:{institution['ror_id']}:{llm.MODEL}:{bool(os.getenv('TAVILY_API_KEY'))}:{bool(os.getenv('BRAVE_API_KEY'))}:{llm.configured()}:{reddit_configured()}"
 
 
 def cached_voices(institution: dict[str, Any]) -> dict[str, Any] | None:
@@ -368,7 +361,7 @@ def cached_voices(institution: dict[str, Any]) -> dict[str, Any] | None:
 
 
 async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
-    """Retrieve live public posts, then ask Groq for a source-grounded synthesis."""
+    """Retrieve live public posts, then ask Luna for a grounded synthesis."""
     started = time.monotonic()
     name = str(institution["name"])
     cache_key = voices_cache_key(institution)
@@ -376,7 +369,6 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
     if cached: return {**cached, "from_cache":True}
     place = " ".join(str(x) for x in (institution.get("city"), institution.get("country")) if x)
     short = next((a for a in institution.get("aliases", []) if 3 <= len(a) <= 6 and a.isupper() and " " not in a), None)
-    label = short or name
     own = institution.get("subreddit")
     # The local-language angle only where Russian/Kazakh sources exist; elsewhere
     # a second English angle about review sites is more useful.
@@ -388,8 +380,9 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
             [_reddit_official(client, "dorm OR housing OR campus OR classes OR library", own), _reddit_official(client, f"{short} dorm OR housing")] if own or short else [])
         # PullPush only as a fallback: it throttles (HTTP 429) after a few requests.
         archive = [] if reddit_configured() else [_reddit_search(client, query) for query in queries]
-        batches = await asyncio.gather(*official, *archive, _forum_search(client, name),
-                                       *([_tavily_search(client, name, place, cis)] if os.getenv("TAVILY_API_KEY") else [_groq_web_search(client, name, place, cis)]),
+        discovery = ([_tavily_search(client, name, place, cis)] if os.getenv("TAVILY_API_KEY")
+                     else [_openai_web_search(name, place, cis)])
+        batches = await asyncio.gather(*official, *archive, _forum_search(client, name), *discovery,
                                        return_exceptions=True)
     posts = _relevant([post for batch in batches if isinstance(batch,list) for post in batch], name, institution.get('aliases'), own,
                       (institution.get('official_domain') or '').lower() or None)
@@ -406,13 +399,13 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
                         "provider": urlparse(post['url']).hostname, "platform": platform, "kind": kind,
                         "community": post['subreddit']})
     if not posts:
-        return {"available": True, "summary": "По открытым индексируемым обсуждениям не найдено достаточно релевантных свидетельств, чтобы делать вывод о проживании или студенческом опыте.", "themes": [], "caveat": "Отсутствие выдачи не означает отсутствия отзывов: часть сообществ может быть закрыта или не индексироваться.", "sources": [], "ai_available": bool(os.getenv("GROQ_API_KEY")), "elapsed_ms": int((time.monotonic() - started) * 1000)}
-    report = await _summarise_with_groq("", name, posts) if llm.configured() else None
+        return {"available": True, "summary": "По открытым индексируемым обсуждениям не найдено достаточно релевантных свидетельств, чтобы делать вывод о проживании или студенческом опыте.", "themes": [], "caveat": "Отсутствие выдачи не означает отсутствия отзывов: часть сообществ может быть закрыта или не индексироваться.", "sources": [], "ai_available": llm.configured(), "elapsed_ms": int((time.monotonic() - started) * 1000)}
+    report = await _summarise_with_openai(name, posts) if llm.configured() else None
     result_report = report or _fallback_report(name, posts)
     themes: list[dict[str, str]] = []
     for item in result_report.get("themes", [])[:4]:
             if isinstance(item, dict) and isinstance(item.get("title"), str) and isinstance(item.get("finding"), str):
-                ids = [v for v in item.get('source_ids',[]) if isinstance(v,int) and 1 <= v <= min(10,len(sources))]
+                ids = [v for v in item.get('source_ids',[]) if isinstance(v,int) and 1 <= v <= min(8,len(sources))]
                 if report and not ids: continue
                 themes.append({"title": item["title"][:80], "finding": item["finding"][:420], "confidence": str(item.get("confidence", "низкая"))[:20], "source_ids":ids})
     def grounded(key: str) -> list[dict[str, Any]]:
@@ -420,7 +413,7 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
         out = []
         for item in (report or {}).get(key, [])[:5]:
             if isinstance(item, dict) and isinstance(item.get("text"), str):
-                ids = [v for v in item.get("source_ids", []) if isinstance(v, int) and 1 <= v <= min(10, len(sources))]
+                ids = [v for v in item.get("source_ids", []) if isinstance(v, int) and 1 <= v <= min(8, len(sources))]
                 if ids:
                     out.append({"text": item["text"][:200], "source_ids": ids})
         return out
@@ -442,5 +435,5 @@ async def student_voices(institution: dict[str, Any]) -> dict[str, Any]:
     result = {"available": True, "summary": str(result_report.get("summary", ""))[:1100], "themes": themes,
               "pros": grounded("pros"), "cons": grounded("cons"), "platforms": platforms, "social_posts": social_posts[:9], "caveat": str(result_report.get("caveat", ""))[:500], "sources": sources, "ai_available": report is not None, "media_policy": TEXT_ONLY_NOTE, "elapsed_ms": int((time.monotonic() - started) * 1000)}
     # A summary lost to a rate limit must not be frozen for a day.
-    db.set_cached(cache_key, result, 86400 if (report is not None or not os.getenv("GROQ_API_KEY")) else 600)
+    db.set_cached(cache_key, result, 86400 if (report is not None or not llm.configured()) else 600)
     return result

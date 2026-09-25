@@ -53,6 +53,34 @@ export const Stage3Diagnostic: React.FC = () => {
     sources: 'Источники для проверки',
     safety: 'AI не может добавить неподтверждённые баллы или дедлайны: числовые факты проверяются сервером, небезопасный ответ отклоняется.',
   };
+  const errorCopy = language === 'kk' ? {
+    auth: 'Аккаунтқа қайта кіріңіз.',
+    consent: 'Құпиялық шарттарын қайта қабылдап, сұрауды қайталаңыз.',
+    configuration: 'AI серверде әлі бапталмаған: OPENAI_API_KEY серверлік айнымалысын қосу қажет.',
+    rate: 'Сұрау лимиті уақытша аяқталды. Бірнеше секундтан кейін қайталап көріңіз.',
+    provider: 'OpenAI сұрауды қабылдамады немесе уақытша қолжетімсіз. Жоба иесі OPENAI_API_KEY рұқсатын және API балансын тексеруі керек.',
+    timeout: 'AI жауабы белгіленген уақытта келмеді. Сұрауды қайта жіберіп көріңіз.',
+    rejected: 'AI жауабында тексерілмеген сандық тұжырым табылды, сондықтан қауіпсіздік тексеруі оны тоқтатты. Қайта талдап көріңіз.',
+    network: 'AI серверіне қосылу мүмкін болмады. Байланысты тексеріп, қайта көріңіз.',
+  } : language === 'en' ? {
+    auth: 'Please sign in again.',
+    consent: 'Accept the current privacy terms again, then retry.',
+    configuration: 'AI is not configured on the server yet. Add the server-side OPENAI_API_KEY variable.',
+    rate: 'The request limit has been reached temporarily. Try again in a few seconds.',
+    provider: 'OpenAI rejected the request or is temporarily unavailable. The project owner should check OPENAI_API_KEY access and API billing.',
+    timeout: 'The AI answer did not arrive before the timeout. Try the request again.',
+    rejected: 'The AI answer contained an unverified numeric claim, so the safety check blocked it. Run the analysis again.',
+    network: 'The AI server could not be reached. Check the connection and try again.',
+  } : {
+    auth: 'Войдите в аккаунт повторно.',
+    consent: 'Повторно примите актуальные условия конфиденциальности и попробуйте ещё раз.',
+    configuration: 'AI пока не настроен на сервере: нужно добавить серверную переменную OPENAI_API_KEY.',
+    rate: 'Временный лимит запросов исчерпан. Повторите через несколько секунд.',
+    provider: 'OpenAI отклонил запрос или временно недоступен. Владельцу проекта нужно проверить доступ OPENAI_API_KEY и баланс API.',
+    timeout: 'AI не успел ответить за отведённое время. Повторите запрос.',
+    rejected: 'В ответе AI нашлось неподтверждённое числовое утверждение, поэтому проверка безопасности остановила его. Запустите анализ ещё раз.',
+    network: 'Не удалось связаться с AI-сервером. Проверьте соединение и повторите попытку.',
+  };
 
   const generateAiExplanation = async () => {
     if (aiLoading) return;
@@ -61,9 +89,27 @@ export const Stage3Diagnostic: React.FC = () => {
     try {
       setAiResult(await requestAiDiagnostic(aiContext, language));
     } catch (error) {
-      setAiError(error instanceof SupabaseRequestError && error.status === 401
-        ? `${copy.aiError} ${language === 'kk' ? 'Аккаунтқа қайта кіріңіз.' : language === 'en' ? 'Please sign in again.' : 'Войдите в аккаунт повторно.'}`
-        : copy.aiError);
+      if (!(error instanceof SupabaseRequestError)) {
+        setAiError(errorCopy.network);
+      } else if (error.status === 401) {
+        setAiError(errorCopy.auth);
+      } else if (error.status === 403 && error.code === 'privacy_consent_required') {
+        setAiError(errorCopy.consent);
+      } else if (error.code === 'service_not_configured') {
+        setAiError(errorCopy.configuration);
+      } else if (error.status === 429) {
+        setAiError(errorCopy.rate);
+      } else if (error.code === 'provider_error' || error.code === 'provider_unavailable') {
+        setAiError(errorCopy.provider);
+      } else if (error.code === 'timeout' || error.status === 504) {
+        setAiError(errorCopy.timeout);
+      } else if (error.code === 'unsafe_grounded_response') {
+        setAiError(errorCopy.rejected);
+      } else if (error.status === 0 || error.code === 'network_error') {
+        setAiError(errorCopy.network);
+      } else {
+        setAiError(copy.aiError);
+      }
     } finally {
       setAiLoading(false);
     }

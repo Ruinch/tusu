@@ -51,10 +51,10 @@ type OpenAIResponse = {
 };
 
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
-const DEFAULT_MODEL = 'gpt-5.4-mini';
+const DEFAULT_MODEL = 'gpt-6-luna';
 const MAX_BODY_BYTES = 72 * 1024;
-const MAX_OUTPUT_TOKENS = 700;
-const PROFILE_OUTPUT_TOKENS = 900;
+const MAX_OUTPUT_TOKENS = 550;
+const PROFILE_OUTPUT_TOKENS = 700;
 const REQUEST_TIMEOUT_MS = 20_000;
 const REQUESTS_PER_MINUTE = 8;
 const RATE_WINDOW_MS = 60_000;
@@ -221,7 +221,7 @@ function hasRefusal(data: OpenAIResponse | null) {
 
 function actionInstructions(action: ChachAction, document: ReviewDocument | null) {
   if (action === 'diagnostic_explanation') {
-    return `Explain the supplied deterministic diagnostic in a practical, supportive way. Preserve every score exactly. Cover: what the score means, strengths, the three most important gaps, and a prioritized 30-day plan. Use TYSU Atlas source excerpts only for institution facts they explicitly support. If evidence is missing, say so instead of guessing. Do not introduce new numeric targets, scores, prices, dates, or percentages.`;
+    return `Explain the supplied deterministic diagnostic in a practical, supportive way. Preserve every score exactly. Cover: what the score means, strengths, the three most important gaps, and a prioritized 30-day plan. Organize the plan under localized week headings, without day ranges or new numeric goals. Use TYSU Atlas source excerpts only for institution facts they explicitly support. If evidence is missing, say so instead of guessing. Do not introduce new numeric targets, scores, prices, dates, or percentages.`;
   }
   if (action === 'document_review') {
     const label = document?.type === 'cv' ? 'CV' : 'motivation letter';
@@ -410,10 +410,10 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: environment.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
+        model: DEFAULT_MODEL,
         instructions: `${SYSTEM_PROMPT}\nThe current interface locale is ${localeNames[body.language]}.${action === 'contextual_chat' ? '' : ' For this focused task, always respond in the interface locale.'}\nTask mode: ${action}.\n${actionInstructions(action, document)}`,
         input: buildInput(action, messages, groundedContext, document),
-        reasoning: { effort: 'low' },
+        reasoning: { effort: 'none' },
         max_output_tokens: action === 'profile_intake' ? PROFILE_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
         ...(action === 'profile_intake' ? { text: { format: PROFILE_INTAKE_FORMAT } } : {}),
         safety_identifier: safetyIdentifier,

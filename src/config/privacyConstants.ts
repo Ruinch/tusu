@@ -1,4 +1,4 @@
-export const PRIVACY_POLICY_VERSION = '2.1';
+export const PRIVACY_POLICY_VERSION = '2.2';
 export const PRIVACY_POLICY_EFFECTIVE_AT = '2026-09-25T00:00:00.000Z';
 
 // Authentication and API hosts can differ from the applicant device by more

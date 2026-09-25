@@ -1,6 +1,6 @@
 """«Спросите о вузе»: answers built only from what this profile collected.
 
-The model (Groq) receives a numbered list of evidence — registry facts, the
+The OpenAI Luna model receives a numbered list of evidence — registry facts, the
 encyclopedia summary, photo captions with their categories, and the student
 discussions found — and must answer with the numbers it relied on. An answer
 without a valid source number is replaced by an explicit "not in the sources"
@@ -10,7 +10,6 @@ reply. The model is never asked what it knows about the university.
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections import Counter
 from typing import Any
@@ -20,16 +19,15 @@ import httpx
 
 from . import db, llm
 
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 NOT_FOUND = "В собранных источниках ответа на этот вопрос нет."
 
 COPY = {
     "ru": {
         "not_found": NOT_FOUND,
         "question_hint": "Задайте вопрос словами, например: «Есть ли общежитие?»",
-        "not_configured": "Ответы на вопросы включаются ключом GROQ_API_KEY или CEREBRAS_API_KEY; на этом сервере ключ не задан.",
-        "daily_limit": "Дневной лимит бесплатного ИИ исчерпан; ответы вернутся после сброса лимита.",
-        "minute_limit": "Лимит бесплатного ИИ исчерпан на минуту. Повторите вопрос чуть позже.",
+        "not_configured": "Для ответов по источникам нужен серверный OPENAI_API_KEY; на этом сервере он не задан.",
+        "daily_limit": "Дневной лимит OpenAI API исчерпан; ответы вернутся после сброса лимита.",
+        "minute_limit": "Лимит запросов OpenAI API временно исчерпан. Повторите вопрос чуть позже.",
         "unavailable": "ИИ сейчас недоступен. Повторите вопрос позже.",
         "answer_rule": "Ответь по-русски, 1–4 предложения",
         "system": "Ты отвечаешь по-русски только по переданным источникам и всегда указываешь их номера.",
@@ -37,9 +35,9 @@ COPY = {
     "kk": {
         "not_found": "Жиналған дереккөздерде бұл сұраққа жауап жоқ.",
         "question_hint": "Сұрақты сөзбен қойыңыз, мысалы: «Жатақхана бар ма?»",
-        "not_configured": "Сұрақтарға жауап беру үшін GROQ_API_KEY немесе CEREBRAS_API_KEY қажет; бұл серверде кілт бапталмаған.",
-        "daily_limit": "Тегін AI күндік лимиті аяқталды; жауаптар лимит жаңарғаннан кейін қолжетімді болады.",
-        "minute_limit": "Тегін AI минуттық лимиті аяқталды. Сәл кейінірек қайталап көріңіз.",
+        "not_configured": "Дереккөздерге негізделген жауаптар үшін серверде OPENAI_API_KEY бапталуы керек.",
+        "daily_limit": "OpenAI API күндік пайдалану лимиті аяқталды; жауаптар лимит жаңарғаннан кейін қолжетімді болады.",
+        "minute_limit": "OpenAI API сұрау лимиті уақытша аяқталды. Сәл кейінірек қайталап көріңіз.",
         "unavailable": "AI қазір қолжетімсіз. Кейінірек қайталап көріңіз.",
         "answer_rule": "Қазақ тілінде 1–4 сөйлеммен жауап бер",
         "system": "Тек берілген дереккөздерге сүйеніп қазақ тілінде жауап бер және олардың нөмірлерін әрдайым көрсет.",
@@ -47,9 +45,9 @@ COPY = {
     "en": {
         "not_found": "The collected sources do not contain an answer to this question.",
         "question_hint": "Ask a complete question, for example: “Are dormitories available?”",
-        "not_configured": "Source-grounded answers require GROQ_API_KEY or CEREBRAS_API_KEY; this server has neither configured.",
-        "daily_limit": "The free daily AI limit has been reached; answers will return after the limit resets.",
-        "minute_limit": "The free per-minute AI limit has been reached. Please try again shortly.",
+        "not_configured": "Source-grounded answers require a server-side OPENAI_API_KEY; it is not configured on this server.",
+        "daily_limit": "The daily OpenAI API usage limit has been reached; answers will return after it resets.",
+        "minute_limit": "The OpenAI API request limit has been reached temporarily. Please try again shortly.",
         "unavailable": "AI answers are temporarily unavailable. Please try again later.",
         "answer_rule": "Answer in English in 1–4 sentences",
         "system": "Answer in English using only the supplied sources and always cite their numbers.",
@@ -130,9 +128,7 @@ PHOTO_GUARD_COPY = {
 
 
 def model_name() -> str:
-    # Questions come after the profile is built, when the vision model's
-    # per-minute budget is idle; the 20b model is busy with captions/summary.
-    return os.getenv("GROQ_ASK_MODEL", "qwen/qwen3.8-27b")
+    return llm.MODEL
 
 
 def evidence(
@@ -322,7 +318,7 @@ async def answer(
                 "sources": [], "found": False, "available": False}
     items = evidence(profile, voices, language)
     ror = profile.get("institution", {}).get("ror_id")
-    cache_key = f"ask:v4:{language}:{ror}:{len(items)}:{question.casefold()}"
+    cache_key = f"ask:v5:{language}:{ror}:{len(items)}:{question.casefold()}"
     cached = db.get_cached(cache_key)
     if cached is not None:
         return {**cached, "from_cache": True}
@@ -344,11 +340,11 @@ async def answer(
     messages = [{"role": "system", "content": copy["system"]},
                 {"role": "user", "content": prompt}]
     try:
-        raw, used = await llm.chat(messages, groq_model=model_name())
+        raw, used = await llm.chat(messages, max_tokens=450)
     except llm.LimitReached as exc:
         return {"answer": (copy["daily_limit"] if exc.daily else copy["minute_limit"]),
                 "sources": [], "found": False}
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+    except (httpx.HTTPError, RuntimeError, ValueError, KeyError, IndexError, TypeError):
         return {"answer": copy["unavailable"], "sources": [], "found": False}
     result = {**parse(raw, items, copy["not_found"], language=language, question=question),
               "model": used, "evidence_count": len(items)}

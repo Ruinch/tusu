@@ -1,4 +1,4 @@
-"""Independent visual scene check for candidate photographs (xAI Grok or Groq vision).
+"""Independent visual scene check for candidate photographs (OpenAI vision).
 
 Why this module exists
 ----------------------
@@ -17,12 +17,12 @@ to promote trust. It is used to:
   * and, most importantly, **lower** the published confidence to ``unknown``
     whenever the two independent signals disagree.
 
-Provider: xAI Grok when ``GROK_API_KEY`` is set, otherwise Groq
-(``GROQ_API_KEY``, OpenAI-compatible, vision model from ``GROQ_VISION_MODEL``).
-The image is sent as base64 bytes that the pipeline already downloaded for the
-perceptual hash — Wikimedia refuses hot-linking from provider fetchers (HTTP 403).
+The sole provider is OpenAI's Responses API, using the fixed ``gpt-6-luna``
+model with reasoning disabled. The image is sent as base64 bytes that the
+pipeline already downloaded for the perceptual hash — Wikimedia refuses
+hot-linking from provider fetchers (HTTP 403).
 
-Without either key the whole layer is a no-op and the pipeline keeps
+Without ``OPENAI_API_KEY`` the whole layer is a no-op and the pipeline keeps
 working exactly as before — the profile then honestly reports that the visual
 check was not performed.
 """
@@ -43,11 +43,9 @@ import httpx
 from . import db
 
 
-GROK_URL = os.getenv("GROK_API_URL", "https://api.x.ai/v1/chat/completions")
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "grok-2-vision-1212"
-DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
-CACHE_VERSION = "v2"
+OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
+MODEL = "gpt-6-luna"
+CACHE_VERSION = "v3-openai-luna"
 RATE_LIMITED: dict[str, Any] = {"rate_limited": True}
 
 # Vocabulary the model is allowed to answer with, mapped onto the taxonomy the
@@ -96,11 +94,7 @@ PROMPT = (
 
 
 def provider() -> str | None:
-    if os.getenv("GROK_API_KEY"):
-        return "xai"
-    if os.getenv("GROQ_API_KEY") and os.getenv("GROQ_VISION", "1") != "0":
-        return "groq"
-    return None
+    return "openai" if os.getenv("OPENAI_API_KEY", "").strip() else None
 
 
 def configured() -> bool:
@@ -108,15 +102,11 @@ def configured() -> bool:
 
 
 def model_name() -> str:
-    if provider() == "groq":
-        return os.getenv("GROQ_VISION_MODEL", DEFAULT_GROQ_MODEL)
-    return os.getenv("GROK_VISION_MODEL", DEFAULT_MODEL)
+    return MODEL
 
 
 def _endpoint() -> tuple[str, str]:
-    if provider() == "groq":
-        return GROQ_URL, os.getenv("GROQ_API_KEY", "")
-    return GROK_URL, os.getenv("GROK_API_KEY", "")
+    return OPENAI_RESPONSES_URL, os.getenv("OPENAI_API_KEY", "").strip()
 
 
 def _image_ref(asset: dict[str, Any]) -> str | None:
@@ -128,14 +118,13 @@ def _image_ref(asset: dict[str, Any]) -> str | None:
 
 
 def max_images() -> int:
-    # Groq's free tier allows ~8k input tokens per minute for the vision model,
-    # i.e. roughly ten small images; verdicts are cached, so repeat builds and
-    # the prewarm script cover the rest instead of hammering the quota.
-    default = "16" if provider() == "groq" else "24"
+    # Keep live image spend bounded. Verdicts are cached, so repeat builds can
+    # still cover the remaining candidates without resending prior images.
+    default = 8
     try:
-        return max(0, int(os.getenv("VISION_MAX_IMAGES", os.getenv("GROK_VISION_MAX_IMAGES", default))))
+        return max(0, int(os.getenv("VISION_MAX_IMAGES", str(default))))
     except ValueError:
-        return int(default)
+        return default
 
 
 def _parse(raw: str) -> dict[str, Any] | None:
@@ -163,19 +152,63 @@ def _parse(raw: str) -> dict[str, Any] | None:
     }
 
 
-async def _ask(client: httpx.AsyncClient, key: str, image_url: str, url: str = GROK_URL) -> dict[str, Any] | None:
-    payload = {
-        "model": model_name(),
-        "messages": [{
+def _response_text(body: Any) -> str:
+    """Extract visible text from raw Responses API JSON without assumptions.
+
+    ``output_text`` is exposed by current Responses clients, while raw REST
+    responses always retain the nested ``output[].content[]`` representation.
+    Supporting both shapes keeps this adapter robust to clients, mocks and
+    minor response-envelope changes. Unknown content is ignored, never trusted.
+    """
+    if not isinstance(body, dict):
+        return ""
+    direct = body.get("output_text")
+    if isinstance(direct, str) and direct.strip():
+        return direct
+
+    chunks: list[str] = []
+    output = body.get("output")
+    if not isinstance(output, list):
+        return ""
+    for item in output:
+        if not isinstance(item, dict):
+            continue
+        content = item.get("content")
+        if not isinstance(content, list):
+            continue
+        for part in content:
+            if not isinstance(part, dict) or part.get("type") != "output_text":
+                continue
+            value = part.get("text")
+            if isinstance(value, str) and value:
+                chunks.append(value)
+    return "\n".join(chunks)
+
+
+def _payload(prompt: str, image_url: str, *, max_output_tokens: int) -> dict[str, Any]:
+    return {
+        "model": MODEL,
+        "reasoning": {"effort": "none"},
+        "max_output_tokens": max_output_tokens,
+        "store": False,
+        "text": {"format": {"type": "json_object"}},
+        "input": [{
             "role": "user",
             "content": [
-                {"type": "image_url", "image_url": {"url": image_url}},
-                {"type": "text", "text": PROMPT},
+                {"type": "input_text", "text": prompt},
+                {"type": "input_image", "image_url": image_url, "detail": "low"},
             ],
         }],
-        "temperature": 0,
-        "max_tokens": 300,
     }
+
+
+async def _ask(
+    client: httpx.AsyncClient,
+    key: str,
+    image_url: str,
+    url: str = OPENAI_RESPONSES_URL,
+) -> dict[str, Any] | None:
+    payload = _payload(PROMPT, image_url, max_output_tokens=180)
     try:
         response = await client.post(
             url, json=payload,
@@ -184,8 +217,7 @@ async def _ask(client: httpx.AsyncClient, key: str, image_url: str, url: str = G
         if response.status_code == 429:
             return RATE_LIMITED
         response.raise_for_status()
-        body = response.json()
-        raw = str(((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+        raw = _response_text(response.json())
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
         return None
     return _parse(raw)
@@ -274,16 +306,15 @@ GRID_TILE = 336
 
 
 def mosaic_enabled() -> bool:
-    return provider() == "groq" and os.getenv("VISION_MOSAIC", "1") != "0"
+    return configured() and os.getenv("VISION_MOSAIC", "1") != "0"
 
 
 def build_mosaic(images: list[bytes]) -> bytes | None:
     """Pack up to four thumbnails into one 2x2 JPEG.
 
-    Groq bills a roughly fixed ~1.6-1.8k input tokens per image regardless of
-    its size, and the free tier allows ~7k tokens a minute. One grid of four
-    costs about the same as a single photo, so four times as many candidates
-    get an independent check. Each tile is letterboxed, never cropped.
+    One low-detail grid lets the fixed live-image budget cover four candidates
+    per request. Each tile is letterboxed, never cropped, and every tile still
+    receives an independently validated verdict.
     """
     from PIL import Image
     tiles = []
@@ -331,20 +362,18 @@ def parse_grid(raw: str, count: int) -> list[dict[str, Any] | None]:
 
 
 async def _ask_grid(client: httpx.AsyncClient, key: str, url: str, mosaic: bytes, count: int):
-    payload = {
-        "model": model_name(),
-        "messages": [{"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(mosaic).decode()}},
-            {"type": "text", "text": GRID_PROMPT},
-        ]}],
-        "temperature": 0, "max_tokens": 700,
-    }
+    image_url = "data:image/jpeg;base64," + base64.b64encode(mosaic).decode()
+    payload = _payload(GRID_PROMPT, image_url, max_output_tokens=450)
     try:
-        response = await client.post(url, json=payload, headers={"Authorization": f"Bearer {key}"})
+        response = await client.post(
+            url,
+            json=payload,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        )
         if response.status_code == 429:
             return RATE_LIMITED
         response.raise_for_status()
-        raw = str(((response.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+        raw = _response_text(response.json())
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
         return None
     return parse_grid(raw, count)
@@ -375,9 +404,9 @@ async def annotate(
     candidates = sorted((a for a in assets if _image_ref(a)), key=_priority)
     cached_ids = {a["id"] for a in candidates if db.get_cached(f"vision:{CACHE_VERSION}:{model_name()}:{a['id']}") is not None}
     queue = [a for a in candidates if a["id"] in cached_ids] + [a for a in candidates if a["id"] not in cached_ids][:budget]
-    semaphore = asyncio.Semaphore(2 if provider() == "groq" else 4)
+    semaphore = asyncio.Semaphore(2)
     stats["rate_limited"] = False
-    timeout = float(os.getenv("GROK_TIMEOUT_SECONDS", "12"))
+    timeout = 15.0
 
     async with httpx.AsyncClient(timeout=timeout) as client:
         async def one(asset: dict[str, Any]) -> None:

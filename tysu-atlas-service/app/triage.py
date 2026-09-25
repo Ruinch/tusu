@@ -1,4 +1,4 @@
-"""Multilingual text triage of candidate photographs (Groq, text only).
+"""Multilingual text triage of candidate photographs (OpenAI Luna, text only).
 
 Keyword rules read English well and everything else badly: a Commons title such
 as "京都大学 図書館 2019" or "Тарту ülikooli raamatukogu" says "library" to a
@@ -33,8 +33,7 @@ import httpx
 
 from . import db, llm
 
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-CACHE_VERSION = "t1"
+CACHE_VERSION = "t2"
 ABOUT = {"this_university", "other_organisation", "person_or_event", "city", "unclear"}
 PLACE_TO_CATEGORY = {
     "campus": "campus", "dormitory": "dormitory", "classroom": "classroom", "library": "library",
@@ -48,7 +47,7 @@ def configured() -> bool:
 
 
 def model_name() -> str:
-    return os.getenv("GROQ_TEXT_MODEL", os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"))
+    return llm.MODEL
 
 
 def _fingerprint(asset: dict[str, Any]) -> str:
@@ -147,9 +146,9 @@ async def annotate(institution: dict[str, Any], assets: list[dict[str, Any]], *,
         messages = [{"role": "system", "content": "You classify photo captions. Answer with JSON only."},
                     {"role": "user", "content": _prompt(institution, pending)}]
         try:
-            raw, stats["model"] = await llm.chat(messages, max_tokens=2500, groq_model=model_name(), timeout=timeout)
+            raw, stats["model"] = await llm.chat(messages, max_tokens=1400, timeout=timeout)
             verdicts = parse(raw, {i for i, _ in pending})
-        except (llm.LimitReached, httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+        except (llm.LimitReached, httpx.HTTPError, RuntimeError, ValueError, KeyError, IndexError, TypeError):
             verdicts, stats["failed"] = {}, True
         for index, asset in pending:
             verdict = verdicts.get(index)

@@ -35,7 +35,7 @@ def load_local_env() -> None:
 # development configuration must be loaded before those objects are imported.
 load_local_env()
 
-from . import ask as ask_module, db, shared_profiles, triage, vision
+from . import ask as ask_module, db, llm, shared_profiles, triage, vision
 from .atlas import build_atlas, campus_geocode_crosscheck, isochrone, enrich_osm
 from .discovery import suggest, SEEDS
 from .integrations import SourceError, Sources, official_youtube_channel
@@ -149,12 +149,11 @@ async def integrations() -> dict[str, Any]:
             "Brave Search": bool(os.getenv("BRAVE_API_KEY")),
             "YouTube Data API": bool(os.getenv("YOUTUBE_API_KEY")),
             "openrouteservice": bool(os.getenv("OPENROUTESERVICE_API_KEY")),
-            "Groq research": bool(os.getenv("GROQ_API_KEY")),
-            "Grok vision (xAI)": bool(os.getenv("GROK_API_KEY")),
-            "Vision check (active provider)": vision.provider() and f"{vision.provider()}:{vision.model_name()}",
+            "OpenAI AI (gpt-6-luna)": llm.configured(),
+            "Vision check (OpenAI)": vision.provider() and f"{vision.provider()}:{vision.model_name()}",
             "AI caption triage (text)": triage.configured() and triage.model_name(),
-            "Text AI chain": [name for name, key, *_ in __import__("app.llm", fromlist=["x"]).PROVIDERS if os.getenv(key)],
-            "Student voices search": "tavily" if os.getenv("TAVILY_API_KEY") else ("groq browser_search" if os.getenv("GROQ_API_KEY") else "reddit archive only"),
+            "Text AI model": llm.MODEL if llm.configured() else False,
+            "Student voices search": "tavily" if os.getenv("TAVILY_API_KEY") else ("OpenAI web search (fallback)" if llm.configured() else "reddit archive only"),
             "Openverse client": bool(os.getenv("OPENVERSE_CLIENT_ID")),
             "Mapbox": bool(os.getenv("MAPBOX_TOKEN")),
         },

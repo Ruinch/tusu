@@ -164,6 +164,27 @@ test('allows the fixed diagnostic structure count', () => {
   );
 });
 
+test('allows only localized week-heading indices in diagnostic plans', () => {
+  for (const heading of ['Week 1: Review priorities.', 'Неделя 2 — Уточнить приоритеты.', '3-апта: Басымдықтарды тексеру.']) {
+    assert.deepEqual(
+      validateGroundedResponse(heading, context, null, null, 'diagnostic_explanation'),
+      { ok: true },
+    );
+  }
+  assert.deepEqual(
+    validateGroundedResponse('Week 6: Review priorities.', context, null, null, 'diagnostic_explanation'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Week 1: Review priorities.', context, null, null, 'contextual_chat'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('Week 1: Alpha University requires IELTS 9.9.', context, null, null, 'diagnostic_explanation'),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
 test('inherits a university heading and binds unqualified metrics to the focus', () => {
   const requirements: SafeContext = {
     focusUniversityId: 'b',

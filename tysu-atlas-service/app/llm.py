@@ -1,9 +1,9 @@
-"""One call path for text models, with a fallback provider.
+"""Single, low-cost text-model path for TYSU Atlas.
 
-Groq's free tier has per-minute *and* per-day token limits per model. When a
-request is refused (429) or the provider is down, the same request goes to the
-next configured OpenAI-compatible provider. Every result says which provider
-and model answered, so the interface can name it.
+All generated text goes through the OpenAI Responses API and the fixed
+``gpt-6-luna`` model. There are deliberately no model or provider environment
+overrides: deployment configuration can enable the feature with a server-side
+``OPENAI_API_KEY``, but cannot silently switch Atlas to a more expensive model.
 """
 
 from __future__ import annotations
@@ -13,59 +13,97 @@ from typing import Any
 
 import httpx
 
-PROVIDERS = (
-    # name, env key, endpoint, default model env, default model
-    ("groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "GROQ_TEXT_MODEL", "openai/gpt-oss-20b"),
-    ("cerebras", "CEREBRAS_API_KEY", "https://api.cerebras.ai/v1/chat/completions", "CEREBRAS_MODEL", "gpt-oss-120b"),
-)
+MODEL = "gpt-6-luna"
+RESPONSES_URL = "https://api.openai.com/v1/responses"
 
 
 def configured() -> bool:
-    return any(os.getenv(key) for _, key, *_ in PROVIDERS)
+    return bool(os.getenv("OPENAI_API_KEY", "").strip())
 
 
 class LimitReached(Exception):
-    def __init__(self, daily: bool):
-        super().__init__("daily" if daily else "minute")
+    def __init__(self, daily: bool = False):
+        super().__init__("daily" if daily else "rate")
         self.daily = daily
 
 
-async def chat(messages: list[dict[str, Any]], *, json_mode: bool = True, max_tokens: int = 700,
-               groq_model: str | None = None, timeout: float = 20) -> tuple[str, str]:
-    """Return (content, "provider:model"). Raises LimitReached if every
-    configured provider refused for quota, httpx.HTTPError on other failures."""
-    daily = False
-    last_error: Exception | None = None
-    attempts = []
-    for name, key_env, url, model_env, default in PROVIDERS:
-        if not os.getenv(key_env):
+def _output_text(body: dict[str, Any]) -> str:
+    """Extract text from both compact and canonical Responses API shapes."""
+    compact = body.get("output_text")
+    if isinstance(compact, str) and compact.strip():
+        return compact
+
+    chunks: list[str] = []
+    for item in body.get("output") or []:
+        if not isinstance(item, dict):
             continue
-        models = [os.getenv(model_env, default)]
-        if name == "groq":
-            # Each Groq model has its own daily budget: try the preferred one,
-            # then the other text models, before leaving the provider.
-            models = list(dict.fromkeys([groq_model or models[0], models[0], "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]))
-        attempts += [(name, key_env, url, model) for model in models]
-    for name, key_env, url, model in attempts:
-        key = os.getenv(key_env)
-        payload: dict[str, Any] = {"model": model, "messages": messages, "temperature": 0, "max_tokens": max_tokens}
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.post(url, json=payload, headers={"Authorization": f"Bearer {key}"})
-        except httpx.HTTPError as exc:
-            last_error = exc
-            continue
-        if response.status_code in (429, 413):
-            daily = daily or "per day" in response.text or "TPD" in response.text
-            continue
-        if response.status_code >= 400:
-            last_error = httpx.HTTPStatusError(f"{name} {response.status_code}", request=response.request, response=response)
-            continue
-        body = response.json()
-        content = str(((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
-        return content, f"{name}:{model}"
-    if last_error is not None and not daily:
-        raise last_error
-    raise LimitReached(daily)
+        for part in item.get("content") or []:
+            if not isinstance(part, dict) or part.get("type") != "output_text":
+                continue
+            value = part.get("text")
+            if isinstance(value, str):
+                chunks.append(value)
+    return "".join(chunks)
+
+
+async def chat(
+    messages: list[dict[str, Any]],
+    *,
+    json_mode: bool = True,
+    max_tokens: int = 700,
+    timeout: float = 20,
+) -> tuple[str, str]:
+    """Return ``(content, provider:model)`` from the OpenAI Responses API."""
+    payload: dict[str, Any] = {
+        "model": MODEL,
+        "input": messages,
+        "reasoning": {"effort": "none"},
+        "max_output_tokens": max_tokens,
+        "store": False,
+    }
+    if json_mode:
+        payload["text"] = {"format": {"type": "json_object"}}
+    body = await _response(payload, timeout=timeout)
+    content = _output_text(body).strip()
+    if not content:
+        reason = body.get("incomplete_details") or "missing output_text"
+        raise ValueError(f"OpenAI Responses API returned no text: {reason}")
+    return content, f"openai:{MODEL}"
+
+
+async def web_search(prompt: str, *, max_tokens: int = 220, timeout: float = 48) -> dict[str, Any]:
+    """Run Luna's web-search tool and return metadata for citation extraction."""
+    payload: dict[str, Any] = {
+        "model": MODEL,
+        "input": prompt,
+        "reasoning": {"effort": "none"},
+        "tools": [{"type": "web_search", "search_context_size": "low"}],
+        "tool_choice": "required",
+        "include": ["web_search_call.action.sources"],
+        "max_output_tokens": max_tokens,
+        "store": False,
+    }
+    return await _response(payload, timeout=timeout)
+
+
+async def _response(payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+    key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY is not configured")
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        response = await client.post(
+            RESPONSES_URL,
+            json=payload,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        )
+
+    if response.status_code in (413, 429):
+        detail = response.text.casefold()
+        raise LimitReached("per day" in detail or "daily" in detail or "tpd" in detail)
+    response.raise_for_status()
+
+    body = response.json()
+    if not isinstance(body, dict):
+        raise ValueError("OpenAI Responses API returned an invalid payload")
+    return body

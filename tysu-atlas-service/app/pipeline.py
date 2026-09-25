@@ -25,7 +25,7 @@ from . import triage, vision
 from .integrations import SourceError, Sources
 
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 EXCLUDED = (
     "logo", "logotype", "emblem", "coat of arms", "seal", "flag", "badge", "icon",
@@ -1078,8 +1078,9 @@ async def build_profile(
         "кандидатов хешировано (perceptual hash)."
     )
     # Multilingual reading of the words that accompany each photo (one batched
-    # Groq call). It fills "unknown" categories and demotes captions that are
-    # about another organisation or a person; it adds no independent evidence.
+    # OpenAI gpt-6-luna call). It fills "unknown" categories and demotes
+    # captions that are about another organisation or a person; it adds no
+    # independent evidence.
     triage_started = time.monotonic()
     triage_stats = await triage.annotate(
         institution, assets, deadline=None if deadline is None else min(deadline - 3, time.monotonic() + 8))
@@ -1120,11 +1121,11 @@ async def build_profile(
             f"Независимая визуальная классификация ({vision_stats['model']}): проверено "
             f"{vision_stats['checked']} из {len(assets) + len(rejected_by_vision)}, снято с публикации {vision_stats['rejected']}, "
             f"расхождений с текстом {vision_stats['conflict']}."
-            + (" Лимит запросов провайдера исчерпан — остальные кадры не проверены в этот раз." if vision_stats.get("rate_limited") else "")
+            + (" Лимит запросов OpenAI исчерпан — остальные кадры не проверены в этот раз." if vision_stats.get("rate_limited") else "")
         )
     else:
         warnings.append(
-            "Независимая визуальная классификация не выполнена: не задан ключ vision-модели (GROK_API_KEY или GROQ_API_KEY). "
+            "Независимая визуальная классификация не выполнена: не задан серверный OPENAI_API_KEY. "
             "Категории основаны только на тексте Commons."
         )
 

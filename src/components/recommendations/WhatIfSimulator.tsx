@@ -17,7 +17,7 @@ interface WhatIfSimulatorProps {
 const COPY = {
   ru: {
     eyebrow: 'СЦЕНАРИЙ · ПЕРЕСЧЁТ ПО ПРАВИЛАМ', title: 'Что изменится, если…',
-    description: 'Измените параметры — система пересчитает рекомендации по тем же правилам. Экзамены и бюджет доступны только при проверенных данных целевого цикла.',
+    description: 'Измените параметры — система пересчитает рекомендации по тем же проверяемым правилам.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Проекты / волонтёрство',
     notSet: 'Не указан', no: 'Нет', yes: 'Есть', reset: 'Сбросить сценарий', current: 'сейчас', scenario: 'сценарий',
     budgetOptions: { grant_only: 'Только полное финансирование', low_5k: 'До $5 000 в год', mid_15k: 'До $15 000 в год', high_30k_plus: '$30 000+ в год' },
@@ -26,7 +26,8 @@ const COPY = {
     summary: 'Объяснение результата', improved: (n: number) => `Программ с ростом индекса: ${n}`, weakened: (n: number) => `Программ со снижением индекса: ${n}`,
     noScoreChanges: 'По текущим правилам выбранные изменения не повлияли на индекс соответствия.',
     topChanges: 'Первые результаты после пересчёта', rank: 'место', newEntry: 'вошёл в топ', scoreIndex: 'индекс соответствия',
-    tier: { dream: 'Амбициозный', target: 'Целевой', safety: 'Базовые требования закрыты' }, unavailable: 'Нет проверенных данных для целевого цикла',
+    tier: { dream: 'Амбициозный', target: 'Целевой', safety: 'Базовые требования закрыты' },
+    cycleNotice: (year: number, fields: string) => `Это не ошибка профиля. Для поступления в ${year} году в каталоге пока не подтверждены актуальные данные по полям: ${fields}. Они отключены, чтобы система не сравнивала вас с устаревшими требованиями.`,
     disclaimer: 'Это симуляция индекса соответствия, а не вероятность поступления. Числовые требования учитываются только при проверенных данных целевого цикла; олимпиада и проекты — общие профильные сигналы, а не подтверждённые требования конкретного вуза. Конкурс, гранты и решения приёмной комиссии заранее неизвестны.',
     reasons: {
       ielts: (from: string, to: string) => `Языковой результат изменён: ${from} → ${to}. Пересчитаны только программы с проверенным IELTS-порогом этого цикла.`,
@@ -39,7 +40,7 @@ const COPY = {
   },
   kk: {
     eyebrow: 'СЦЕНАРИЙ · ЕРЕЖЕ БОЙЫНША ҚАЙТА ЕСЕПТЕУ', title: 'Егер… не өзгереді?',
-    description: 'Параметрлерді өзгертіңіз — жүйе ұсыныстарды сол ережелермен қайта есептейді. Емтихан мен бюджет тек мақсатты циклге тексерілген дерек бар жерде қолжетімді.',
+    description: 'Параметрлерді өзгертіңіз — жүйе ұсыныстарды сол тексерілетін ережелермен қайта есептейді.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Жобалар / волонтёрлік',
     notSet: 'Көрсетілмеген', no: 'Жоқ', yes: 'Бар', reset: 'Сценарийді қалпына келтіру', current: 'қазір', scenario: 'сценарий',
     budgetOptions: { grant_only: 'Тек толық қаржыландыру', low_5k: 'Жылына $5 000 дейін', mid_15k: 'Жылына $15 000 дейін', high_30k_plus: 'Жылына $30 000+' },
@@ -48,7 +49,8 @@ const COPY = {
     summary: 'Нәтижені түсіндіру', improved: (n: number) => `${n} бағдарламаның профильге сәйкестігі артты`, weakened: (n: number) => `${n} бағдарламаның сәйкестігі төмендеді`,
     noScoreChanges: 'Қолданыстағы ережелер бойынша таңдалған өзгерістер сәйкестік индексіне әсер етпеді.',
     topChanges: 'Қайта есептеуден кейінгі алғашқы нәтижелер', rank: 'орын', newEntry: 'үздік тізімге кірді', scoreIndex: 'сәйкестік индексі',
-    tier: { dream: 'Амбициялық', target: 'Мақсатты', safety: 'Негізгі талаптар орындалған' }, unavailable: 'Мақсатты цикл үшін тексерілген дерек жоқ',
+    tier: { dream: 'Амбициялық', target: 'Мақсатты', safety: 'Негізгі талаптар орындалған' },
+    cycleNotice: (year: number, fields: string) => `Бұл профиль қатесі емес. ${year} жылы оқуға түсу үшін каталогта мына өрістер бойынша өзекті дерек әлі расталмаған: ${fields}. Ескірген талаптармен салыстырмау үшін олар өшірілді.`,
     disclaimer: 'Бұл — оқуға түсу ықтималдығы емес, профиль сәйкестігі индексінің симуляциясы. Сандық талаптар тек мақсатты циклге тексерілген дерек бар кезде есептеледі; олимпиада мен жобалар — нақты университеттің расталған талабы емес, жалпы профильдік белгілер. Конкурс, гранттар және қабылдау шешімі алдын ала белгісіз.',
     reasons: {
       ielts: (from: string, to: string) => `Тіл нәтижесі өзгертілді: ${from} → ${to}. Тек осы циклге тексерілген IELTS шегі бар бағдарламалар қайта есептелді.`,
@@ -61,7 +63,7 @@ const COPY = {
   },
   en: {
     eyebrow: 'SCENARIO · RULE-BASED RECALCULATION', title: 'What changes if…',
-    description: 'Change the inputs and the same deterministic rules will recalculate recommendations. Exam and budget controls require source-checked target-cycle data.',
+    description: 'Change the inputs and the same verifiable rules will recalculate recommendations.',
     ielts: 'IELTS', sat: 'SAT', ent: 'UNT', budget: 'Budget', olympiad: 'Olympiad', projects: 'Projects / volunteering',
     notSet: 'Not provided', no: 'No', yes: 'Yes', reset: 'Reset scenario', current: 'now', scenario: 'scenario',
     budgetOptions: { grant_only: 'Full funding only', low_5k: 'Up to $5,000/year', mid_15k: 'Up to $15,000/year', high_30k_plus: '$30,000+/year' },
@@ -70,7 +72,8 @@ const COPY = {
     summary: 'Result explanation', improved: (n: number) => `Programmes with a higher fit index: ${n}`, weakened: (n: number) => `Programmes with a lower fit index: ${n}`,
     noScoreChanges: 'Under the current rules, these changes do not alter the profile-fit index.',
     topChanges: 'Top results after recalculation', rank: 'rank', newEntry: 'entered the top results', scoreIndex: 'profile-fit index',
-    tier: { dream: 'Reach', target: 'Target', safety: 'Baseline requirements met' }, unavailable: 'No source-checked data for the target cycle',
+    tier: { dream: 'Reach', target: 'Target', safety: 'Baseline requirements met' },
+    cycleNotice: (year: number, fields: string) => `This is not a profile error. The catalogue does not yet have current, source-checked ${year} data for: ${fields}. Those controls are disabled so the system does not compare you with outdated requirements.`,
     disclaimer: 'This simulates a profile-fit index, not an admission probability. Numeric requirements count only when target-cycle data is source-checked; olympiads and projects are general profile signals, not confirmed requirements of a particular university. Competition, funding and admission decisions cannot be known in advance.',
     reasons: {
       ielts: (from: string, to: string) => `Language score changed: ${from} → ${to}. Only programmes with a source-checked IELTS threshold for this cycle were recalculated.`,
@@ -111,6 +114,12 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
       budget: checked.length > 0,
     };
   }, [profile.targetYear, recommendations]);
+  const unavailableEvidenceLabels = [
+    !evidenceAvailability.ielts ? copy.ielts : '',
+    !evidenceAvailability.sat ? copy.sat : '',
+    !evidenceAvailability.ent ? copy.ent : '',
+    !evidenceAvailability.budget ? copy.budget : '',
+  ].filter(Boolean);
 
   const scenarioRecommendations = useMemo(
     () => computeRecommendations({ ...profile, ...scenario }, undefined, language),
@@ -170,7 +179,6 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
         onChange={event => setNumeric(key, event.target.value)}
         className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none transition focus:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
       />
-      {!evidenceAvailability[key] && <span className="block text-[10px] leading-tight text-amber-400/80">{copy.unavailable}</span>}
     </label>
   );
 
@@ -188,6 +196,12 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
           </button>
         </div>
 
+        {unavailableEvidenceLabels.length > 0 && (
+          <div role="note" className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/25 px-3.5 py-3 text-xs leading-relaxed text-amber-200">
+            {copy.cycleNotice(profile.targetYear, unavailableEvidenceLabels.join(', '))}
+          </div>
+        )}
+
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {numericInput('ielts', copy.ielts, 0, 9, 0.5)}
           {numericInput('sat', copy.sat, 400, 1600, 10)}
@@ -197,7 +211,6 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
             <select value={scenario.budget} disabled={!evidenceAvailability.budget} onChange={event => setScenario(current => ({ ...current, budget: event.target.value as BudgetTier }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-45">
               {(Object.keys(copy.budgetOptions) as BudgetTier[]).map(option => <option key={option} value={option}>{copy.budgetOptions[option]}</option>)}
             </select>
-            {!evidenceAvailability.budget && <span className="block text-[10px] leading-tight text-amber-400/80">{copy.unavailable}</span>}
           </label>
           <label className="space-y-1.5 text-xs text-zinc-400">
             <span>{copy.olympiad}</span>

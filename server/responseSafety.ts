@@ -640,6 +640,18 @@ function isFixedDiagnosticPhrase(line: string, value: string, spelled = false) {
   return false;
 }
 
+function isLocalizedDiagnosticWeekHeading(line: string, value: string, quantityIndex: number) {
+  const heading = line.match(
+    /^\s*(?:#{1,6}\s*)?(?:(?:week|недел(?:я|и))\s+([1-5])|([1-5])\s*[-–—]?\s*апта)(?=\s|[:.—-]|$)/iu,
+  );
+  if (!heading) return false;
+  const week = heading[1] ?? heading[2];
+  if (week !== value) return false;
+  const headingStart = heading.index ?? 0;
+  const relativeIndex = heading[0].indexOf(week);
+  return relativeIndex >= 0 && headingStart + relativeIndex === quantityIndex;
+}
+
 function hasUnsupportedNumber(
   text: string,
   context: SafeContext,
@@ -725,7 +737,9 @@ function hasUnsupportedNumber(
       const responseQualifiers = textQualifiers(line, match.index, category);
       const explicitInstitution = relevantSubjectMentions(line, subjects, match.index).length > 0;
       const institutionFact = explicitInstitution || fallbackInstitutionFact;
-      if (action === 'diagnostic_explanation' && isFixedDiagnosticPhrase(line, match.value)) return false;
+      if (action === 'diagnostic_explanation'
+        && (isFixedDiagnosticPhrase(line, match.value)
+          || isLocalizedDiagnosticWeekHeading(line, match.value, match.index))) return false;
       if (institutionFact) {
         const subjectEvidence = matchingSubjectLedgers(
           line,
