@@ -31,8 +31,8 @@ const additionalKz = [
   ['uib-business', 'University of International Business', 'Университет международного бизнеса', 'Алматы', 'business_econ', 'Finance, Management and Digital Business', 'https://uib.edu.kz/'],
   ['turan-media', 'Turan University', 'Университет Туран', 'Алматы', 'design_media', 'Media, Journalism and Digital Communications', 'https://turan.edu.kz/'],
   ['kostanay-agro', 'A. Baitursynov Kostanay Regional University', 'Костанайский региональный университет им. А. Байтурсынова', 'Костанай', 'agriculture_environment', 'Agronomy, Ecology and Veterinary Science', 'https://ksu.edu.kz/'],
-  ['karaganda-medical', 'Karaganda Medical University', 'Медицинский университет Караганды', 'Караганда', 'medicine_bio', 'Medicine, Pharmacy and Public Health', 'https://qmu.edu.kz/'],
-  ['west-kazakhstan-medical', 'Marat Ospanov West Kazakhstan Medical University', 'Западно-Казахстанский медицинский университет им. М. Оспанова', 'Актобе', 'medicine_bio', 'Medicine, Dentistry and Pharmacy', 'https://zkgmu.kz/']
+  ['karaganda-medical', 'Karaganda Medical University', 'Медицинский университет Караганды', 'Караганда', 'medicine_bio', 'Medicine, Pharmacy and Public Health', 'https://qmu.edu.kz/ru/postupayushchim/vysshee-obrazovanie/'],
+  ['west-kazakhstan-medical', 'Marat Ospanov West Kazakhstan Medical University', 'Западно-Казахстанский медицинский университет им. М. Оспанова', 'Актобе', 'medicine_bio', 'Medicine, Dentistry and Pharmacy', 'https://ospanov.university/priem/']
 ] as const;
 
 export const ADDITIONAL_KAZAKHSTAN_UNIVERSITIES: UniversityProgram[] = additionalKz.map(([id, name, nativeName, city, field, programName, officialSourceUrl]) => ({

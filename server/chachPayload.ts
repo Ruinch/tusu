@@ -3,7 +3,8 @@ export type ChachAction =
   | 'contextual_chat'
   | 'diagnostic_explanation'
   | 'document_review'
-  | 'profile_intake';
+  | 'profile_intake'
+  | 'comparison_research';
 
 export type ChatMessage = { role: 'user' | 'assistant'; text: string };
 export type OfficialSource = {
@@ -162,6 +163,7 @@ export function parseAction(value: unknown): ChachAction | null {
     || value === 'diagnostic_explanation'
     || value === 'document_review'
     || value === 'profile_intake'
+    || value === 'comparison_research'
     ? value
     : null;
 }

@@ -25,7 +25,7 @@ const [{ handleChachRequest }, { PRIVACY_POLICY_VERSION }] = await Promise.all([
   import('../src/config/privacyConstants.ts'),
 ]);
 
-type Action = 'contextual_chat' | 'diagnostic_explanation' | 'document_review' | 'profile_intake';
+type Action = 'contextual_chat' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
 
 const validProfile = {
   name: 'Test Applicant',
@@ -74,6 +74,17 @@ function requestBody(action: Action) {
       action,
       context: {},
       document: { type: 'cv', text: 'Applicant-authored CV draft for review.' },
+    };
+  }
+  if (action === 'comparison_research') {
+    return {
+      version: 1,
+      language: 'en',
+      action,
+      context: {
+        profile: validProfile,
+        recommendations: [{ id: 'nu-cs' }],
+      },
     };
   }
   return {
@@ -165,6 +176,52 @@ test('keeps the fixed low-cost Responses API contract', async () => {
   assert.match(String(result.openAIPayload.instructions), /For a roadmap review/u);
   assert.equal(result.logs.length, 0);
   assert.equal(result.warnings.length, 0);
+});
+
+test('researches comparison gaps with Luna web search and returns only provider-backed links', async () => {
+  const sourceUrl = 'https://nu.edu.kz/admissions/fees';
+  const fields = {
+    tuition: { basis: 'web_source', value: 'Published fee reference for the latest cycle', sourceUrl, sourceYear: 2026 },
+    funding: { basis: 'forecast', value: 'Funding competition must be checked for the target cycle', sourceUrl: null, sourceYear: null },
+    livingCost: { basis: 'forecast', value: 'Use a broad planning range until a current source is published', sourceUrl: null, sourceYear: null },
+    requirements: { basis: 'forecast', value: 'Requirements can change by intake and route', sourceUrl: null, sourceYear: null },
+    deadline: { basis: 'forecast', value: 'Expected application window; verify before applying', sourceUrl: null, sourceYear: null },
+  };
+  const result = await invoke('comparison_research', () => Response.json({
+    status: 'completed',
+    output: [
+      {
+        type: 'web_search_call',
+        action: { sources: [{ title: 'NU admissions fees', url: sourceUrl }] },
+      },
+      {
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: JSON.stringify({ universities: [{ id: 'nu-cs', ...fields }] }),
+        }],
+      },
+    ],
+  }));
+
+  assert.equal(result.response.status, 200);
+  assert.equal(result.openAIPayload.model, 'gpt-6-luna');
+  assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
+  assert.equal(result.openAIPayload.store, false);
+  assert.equal(result.openAIPayload.max_output_tokens, 3_200);
+  assert.equal(result.openAIPayload.tool_choice, 'required');
+  assert.deepEqual(result.openAIPayload.include, ['web_search_call.action.sources']);
+  assert.equal((result.openAIPayload.tools as Array<Record<string, unknown>>)[0]?.type, 'web_search');
+  assert.equal((result.openAIPayload.tools as Array<Record<string, unknown>>)[0]?.search_context_size, 'low');
+  assert.equal(
+    ((result.openAIPayload.text as Record<string, unknown>).format as Record<string, unknown>).name,
+    'comparison_research',
+  );
+  const research = result.body.comparisonResearch as Array<Record<string, unknown>>;
+  const tuition = research[0]?.tuition as Record<string, unknown>;
+  assert.equal(tuition.sourceUrl, sourceUrl);
+  assert.equal(tuition.sourceTitle, 'NU admissions fees');
+  assert.equal(result.logs.length, 0);
 });
 
 test('maps current and legacy quota errors to a stable non-retryable code', async (context) => {

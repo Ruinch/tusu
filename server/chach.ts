@@ -13,6 +13,11 @@ import {
   type SafeContext,
 } from './chachPayload.js';
 import { PROFILE_INTAKE_FORMAT, validateProfileIntake } from './profileIntake.js';
+import {
+  COMPARISON_RESEARCH_FORMAT,
+  extractWebResearchSources,
+  validateComparisonResearch,
+} from './comparisonResearch.js';
 import { withAtlasGrounding } from './atlasGrounding.js';
 import { validateGroundedResponse } from './responseSafety.js';
 import { buildTrustedAdmissionsContext } from './trustedContext.js';
@@ -42,7 +47,16 @@ type OpenAIResponse = {
   status?: unknown;
   incomplete_details?: { reason?: unknown };
   output?: Array<{
-    content?: Array<{ type?: string; text?: unknown; refusal?: unknown }>;
+    type?: unknown;
+    action?: {
+      sources?: Array<{ title?: unknown; url?: unknown }>;
+    };
+    content?: Array<{
+      type?: string;
+      text?: unknown;
+      refusal?: unknown;
+      annotations?: Array<{ title?: unknown; url?: unknown }>;
+    }>;
   }>;
   error?: {
     code?: unknown;
@@ -58,8 +72,10 @@ const OUTPUT_TOKENS: Record<ChachAction, number> = {
   diagnostic_explanation: 900,
   document_review: 800,
   profile_intake: 900,
+  comparison_research: 3_200,
 };
 const REQUEST_TIMEOUT_MS = 20_000;
+const RESEARCH_REQUEST_TIMEOUT_MS = 33_000;
 const REQUESTS_PER_MINUTE = 8;
 const RATE_WINDOW_MS = 60_000;
 const RATE_WINDOW_CLEANUP_INTERVAL_MS = 60_000;
@@ -401,6 +417,9 @@ function actionInstructions(action: ChachAction, document: ReviewDocument | null
   if (action === 'profile_intake') {
     return `Extract only facts explicitly stated by the applicant into the schema. Do not infer unstated scores, budget, countries, study fields, or achievements. Put a field in observedFields only when it was explicitly stated; a stated missing exam may use null. Ask short missingQuestions in the interface locale. Keep summary in that locale. Map obvious synonyms to the provided enums, but leave ambiguous fields unobserved.`;
   }
+  if (action === 'comparison_research') {
+    return `Research the compared university programmes using web search and fill every schema field. Prefer the institution's own admissions, tuition, scholarship, housing, and regulations pages. For each field, use basis "web_source" only when the displayed value is directly supported by a search result, copy that result's exact URL into sourceUrl, and set the publication or academic-cycle year when it is visible. If only an older cycle exists, state that cycle in the localized value and do not present it as current. If no sufficiently relevant source is found, return a broad, explicitly worded planning estimate or expected window with basis "forecast" and null source fields. Never turn a historical competitive score into a minimum requirement, never promise funding, and never predict admission probability. Keep each value concise, useful, and fully in the interface locale. Use the exact programme id from the supplied context and return one item for every compared programme.`;
+  }
   return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. Treat an unlabeled number supplied by the user as an unspecified value: do not relabel it as an exam score, price, date, or probability; ask what it represents when that matters. Do not add advisory counts, time estimates, numeric ranges, denominators, scale labels, or numbered-list markers that are absent from the supplied data. When planningFitIndex is present, you may mention only its exact supplied value and must present it in the interface language as an internal profile-fit index for planning; do not expose the raw field name or append a denominator. Never treat it as an admission probability, official ranking, or programme requirement. Use unnumbered bullets for choice order and roadmap priorities. For a roadmap plan with a user-requested day horizon, use localized "Day N" headings and keep every N within that horizon; if no day horizon was requested, use localized start/middle/end labels without numbers. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
 }
 
@@ -440,6 +459,67 @@ function publicSources(
     ...(kind ? { kind } : {}),
   }));
 }
+
+function comparisonResearchIds(context: SafeContext) {
+  if (!Array.isArray(context.recommendations)) return [];
+  return context.recommendations.flatMap(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const id = (item as Record<string, unknown>).id;
+    return typeof id === 'string' && /^[a-z0-9-]{1,80}$/iu.test(id) ? [id] : [];
+  }).slice(0, 8);
+}
+
+function comparisonTargetYear(context: SafeContext) {
+  if (!context.profile || typeof context.profile !== 'object' || Array.isArray(context.profile)) return null;
+  const year = (context.profile as Record<string, unknown>).targetYear;
+  return Number.isInteger(year) && Number(year) >= 2020 && Number(year) <= 2045 ? Number(year) : null;
+}
+
+function comparisonSearchDomains(context: SafeContext) {
+  const domains: string[] = [];
+  for (const source of context.officialSources ?? []) {
+    try {
+      const hostname = new URL(source.url).hostname.toLocaleLowerCase();
+      if (hostname && !domains.includes(hostname)) domains.push(hostname);
+    } catch {
+      // Context URLs have already been sanitized; ignore an unexpected value.
+    }
+    if (domains.length >= 8) break;
+  }
+  return domains;
+}
+
+function compactComparisonResearchContext(context: SafeContext): SafeContext {
+  const targetYear = comparisonTargetYear(context);
+  const recommendations = Array.isArray(context.recommendations)
+    ? context.recommendations.flatMap(item => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+      const raw = item as Record<string, unknown>;
+      if (typeof raw.id !== 'string' || typeof raw.university !== 'string') return [];
+      return [{
+        id: raw.id,
+        university: raw.university,
+        ...(typeof raw.programme === 'string' ? { programme: raw.programme } : {}),
+        ...(typeof raw.city === 'string' ? { city: raw.city } : {}),
+        ...(typeof raw.country === 'string' ? { country: raw.country } : {}),
+        ...(typeof raw.catalogEvidenceStatus === 'string'
+          ? { catalogEvidenceStatus: raw.catalogEvidenceStatus }
+          : {}),
+      }];
+    }).slice(0, 8)
+    : [];
+  return {
+    ...(targetYear === null ? {} : { profile: { targetYear } }),
+    recommendations,
+    officialSources: (context.officialSources ?? []).slice(0, 8),
+  };
+}
+
+const comparisonResearchReady: Record<AppLanguage, string> = {
+  ru: 'Сравнение дополнено найденными источниками и честно обозначенными прогнозами.',
+  kk: 'Салыстыру табылған дереккөздермен және анық белгіленген болжамдармен толықтырылды.',
+  en: 'The comparison was enriched with web sources and clearly labelled forecasts.',
+};
 
 export async function handleChachRequest(request: Request, environment: ChachEnvironment): Promise<Response> {
   const requestId = randomUUID();
@@ -565,19 +645,27 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
   let timeout: ReturnType<typeof setTimeout> | undefined;
 
   try {
-    const groundedContext = await withAtlasGrounding(
-      context,
-      action,
-      messages,
-      body.language,
-      environment,
-      new URL(request.url).origin,
-      request.headers.get('cookie') || '',
-      auth.userId,
-    );
+    const groundedContext = action === 'comparison_research'
+      ? compactComparisonResearchContext(context)
+      : await withAtlasGrounding(
+        context,
+        action,
+        messages,
+        body.language,
+        environment,
+        new URL(request.url).origin,
+        request.headers.get('cookie') || '',
+        auth.userId,
+      );
     const controller = new AbortController();
-    timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    timeout = setTimeout(
+      () => controller.abort(),
+      action === 'comparison_research' ? RESEARCH_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+    );
     const safetyIdentifier = await createSafetyIdentifier(auth.userId);
+    const researchDomains = action === 'comparison_research'
+      ? comparisonSearchDomains(groundedContext)
+      : [];
     const response = await fetch(OPENAI_URL, {
       method: 'POST',
       headers: {
@@ -593,7 +681,17 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         text: {
           verbosity: 'low',
           ...(action === 'profile_intake' ? { format: PROFILE_INTAKE_FORMAT } : {}),
+          ...(action === 'comparison_research' ? { format: COMPARISON_RESEARCH_FORMAT } : {}),
         },
+        ...(action === 'comparison_research' ? {
+          tools: [{
+            type: 'web_search',
+            search_context_size: 'low',
+            ...(researchDomains.length ? { filters: { allowed_domains: researchDomains } } : {}),
+          }],
+          tool_choice: 'required',
+          include: ['web_search_call.action.sources'],
+        } : {}),
         safety_identifier: safetyIdentifier,
         store: false,
       }),
@@ -688,6 +786,28 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         missingQuestions: intake.missingQuestions,
         summary: intake.summary,
         sources: [],
+        trace,
+        requestId,
+      }, { 'X-Request-ID': requestId });
+    }
+    if (action === 'comparison_research') {
+      const ids = comparisonResearchIds(groundedContext);
+      const targetYear = comparisonTargetYear(groundedContext);
+      const webSources = extractWebResearchSources(data);
+      const research = targetYear === null
+        ? null
+        : validateComparisonResearch(text, ids, targetYear, webSources);
+      if (!research || research.length === 0) {
+        return fail(502, 'invalid_structured_response', 'response', true, {
+          providerStatus: response.status,
+          providerRequestId,
+        });
+      }
+      complete('response');
+      return jsonResponse(200, {
+        text: comparisonResearchReady[body.language],
+        comparisonResearch: research,
+        sources: webSources,
         trace,
         requestId,
       }, { 'X-Request-ID': requestId });

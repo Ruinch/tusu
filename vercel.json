@@ -3,7 +3,7 @@
   "framework": "vite",
   "functions": {
     "api/chach.ts": {
-      "maxDuration": 30
+      "maxDuration": 45
     },
     "api/index.py": {
       "maxDuration": 60,

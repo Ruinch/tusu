@@ -156,7 +156,32 @@ export type ProfileIntakeResult = {
   missingQuestions: string[];
   summary: string;
 };
-type ChachAction = 'contextual_chat' | 'diagnostic_explanation' | 'document_review' | 'profile_intake';
+export type ComparisonResearchBasis = 'web_source' | 'forecast' | 'unknown';
+export type ComparisonResearchField = {
+  basis: ComparisonResearchBasis;
+  value: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
+  sourceYear?: number;
+};
+export type ComparisonResearchUniversity = {
+  id: string;
+  tuition: ComparisonResearchField;
+  funding: ComparisonResearchField;
+  livingCost: ComparisonResearchField;
+  requirements: ComparisonResearchField;
+  deadline: ComparisonResearchField;
+};
+export type ComparisonResearchResult = {
+  research: ComparisonResearchUniversity[];
+  sources: ChachTextResult['sources'];
+};
+type ChachAction =
+  | 'contextual_chat'
+  | 'diagnostic_explanation'
+  | 'document_review'
+  | 'profile_intake'
+  | 'comparison_research';
 type ChachRequestOptions = {
   action: ChachAction;
   context?: ChachContext;
@@ -543,6 +568,128 @@ function readSources(value: unknown): ChachTextResult['sources'] {
   }).filter(source => source.title);
 }
 
+const COMPARISON_RESEARCH_FIELDS = [
+  'tuition',
+  'funding',
+  'livingCost',
+  'requirements',
+  'deadline',
+] as const;
+const COMPARISON_RESEARCH_BASES = new Set<ComparisonResearchBasis>([
+  'web_source',
+  'forecast',
+  'unknown',
+]);
+const COMPARISON_RESEARCH_UNIVERSITY_KEYS = new Set([
+  'id',
+  ...COMPARISON_RESEARCH_FIELDS,
+]);
+const COMPARISON_RESEARCH_FIELD_KEYS = new Set([
+  'basis',
+  'value',
+  'sourceUrl',
+  'sourceTitle',
+  'sourceYear',
+]);
+
+function readComparisonResearchHttpsUrl(value: unknown) {
+  if (typeof value !== 'string' || value.length > 2_000) return undefined;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
+function readComparisonResearchSources(value: unknown): ChachTextResult['sources'] | null {
+  if (!Array.isArray(value) || value.length > 32) return null;
+  const sources: ChachTextResult['sources'] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const raw = item as Record<string, unknown>;
+    if (!Object.keys(raw).every(key => key === 'title' || key === 'url')) return null;
+    const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+    const sourceUrl = readComparisonResearchHttpsUrl(raw.url);
+    if (!title || title.length > 160 || !sourceUrl || seen.has(sourceUrl)) return null;
+    sources.push({ title, url: sourceUrl });
+    seen.add(sourceUrl);
+  }
+  return sources;
+}
+
+function readComparisonResearchField(
+  value: unknown,
+  sourceUrls: ReadonlySet<string>,
+): ComparisonResearchField | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  if (!Object.keys(raw).every(key => COMPARISON_RESEARCH_FIELD_KEYS.has(key))) return null;
+  if (typeof raw.basis !== 'string'
+    || !COMPARISON_RESEARCH_BASES.has(raw.basis as ComparisonResearchBasis)) return null;
+  if (typeof raw.value !== 'string') return null;
+  const text = raw.value.trim();
+  const characters = Array.from(text);
+  if (!text || characters.length > 240 || characters.some(character => {
+    const code = character.charCodeAt(0);
+    return code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127;
+  })) return null;
+
+  const basis = raw.basis as ComparisonResearchBasis;
+  if (basis !== 'web_source') {
+    if (raw.sourceUrl !== undefined || raw.sourceTitle !== undefined || raw.sourceYear !== undefined) return null;
+    return { basis, value: text };
+  }
+
+  const sourceUrl = readComparisonResearchHttpsUrl(raw.sourceUrl);
+  const sourceTitle = typeof raw.sourceTitle === 'string' ? raw.sourceTitle.trim() : '';
+  if (!sourceUrl || !sourceUrls.has(sourceUrl) || !sourceTitle || sourceTitle.length > 160) return null;
+  if (raw.sourceYear !== undefined
+    && (!Number.isInteger(raw.sourceYear) || Number(raw.sourceYear) < 2000 || Number(raw.sourceYear) > 2045)) {
+    return null;
+  }
+  return {
+    basis,
+    value: text,
+    sourceUrl,
+    sourceTitle,
+    ...(typeof raw.sourceYear === 'number' ? { sourceYear: raw.sourceYear } : {}),
+  };
+}
+
+function readComparisonResearch(
+  value: unknown,
+  sourceUrls: ReadonlySet<string>,
+): ComparisonResearchUniversity[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 8) return null;
+  const seen = new Set<string>();
+  const research: ComparisonResearchUniversity[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const raw = item as Record<string, unknown>;
+    if (!Object.keys(raw).every(key => COMPARISON_RESEARCH_UNIVERSITY_KEYS.has(key))) return null;
+    if (typeof raw.id !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,79}$/i.test(raw.id)
+      || seen.has(raw.id)) return null;
+    const fields = Object.fromEntries(COMPARISON_RESEARCH_FIELDS.map(name => [
+      name,
+      readComparisonResearchField(raw[name], sourceUrls),
+    ])) as Record<(typeof COMPARISON_RESEARCH_FIELDS)[number], ComparisonResearchField | null>;
+    if (COMPARISON_RESEARCH_FIELDS.some(name => !fields[name])) return null;
+    research.push({
+      id: raw.id,
+      tuition: fields.tuition as ComparisonResearchField,
+      funding: fields.funding as ComparisonResearchField,
+      livingCost: fields.livingCost as ComparisonResearchField,
+      requirements: fields.requirements as ComparisonResearchField,
+      deadline: fields.deadline as ComparisonResearchField,
+    });
+    seen.add(raw.id);
+  }
+  return research;
+}
+
 export async function requestChach(
   messages: ChachMessage[],
   language: 'ru' | 'kk' | 'en',
@@ -566,6 +713,34 @@ export async function requestAiDiagnostic(
     context,
   });
   return { text: data.text as string, sources: readSources(data.sources) };
+}
+
+export async function requestComparisonResearch(
+  context: ChachContext,
+  language: 'ru' | 'kk' | 'en',
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<ComparisonResearchResult> {
+  const data = await requestChachResponse([], language, onTrace, {
+    action: 'comparison_research',
+    context,
+  });
+  const sources = readComparisonResearchSources(data.sources);
+  const research = sources
+    ? readComparisonResearch(data.comparisonResearch, new Set(sources.map(source => source.url)))
+    : null;
+  if (!sources || !research) {
+    throw new SupabaseRequestError(
+      'Chach returned invalid comparison research',
+      502,
+      'invalid_structured_response',
+      true,
+      {
+        stage: 'response',
+        requestId: readDiagnosticId(data.requestId),
+      },
+    );
+  }
+  return { research, sources };
 }
 
 export async function requestDocumentReview(

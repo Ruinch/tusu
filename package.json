@@ -11,7 +11,7 @@
     "atlas:dev": "python -m uvicorn app.main:app --app-dir tysu-atlas-service --host 127.0.0.1 --port 8765",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test server/aiContext.test.ts server/atlasGrounding.test.ts server/chach.test.ts server/chachError.test.ts server/profileIntake.test.ts server/responseSafety.test.ts server/vercelConfig.test.ts",
+    "test": "node --experimental-strip-types --test server/aiContext.test.ts server/atlasGrounding.test.ts server/chach.test.ts server/chachError.test.ts server/comparisonEstimates.test.ts server/comparisonResearch.test.ts server/comparisonResearchCache.test.ts server/profileIntake.test.ts server/publishedComparisonEvidence.test.ts server/responseSafety.test.ts server/vercelConfig.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

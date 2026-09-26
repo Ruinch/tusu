@@ -1,12 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
-import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
-import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
-import { requestChach } from '../../lib/supabase';
+import { getLocalizedUniversityData } from '../../i18n/localizedData';
+import { getPublishedComparisonEvidence } from '../../data/publishedComparisonEvidence';
+import {
+  requestChach,
+  requestComparisonResearch,
+  type ComparisonResearchField,
+  type ComparisonResearchUniversity,
+} from '../../lib/supabase';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { describeChachError } from '../../utils/chachError';
+import { buildComparisonEstimates, type ComparisonEstimates } from '../../utils/comparisonEstimates';
+import {
+  buildComparisonResearchCacheKey,
+  readComparisonResearchCache,
+  writeComparisonResearchCache,
+} from '../../utils/comparisonResearchCache';
 import { AiRichText } from '../ai/AiRichText';
 import {
   ArrowRight,
@@ -14,12 +24,58 @@ import {
   ExternalLink,
   HelpCircle,
   LoaderCircle,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   X
 } from 'lucide-react';
 
 type ComparisonPriority = 'funding' | 'cost' | 'fit' | 'career';
+type ComparisonFieldKey = 'tuition' | 'funding' | 'livingCost' | 'requirements' | 'deadline';
+type EvidenceTone = 'exact' | 'web' | 'forecast' | 'estimate';
+
+type ComparisonCellValue = {
+  display: string;
+  badge: string;
+  notice: string;
+  tone: EvidenceTone;
+  sourceUrl?: string;
+  sourceTitle?: string;
+};
+
+const activeResearchRequests = new Map<string, Promise<ComparisonResearchUniversity[]>>();
+
+function estimateForField(estimates: ComparisonEstimates, field: ComparisonFieldKey) {
+  if (field === 'livingCost') return estimates.living;
+  if (field === 'requirements') return estimates.tests;
+  return estimates[field];
+}
+
+function ComparisonEvidenceCell({ value, sourceLabel }: { value: ComparisonCellValue; sourceLabel: string }) {
+  const badgeClass = value.tone === 'exact'
+    ? 'border-emerald-800/70 bg-emerald-950/35 text-emerald-300'
+    : value.tone === 'web'
+      ? 'border-sky-800/70 bg-sky-950/35 text-sky-300'
+      : value.tone === 'forecast'
+        ? 'border-violet-800/70 bg-violet-950/35 text-violet-300'
+        : 'border-amber-800/70 bg-amber-950/30 text-amber-300';
+  return <div className="space-y-2">
+    <div className="font-medium leading-relaxed text-zinc-100">{value.display}</div>
+    <div className={`inline-flex rounded-md border px-2 py-1 text-[10px] font-mono ${badgeClass}`}>
+      {value.badge}
+    </div>
+    <div className="text-[11px] leading-relaxed text-zinc-500">{value.notice}</div>
+    {value.sourceUrl && <a
+      href={value.sourceUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 text-[11px] text-sky-300 underline decoration-sky-700 underline-offset-2 hover:text-sky-200"
+      title={value.sourceTitle}
+    >
+      {sourceLabel}<ExternalLink className="h-3 w-3" />
+    </a>}
+  </div>;
+}
 
 export const Stage5Compare: React.FC = () => {
   const {
@@ -34,37 +90,70 @@ export const Stage5Compare: React.FC = () => {
   } = useApp();
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    code: '05 / САЛЫСТЫРУ МАТРИЦАСЫ', report: 'НҰСҚАЛАРДЫ САЛЫСТЫРУ', title: 'Негізгі бағдарламаларды салыстырмалы талдау', description: 'Талаптарды, мерзімдерді, құнын және шәкіртақы мүмкіндіктерін салыстыру.', choose: 'Салыстыру үшін кемінде 2 университет таңдаңыз', chooseText: 'Жеке ұсыныстарға оралып, кемінде екі сәйкес нұсқаны таңдаңыз.', catalog: 'Каталогқа оралу', verdict: 'TYSU.AI АЛГОРИТМІНІҢ ТАЛДАУ ҚОРЫТЫНДЫСЫ:', preparing: 'IELTS-ке дайындалуда', grant: '100% грант', family: 'отбасылық', verdictText: 'таңдалған нұсқалар ішінде қазіргі профильге ең жоғары сәйкестікке ие, ал', then: 'келесі сәйкестікке ие. Қаржыландыру шарттары мен шәкіртақы конкурсын әр бағдарлама үшін бөлек тексеріңіз.', parameter: 'ПАРАМЕТР', remove: 'Жою', location: 'Орналасуы', tuition: 'Жылдық құны', scholarship: 'Шәкіртақы', housing: 'Тұру', tests: 'Емтихандар минимумы', deadline: 'Өтінім беру мерзімі', career: 'Мансап бағыты', official: 'Ресми сайт', full: 'Толық қамту мүмкін', partial: 'Ішінара қамту', competitive: 'Конкурстық қаржыландыру', perYear: 'жылына', portal: 'Қабылдау порталы', back: 'Ұсыныстарға оралу', forward: 'Жеке жол картасы (6-қадам)', aiTitle: 'Chach AI жеке қорытындысы', aiText: 'Басымдықты таңдаңыз: AI тек салыстырудағы бағдарламаларды және тексерілген контексті талдайды.', aiAction: 'AI қорытындысын алу', aiAgain: 'Қайта талдау', aiLoading: 'Нұсқалар талдануда…', aiError: 'AI қорытындысын қазір алу мүмкін болмады. Жоғарыдағы тексерілген салыстыру қолжетімді.', aiSafety: 'Сәйкестік индексі — қабылдау ықтималдығы емес. Баллдар, құн және мерзімдер тек берілген фактілер мен ресми дереккөздерден алынады.', aiSources: 'Тексеруге арналған ресми дереккөздер', priorityLabel: 'НЕ МАҢЫЗДЫ?', priorities: { funding: 'Қаржыландыру', cost: 'Жалпы шығын', fit: 'Профильге сәйкестік', career: 'Мансап' }
+    code: '05 / САЛЫСТЫРУ МАТРИЦАСЫ', report: 'НҰСҚАЛАРДЫ САЛЫСТЫРУ', title: 'Негізгі бағдарламаларды салыстырмалы талдау', description: 'Талаптарды, мерзімдерді, құнын және шәкіртақы мүмкіндіктерін салыстыру.', choose: 'Салыстыру үшін кемінде 2 университет таңдаңыз', chooseText: 'Жеке ұсыныстарға оралып, кемінде екі сәйкес нұсқаны таңдаңыз.', catalog: 'Каталогқа оралу', verdict: 'TYSU.AI АЛГОРИТМІНІҢ ТАЛДАУ ҚОРЫТЫНДЫСЫ:', preparing: 'IELTS-ке дайындалуда', grant: '100% грант', family: 'отбасылық', verdictText: 'таңдалған нұсқалар ішінде қазіргі профильге ең жоғары сәйкестікке ие, ал', then: 'келесі сәйкестікке ие. Қаржыландыру шарттары мен шәкіртақы конкурсын әр бағдарлама үшін бөлек тексеріңіз.', parameter: 'ПАРАМЕТР', remove: 'Жою', location: 'Орналасуы', tuition: 'Жылдық құны', scholarship: 'Шәкіртақы', housing: 'Тұру', tests: 'Емтихандар / бағдарлар', deadline: 'Өтінім беру кезеңі', career: 'Мансап бағыты', official: 'Ресми сайт', full: 'Толық қамту мүмкін', partial: 'Ішінара қамту', competitive: 'Конкурстық қаржыландыру', perYear: 'жылына', portal: 'Қабылдау порталы', back: 'Ұсыныстарға оралу', forward: 'Жеке жол картасы (6-қадам)', aiTitle: 'Chach AI жеке қорытындысы', aiText: 'Басымдықты таңдаңыз: AI тек салыстырудағы бағдарламаларды және тексерілген контексті талдайды.', aiAction: 'AI қорытындысын алу', aiAgain: 'Қайта талдау', aiLoading: 'Нұсқалар талдануда…', aiError: 'AI қорытындысын қазір алу мүмкін болмады. Жоғарыдағы тексерілген салыстыру қолжетімді.', aiSafety: 'Сәйкестік индексі — қабылдау ықтималдығы емес. Баллдар, құн және мерзімдер тек берілген фактілер мен ресми дереккөздерден алынады.', aiSources: 'Тексеруге арналған ресми дереккөздер', priorityLabel: 'НЕ МАҢЫЗДЫ?', priorities: { funding: 'Қаржыландыру', cost: 'Жалпы шығын', fit: 'Профильге сәйкестік', career: 'Мансап' }
   } : language === 'en' ? {
-    code: '05 / COMPARISON MATRIX', report: 'OPTION COMPARISON', title: 'Comparative analysis of key programmes', description: 'Compare requirements, deadlines, cost and scholarship prospects.', choose: 'Select at least two universities to compare', chooseText: 'Return to personalised recommendations and select at least two suitable options.', catalog: 'Return to catalogue', verdict: 'TYSU.AI ALGORITHM VERDICT:', preparing: 'IELTS in preparation', grant: '100% grant', family: 'family-funded', verdictText: 'is the strongest match for your current profile among the selected options, while', then: 'is the next-best match. Check funding terms and scholarship competitions separately for every programme.', parameter: 'PARAMETER', remove: 'Remove', location: 'Location', tuition: 'Annual tuition', scholarship: 'Scholarship', housing: 'Living costs', tests: 'Minimum tests', deadline: 'Application deadline', career: 'Career path', official: 'Official website', full: 'Full coverage possible', partial: 'Partial coverage', competitive: 'Competitive funding', perYear: 'per year', portal: 'Admissions portal', back: 'Back to recommendations', forward: 'Personal roadmap (Step 6)', aiTitle: 'Personal Chach AI verdict', aiText: 'Choose your priority. AI analyses only the compared programmes and the verified context supplied to it.', aiAction: 'Generate AI verdict', aiAgain: 'Analyse again', aiLoading: 'Analysing options…', aiError: 'The AI verdict is temporarily unavailable. The verified comparison above remains available.', aiSafety: 'The match index is not an admission probability. Scores, costs and deadlines come only from supplied facts and official sources.', aiSources: 'Official sources to verify', priorityLabel: 'WHAT MATTERS MOST?', priorities: { funding: 'Funding', cost: 'Total cost', fit: 'Profile fit', career: 'Career' }
+    code: '05 / COMPARISON MATRIX', report: 'OPTION COMPARISON', title: 'Comparative analysis of key programmes', description: 'Compare requirements, deadlines, cost and scholarship prospects.', choose: 'Select at least two universities to compare', chooseText: 'Return to personalised recommendations and select at least two suitable options.', catalog: 'Return to catalogue', verdict: 'TYSU.AI ALGORITHM VERDICT:', preparing: 'IELTS in preparation', grant: '100% grant', family: 'family-funded', verdictText: 'is the strongest match for your current profile among the selected options, while', then: 'is the next-best match. Check funding terms and scholarship competitions separately for every programme.', parameter: 'PARAMETER', remove: 'Remove', location: 'Location', tuition: 'Annual tuition', scholarship: 'Scholarship', housing: 'Living costs', tests: 'Tests / guide values', deadline: 'Application window', career: 'Career path', official: 'Official website', full: 'Full coverage possible', partial: 'Partial coverage', competitive: 'Competitive funding', perYear: 'per year', portal: 'Admissions portal', back: 'Back to recommendations', forward: 'Personal roadmap (Step 6)', aiTitle: 'Personal Chach AI verdict', aiText: 'Choose your priority. AI analyses only the compared programmes and the verified context supplied to it.', aiAction: 'Generate AI verdict', aiAgain: 'Analyse again', aiLoading: 'Analysing options…', aiError: 'The AI verdict is temporarily unavailable. The verified comparison above remains available.', aiSafety: 'The match index is not an admission probability. Scores, costs and deadlines come only from supplied facts and official sources.', aiSources: 'Official sources to verify', priorityLabel: 'WHAT MATTERS MOST?', priorities: { funding: 'Funding', cost: 'Total cost', fit: 'Profile fit', career: 'Career' }
   } : {
-    code: '05 / МАТРИЦА СРАВНЕНИЯ', report: 'СОПОСТАВЛЕНИЕ ВАРИАНТОВ', title: 'Сравнительный анализ ключевых программ', description: 'Сравнение требований, дедлайнов, стоимости и перспектив стипендий.', choose: 'Выберите минимум 2 университета для сравнения', chooseText: 'Вернитесь к персональным рекомендациям и выберите там минимум два подходящих варианта.', catalog: 'Вернуться к каталогу', verdict: 'АНАЛИТИЧЕСКИЙ ВЕРДИКТ АЛГОРИТМА TYSU.AI:', preparing: 'IELTS в подготовке', grant: '100% грант', family: 'семейный', verdictText: 'имеет наивысшее соответствие текущему профилю среди выбранных вариантов, а', then: '— следующий по соответствию. Условия финансирования и конкурс на стипендию проверяйте отдельно для каждой программы.', parameter: 'ПАРАМЕТР', remove: 'Удалить', location: 'Локация', tuition: 'Стоимость в год', scholarship: 'Стипендия', housing: 'Проживание', tests: 'Минимум тестов', deadline: 'Дедлайн подачи', career: 'Карьерный трек', official: 'Официальный сайт', full: 'Полное покрытие возможно', partial: 'Частичное покрытие', competitive: 'Конкурсное финансирование', perYear: 'в год', portal: 'Admissions Portal', back: 'Назад к рекомендациям', forward: 'Персональный Roadmap (Этап 6)', aiTitle: 'Персональный вердикт Chach AI', aiText: 'Выберите приоритет: AI проанализирует только сравниваемые программы и переданный ему проверенный контекст.', aiAction: 'Получить AI-вердикт', aiAgain: 'Проанализировать заново', aiLoading: 'Анализируем варианты…', aiError: 'AI-вердикт временно недоступен. Проверенное сравнение выше остаётся доступным.', aiSafety: 'Индекс соответствия — не вероятность поступления. Баллы, стоимость и дедлайны берутся только из переданных фактов и официальных источников.', aiSources: 'Официальные источники для проверки', priorityLabel: 'ЧТО ВАЖНЕЕ?', priorities: { funding: 'Финансирование', cost: 'Общие расходы', fit: 'Соответствие профилю', career: 'Карьера' }
+    code: '05 / МАТРИЦА СРАВНЕНИЯ', report: 'СОПОСТАВЛЕНИЕ ВАРИАНТОВ', title: 'Сравнительный анализ ключевых программ', description: 'Сравнение требований, дедлайнов, стоимости и перспектив стипендий.', choose: 'Выберите минимум 2 университета для сравнения', chooseText: 'Вернитесь к персональным рекомендациям и выберите там минимум два подходящих варианта.', catalog: 'Вернуться к каталогу', verdict: 'АНАЛИТИЧЕСКИЙ ВЕРДИКТ АЛГОРИТМА TYSU.AI:', preparing: 'IELTS в подготовке', grant: '100% грант', family: 'семейный', verdictText: 'имеет наивысшее соответствие текущему профилю среди выбранных вариантов, а', then: '— следующий по соответствию. Условия финансирования и конкурс на стипендию проверяйте отдельно для каждой программы.', parameter: 'ПАРАМЕТР', remove: 'Удалить', location: 'Локация', tuition: 'Стоимость в год', scholarship: 'Стипендия', housing: 'Проживание', tests: 'Экзамены / ориентиры', deadline: 'Окно подачи', career: 'Карьерный трек', official: 'Официальный сайт', full: 'Полное покрытие возможно', partial: 'Частичное покрытие', competitive: 'Конкурсное финансирование', perYear: 'в год', portal: 'Admissions Portal', back: 'Назад к рекомендациям', forward: 'Персональный Roadmap (Этап 6)', aiTitle: 'Персональный вердикт Chach AI', aiText: 'Выберите приоритет: AI проанализирует только сравниваемые программы и переданный ему проверенный контекст.', aiAction: 'Получить AI-вердикт', aiAgain: 'Проанализировать заново', aiLoading: 'Анализируем варианты…', aiError: 'AI-вердикт временно недоступен. Проверенное сравнение выше остаётся доступным.', aiSafety: 'Индекс соответствия — не вероятность поступления. Баллы, стоимость и дедлайны берутся только из переданных фактов и официальных источников.', aiSources: 'Официальные источники для проверки', priorityLabel: 'ЧТО ВАЖНЕЕ?', priorities: { funding: 'Финансирование', cost: 'Общие расходы', fit: 'Соответствие профилю', career: 'Карьера' }
   };
   const evidenceCopy = language === 'kk' ? {
-    safety: 'Сәйкестік индексі — қабылдау ықтималдығы емес. Баллдар, құн және мерзімдер серверлік каталог пен келтірілген дәлелдер бойынша тексеріледі.',
+    safety: 'Сәйкестік индексі — қабылдау ықтималдығы емес. Ресми дерек, өткен цикл бағдары және болжам кестеде бөлек белгіленеді.',
     sources: 'Тексеру дереккөздері',
-    verify: 'Осы цикл үшін бағдарлама бетінен тексеріңіз',
-    noNumbers: 'Расталған сандық дерек жоқ',
+    source: 'Дереккөзді ашу',
+    researching: 'Жетіспейтін мәндер ресми сайттардан ізделуде… Әзірге болжамды ауқымдар көрсетілді.',
+    researchReady: 'Кесте жарияланған деректермен толықтырылды. Дерек табылмаған жерде анық белгіленген болжам көрсетіледі.',
+    researchFailed: 'Интернеттен жаңарту әзірге қолжетімсіз. Кестеде жасырын бос орынның орнына жоспарлау ауқымдары қалды.',
+    retry: 'Қайта іздеу',
+    legend: 'Белгілеулер: жасыл — мақсатты циклге тексерілген; көк — интернеттен табылған жарияланған бағдар; күлгін — AI болжамы; сары — каталогтық ауқым.',
+    webBadge: (year?: number) => year ? `Дереккөз бағдары · ${year}` : 'Дереккөз бағдары',
+    webNotice: 'Бұл жарияланған дерек, бірақ мақсатты қабылдау циклі үшін кепілдік емес.',
+    forecastBadge: 'AI болжамы',
+    forecastNotice: 'Дереккөзден нақты мән табылмады; бұл ресми талап немесе баға емес.',
   } : language === 'en' ? {
-    safety: 'The match index is not an admission probability. Scores, costs and deadlines are checked against the server catalogue and cited evidence.',
+    safety: 'The match index is not an admission probability. Official data, past-cycle references and forecasts are labelled separately.',
     sources: 'Sources to verify',
-    verify: 'Verify on the programme page for this cycle',
-    noNumbers: 'No source-checked numeric data',
+    source: 'Open source',
+    researching: 'Searching official sites for missing values… Planning ranges are shown in the meantime.',
+    researchReady: 'The table now includes published references. Clearly labelled forecasts remain where no usable source was found.',
+    researchFailed: 'The web update is unavailable for now. Planning ranges remain visible instead of blank cells.',
+    retry: 'Search again',
+    legend: 'Labels: green — checked for the target cycle; blue — published web reference; purple — AI forecast; amber — catalogue range.',
+    webBadge: (year?: number) => year ? `Published reference · ${year}` : 'Published reference',
+    webNotice: 'This is published reference data, not a guarantee for the target admission cycle.',
+    forecastBadge: 'AI forecast',
+    forecastNotice: 'No directly supporting source was found; this is not an official requirement or price.',
   } : {
-    safety: 'Индекс соответствия — не вероятность поступления. Баллы, стоимость и дедлайны сверяются с серверным каталогом и приведёнными доказательствами.',
+    safety: 'Индекс соответствия — не вероятность поступления. Официальные данные, ориентиры прошлых циклов и прогнозы помечаются отдельно.',
     sources: 'Источники для проверки',
-    verify: 'Проверьте на странице программы для этого цикла',
-    noNumbers: 'Нет проверенных числовых данных',
+    source: 'Открыть источник',
+    researching: 'Ищем недостающие значения на официальных сайтах… Пока показываем прогнозные диапазоны.',
+    researchReady: 'Таблица дополнена опубликованными данными. Где источник не найден, остаётся явно помеченный прогноз.',
+    researchFailed: 'Обновление из интернета сейчас недоступно. Вместо пустых ячеек остаются плановые диапазоны.',
+    retry: 'Повторить поиск',
+    legend: 'Метки: зелёная — проверено для целевого цикла; синяя — опубликованный ориентир; фиолетовая — AI-прогноз; жёлтая — каталожный диапазон.',
+    webBadge: (year?: number) => year ? `Опубликованный ориентир · ${year}` : 'Опубликованный ориентир',
+    webNotice: 'Это опубликованные данные, но не гарантия условий целевого цикла поступления.',
+    forecastBadge: 'AI-прогноз',
+    forecastNotice: 'Прямой подтверждающий источник не найден; это не официальное требование и не цена.',
   };
 
-  const comparedRecommendations = recommendations.filter(rec => comparedUniIds.includes(rec.university.id));
+  const comparedRecommendations = useMemo(
+    () => recommendations.filter(rec => comparedUniIds.includes(rec.university.id)),
+    [recommendations, comparedUniIds],
+  );
   // Comparison is intentionally limited to the personalised results from step 4.
   // Old IDs can remain in local storage after a profile changes, so do not render them.
-  const comparedUnis = comparedRecommendations.map(rec => rec.university);
+  const comparedUnis = useMemo(
+    () => comparedRecommendations.map(rec => rec.university),
+    [comparedRecommendations],
+  );
   const [comparisonPriority, setComparisonPriority] = useState<ComparisonPriority>('funding');
   const [aiVerdict, setAiVerdict] = useState<{ key: string; text: string; sources: Array<{ title: string; url: string }> } | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<{ key: string; text: string } | null>(null);
+  const [researchResult, setResearchResult] = useState<{ key: string; values: ComparisonResearchUniversity[] } | null>(null);
+  const [researchError, setResearchError] = useState<{ key: string } | null>(null);
+  const [researchRefresh, setResearchRefresh] = useState(0);
   const comparisonSignature = comparedUnis.map(university => university.id).join('|');
   const aiRequestKey = `${comparisonSignature}|${comparisonPriority}`;
   const visibleAiVerdict = aiVerdict?.key === aiRequestKey ? aiVerdict.text : '';
@@ -74,10 +163,121 @@ export const Stage5Compare: React.FC = () => {
     () => buildAdmissionsAiContext(profile, diagnostics, comparedRecommendations, roadmapTasks, language),
     [profile, diagnostics, comparedRecommendations, roadmapTasks, language],
   );
+  const comparisonEstimates = useMemo(() => new Map(comparedUnis.map(university => [
+    university.id,
+    buildComparisonEstimates(university, profile.targetYear, language),
+  ])), [comparedUnis, profile.targetYear, language]);
+  const publishedEvidence = useMemo(() => new Map(comparedUnis.flatMap(university => {
+    const evidence = getPublishedComparisonEvidence(university.id, language);
+    return evidence ? [[university.id, evidence] as const] : [];
+  })), [comparedUnis, language]);
+  const researchCacheKey = buildComparisonResearchCacheKey(
+    language,
+    profile.targetYear,
+    comparedUnis.map(university => university.id),
+  );
+  const researchRequestKey = `${researchCacheKey ?? `${language}:${profile.targetYear}:${comparisonSignature}`}|${researchRefresh}`;
+  const researchById = useMemo(
+    () => new Map((researchResult?.key === researchRequestKey ? researchResult.values : [])
+      .map(item => [item.id, item])),
+    [researchResult, researchRequestKey],
+  );
+  const needsResearch = comparedUnis.some(university => (
+    !comparisonEstimates.get(university.id)?.exactForTargetCycle
+    && !publishedEvidence.has(university.id)
+  ));
+
+  useEffect(() => {
+    if (comparedUnis.length < 2 || !needsResearch) return;
+    let cancelled = false;
+    if (researchRefresh === 0 && researchCacheKey) {
+      const cached = readComparisonResearchCache(researchCacheKey);
+      if (cached) {
+        void Promise.resolve().then(() => {
+          if (!cancelled) setResearchResult({ key: researchRequestKey, values: cached });
+        });
+        return () => { cancelled = true; };
+      }
+    }
+    let pending = activeResearchRequests.get(researchRequestKey);
+    if (!pending) {
+      pending = requestComparisonResearch(aiContext, language).then(result => result.research);
+      activeResearchRequests.set(researchRequestKey, pending);
+      void pending.then(
+        () => activeResearchRequests.delete(researchRequestKey),
+        () => activeResearchRequests.delete(researchRequestKey),
+      );
+    }
+    void pending.then(values => {
+      if (cancelled) return;
+      if (researchCacheKey) writeComparisonResearchCache(researchCacheKey, values);
+      setResearchResult({ key: researchRequestKey, values });
+    }).catch(() => {
+      if (cancelled) return;
+      setResearchError({ key: researchRequestKey });
+    });
+    return () => { cancelled = true; };
+  }, [aiContext, comparedUnis.length, language, needsResearch, researchCacheKey, researchRefresh, researchRequestKey]);
+
+  const comparisonCell = (universityId: string, field: ComparisonFieldKey): ComparisonCellValue => {
+    const estimates = comparisonEstimates.get(universityId);
+    if (!estimates) {
+      return { display: '—', badge: '', notice: '', tone: 'estimate' };
+    }
+    const estimate = estimateForField(estimates, field);
+    if (estimate.kind === 'exact') {
+      return {
+        display: estimate.display,
+        badge: estimate.badge,
+        notice: estimate.notice,
+        tone: 'exact',
+        sourceUrl: estimate.sourceUrl,
+      };
+    }
+    const researched = researchById.get(universityId)?.[field] as ComparisonResearchField | undefined;
+    if (researched?.basis === 'web_source') {
+      return {
+        display: researched.value,
+        badge: evidenceCopy.webBadge(researched.sourceYear),
+        notice: evidenceCopy.webNotice,
+        tone: 'web',
+        sourceUrl: researched.sourceUrl,
+        sourceTitle: researched.sourceTitle,
+      };
+    }
+    const published = publishedEvidence.get(universityId)?.[field];
+    if (published) {
+      return {
+        display: published.value,
+        badge: evidenceCopy.webBadge(published.sourceYear),
+        notice: `${published.cycleLabel}. ${evidenceCopy.webNotice}`,
+        tone: 'web',
+        sourceUrl: published.sourceUrl,
+        sourceTitle: published.sourceTitle,
+      };
+    }
+    if (researched?.basis === 'forecast') {
+      return {
+        display: researched.value,
+        badge: evidenceCopy.forecastBadge,
+        notice: evidenceCopy.forecastNotice,
+        tone: 'forecast',
+      };
+    }
+    return {
+      display: estimate.display,
+      badge: estimate.badge,
+      notice: estimate.notice,
+      tone: 'estimate',
+    };
+  };
   const bestOption = comparedRecommendations[0]?.university;
   const nextBestOption = comparedRecommendations[1]?.university;
   const hasClearLeader = (comparedRecommendations[0]?.matchScore ?? 0) > (comparedRecommendations[1]?.matchScore ?? 0);
   const isReady = comparedUnis.length >= 2;
+  const researchLoading = needsResearch
+    && researchResult?.key !== researchRequestKey
+    && researchError?.key !== researchRequestKey;
   const selectionLabel = language === 'kk' ? `${comparedUnis.length} / 8 таңдалды` : language === 'en' ? `${comparedUnis.length} / 8 selected` : `Выбрано: ${comparedUnis.length} / 8`;
   const clearLabel = language === 'kk' ? 'Тазарту' : language === 'en' ? 'Clear selection' : 'Очистить выбор';
   const scrollHint = language === 'kk' ? 'Барлық бағандарды көру үшін кестені көлденең айналдырыңыз.' : language === 'en' ? 'Scroll the table horizontally to view every programme.' : 'Прокручивайте таблицу по горизонтали, чтобы увидеть все программы.';
@@ -92,7 +292,7 @@ export const Stage5Compare: React.FC = () => {
       ? 'Choose your priority. AI analyses the compared programmes, server-prepared context and verification links.'
       : 'Выберите приоритет: AI проанализирует сравниваемые программы, серверный контекст и ссылки для проверки.';
   const generateAiVerdict = async () => {
-    if (aiLoading || !isReady) return;
+    if (aiLoading || researchLoading || !isReady) return;
     setAiLoading(true);
     setAiError(null);
     const requestKey = aiRequestKey;
@@ -175,11 +375,11 @@ export const Stage5Compare: React.FC = () => {
               <button
                 type="button"
                 onClick={generateAiVerdict}
-                disabled={aiLoading}
+                disabled={aiLoading || researchLoading}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-wait disabled:opacity-70"
               >
-                {aiLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                {aiLoading ? copy.aiLoading : visibleAiVerdict ? copy.aiAgain : copy.aiAction}
+                {aiLoading || researchLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {aiLoading || researchLoading ? copy.aiLoading : visibleAiVerdict ? copy.aiAgain : copy.aiAction}
               </button>
             </div>
 
@@ -219,6 +419,29 @@ export const Stage5Compare: React.FC = () => {
               </div>
             )}
           </section>
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/55 px-4 py-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-zinc-300">
+                {researchLoading
+                  ? <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-sky-300" />
+                  : <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />}
+                <span>{researchLoading
+                  ? evidenceCopy.researching
+                  : researchError?.key === researchRequestKey
+                    ? evidenceCopy.researchFailed
+                    : evidenceCopy.researchReady}</span>
+              </div>
+              {researchError?.key === researchRequestKey && <button
+                type="button"
+                onClick={() => setResearchRefresh(value => value + 1)}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-900"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />{evidenceCopy.retry}
+              </button>}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">{evidenceCopy.legend}</p>
+          </div>
 
           {/* Table */}
           <div className="compare-matrix rounded-2xl border border-zinc-800 bg-zinc-900/30">
@@ -262,12 +485,8 @@ export const Stage5Compare: React.FC = () => {
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
                   <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.tuition}</td>
                   {comparedUnis.map((uni) => (
-                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 font-semibold text-zinc-100">
-                      {isSourceCheckedForTargetCycle(uni, profile.targetYear)
-                        ? (uni.tuitionUsdPerYear === 0
-                          ? (uni.scholarshipCoverage === 'full' ? `${copy.grant} ($0)` : '$0')
-                          : `$${uni.tuitionUsdPerYear.toLocaleString()}`)
-                        : evidenceCopy.noNumbers}
+                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
+                      <ComparisonEvidenceCell value={comparisonCell(uni.id, 'tuition')} sourceLabel={evidenceCopy.source} />
                     </td>
                   ))}
                 </tr>
@@ -277,13 +496,7 @@ export const Stage5Compare: React.FC = () => {
                   <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.scholarship}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
-                      {isSourceCheckedForTargetCycle(uni, profile.targetYear) ? <>
-                        <div className="font-medium text-white">{uni.scholarshipName}</div>
-                        <div className="mt-0.5 text-[10px] font-mono text-amber-300">
-                          {uni.scholarshipCoverage === 'full' ? copy.full : uni.scholarshipCoverage === 'partial' ? copy.partial : copy.competitive}
-                        </div>
-                        <div className="text-[11px] text-zinc-400 mt-0.5">{getLocalizedUniversityData(uni, language).scholarshipDetails}</div>
-                      </> : evidenceCopy.verify}
+                      <ComparisonEvidenceCell value={comparisonCell(uni.id, 'funding')} sourceLabel={evidenceCopy.source} />
                     </td>
                   ))}
                 </tr>
@@ -292,10 +505,8 @@ export const Stage5Compare: React.FC = () => {
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
                   <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.housing}</td>
                   {comparedUnis.map((uni) => (
-                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 text-zinc-300">
-                      {isSourceCheckedForTargetCycle(uni, profile.targetYear)
-                        ? `~$${uni.livingCostUsdPerYear.toLocaleString()} ${copy.perYear}`
-                        : evidenceCopy.noNumbers}
+                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
+                      <ComparisonEvidenceCell value={comparisonCell(uni.id, 'livingCost')} sourceLabel={evidenceCopy.source} />
                     </td>
                   ))}
                 </tr>
@@ -304,12 +515,8 @@ export const Stage5Compare: React.FC = () => {
                 <tr className="hover:bg-zinc-800/20">
                   <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.tests}</td>
                   {comparedUnis.map((uni) => (
-                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 space-y-1">
-                      {isSourceCheckedForTargetCycle(uni, profile.targetYear) ? <>
-                        <div>IELTS: <strong className="text-white">{uni.minIelts}+</strong></div>
-                        {uni.minSat && <div>SAT: <strong className="text-white">{uni.minSat}+</strong></div>}
-                        {uni.minEnt && <div>{language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'}: <strong className="text-white">{uni.minEnt}+</strong></div>}
-                      </> : evidenceCopy.noNumbers}
+                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
+                      <ComparisonEvidenceCell value={comparisonCell(uni.id, 'requirements')} sourceLabel={evidenceCopy.source} />
                     </td>
                   ))}
                 </tr>
@@ -318,10 +525,8 @@ export const Stage5Compare: React.FC = () => {
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
                   <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.deadline}</td>
                   {comparedUnis.map((uni) => (
-                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 font-mono text-zinc-200">
-                      {isSourceCheckedForTargetCycle(uni, profile.targetYear)
-                        ? language === 'ru' ? uni.deadlineLabel : `${formatDate(getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear).date, language)} — ${language === 'kk' ? 'барлық санатты дереккөзден тексеріңіз' : 'check the source for every intake category'}`
-                        : evidenceCopy.verify}
+                    <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
+                      <ComparisonEvidenceCell value={comparisonCell(uni.id, 'deadline')} sourceLabel={evidenceCopy.source} />
                     </td>
                   ))}
                 </tr>
