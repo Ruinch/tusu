@@ -98,8 +98,114 @@ const partialResponseNotes: Record<AppLanguage, string> = {
   en: 'This answer was shortened by the response limit. Ask a narrower follow-up if you need more detail.',
 };
 
+const groundingFallbackCopy: Record<AppLanguage, {
+  generic: string;
+  mentioned: (names: string) => string;
+  mentionedWithoutValue: (names: string) => string;
+  comparisonLead: string;
+  comparisonItem: (name: string) => string;
+  comparisonEnd: string;
+  roadmapLead: string;
+  roadmapEnd: string;
+}> = {
+  ru: {
+    generic: 'В сформированном ответе были неподтверждённые факты, поэтому я их не показываю. По переданным данным нельзя безопасно сделать более точный вывод. Проверьте требования, стоимость, финансирование и сроки по официальным источникам ниже.',
+    mentioned: names => `Можно рассматривать ${names} как варианты для дальнейшей проверки. Указанный вами показатель пока считается пользовательским сценарием: уточните тип экзамена или шкалу и сверьте актуальные требования по официальным источникам ниже.`,
+    mentionedWithoutValue: names => `${names} можно рассматривать как варианты для дальнейшей проверки. Сверьте актуальные требования и условия по официальным источникам ниже.`,
+    comparisonLead: 'Подтверждённых данных по выбранному приоритету недостаточно для честного порядка вариантов.',
+    comparisonItem: name => `- ${name} — параметры выбранного приоритета нужно проверить отдельно.`,
+    comparisonEnd: 'Используйте внутренний индекс только как ориентир для планирования, а требования и условия сверяйте по официальным источникам ниже.',
+    roadmapLead: 'Сейчас сосредоточьтесь на этих незакрытых задачах:',
+    roadmapEnd: 'Начните с верхней задачи, затем переходите к следующей и отмечайте завершение в roadmap. Требования и сроки проверяйте по официальным источникам ниже.',
+  },
+  kk: {
+    generic: 'Жасалған жауапта расталмаған деректер болды, сондықтан олар көрсетілмеді. Берілген деректер бойынша бұдан нақты қорытындыны қауіпсіз жасау мүмкін емес. Талаптарды, құнын, қаржыландыруды және мерзімдерді төмендегі ресми дереккөздерден тексеріңіз.',
+    mentioned: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Сіз көрсеткен мән әзірге пайдаланушы сценарийі болып саналады: емтихан түрін немесе шкаланы нақтылап, өзекті талаптарды төмендегі ресми дереккөздерден тексеріңіз.`,
+    mentionedWithoutValue: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Өзекті талаптар мен шарттарды төмендегі ресми дереккөздерден тексеріңіз.`,
+    comparisonLead: 'Таңдалған басымдық бойынша нұсқаларды сенімді реттеуге расталған дерек жеткіліксіз.',
+    comparisonItem: name => `- ${name} — таңдалған басымдық параметрлерін бөлек тексеру керек.`,
+    comparisonEnd: 'Ішкі индексті тек жоспарлау бағдары ретінде қолданыңыз, ал талаптар мен шарттарды төмендегі ресми дереккөздерден тексеріңіз.',
+    roadmapLead: 'Қазір мына аяқталмаған міндеттерге назар аударыңыз:',
+    roadmapEnd: 'Жоғарғы міндеттен бастап, кейін келесісіне өтіңіз және roadmap ішінде орындалғанын белгілеңіз. Талаптар мен мерзімдерді төмендегі ресми дереккөздерден тексеріңіз.',
+  },
+  en: {
+    generic: 'The generated answer contained unverified claims, so they were not shown. The supplied evidence is not enough for a more specific safe conclusion. Verify requirements, costs, funding, and deadlines through the official sources below.',
+    mentioned: names => `${names} can be considered as options for further verification. Treat the value you supplied as a user scenario for now: clarify the exam or scale and check the current requirements through the official sources below.`,
+    mentionedWithoutValue: names => `${names} can be considered as an option for further verification. Check the current requirements and conditions through the official sources below.`,
+    comparisonLead: 'There is not enough verified evidence to rank the options honestly for the selected priority.',
+    comparisonItem: name => `- ${name} — verify the selected-priority factors separately.`,
+    comparisonEnd: 'Use the internal index only as a planning aid, and verify requirements and conditions through the official sources below.',
+    roadmapLead: 'Focus on these unfinished tasks now:',
+    roadmapEnd: 'Start with the top task, continue to the next one, and mark progress in the roadmap. Verify requirements and deadlines through the official sources below.',
+  },
+};
+
+function textValue(record: unknown, key: string) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+  const value = (record as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function groundedFallback(
+  language: AppLanguage,
+  context: SafeContext,
+  messages: ReturnType<typeof parseMessages>,
+  document: ReviewDocument | null,
+  action: ChachAction,
+) {
+  const latestUserText = [...(messages ?? [])].reverse().find(message => message.role === 'user')?.text ?? '';
+  const copy = groundingFallbackCopy[responseLanguage(latestUserText, language)];
+  const normalizedQuestion = latestUserText.toLocaleLowerCase();
+  const hasUserQuantity = /\p{N}/u.test(latestUserText);
+  const recommendations = (Array.isArray(context.recommendations) ? context.recommendations : [])
+    .filter((item): item is Record<string, unknown> => (
+      Boolean(item) && typeof item === 'object' && !Array.isArray(item)
+    ));
+  const mentionedRecommendations = recommendations.filter(item => {
+    const name = textValue(item, 'university');
+    const id = textValue(item, 'id');
+    return Boolean((name && normalizedQuestion.includes(name.toLocaleLowerCase()))
+      || (id && normalizedQuestion.includes(id.toLocaleLowerCase())));
+  });
+  const mentionedNames = [...new Set(mentionedRecommendations.map(item => textValue(item, 'university')).filter(Boolean))];
+  const candidates: string[] = [];
+
+  if (action === 'contextual_chat' && /(?:roadmap|unfinished|plan|план|незакрыт|жоспар|аяқталма)/iu.test(latestUserText)) {
+    const unfinishedTasks = (Array.isArray(context.roadmap) ? context.roadmap : [])
+      .filter(item => item && typeof item === 'object' && !Array.isArray(item)
+        && (item as Record<string, unknown>).isCompleted !== true)
+      .map(item => textValue(item, 'title'))
+      .filter(Boolean)
+      .slice(0, 3);
+    if (unfinishedTasks.length > 0) {
+      candidates.push(`${copy.roadmapLead}\n${unfinishedTasks.map(title => `- ${title}`).join('\n')}\n\n${copy.roadmapEnd}`);
+    }
+  }
+
+  if (action === 'contextual_chat' && /(?:compare|verdict|priority|сравн|вердикт|приоритет|салыстыр|қорытынды|басымдық)/iu.test(latestUserText)) {
+    const comparisonItems = (mentionedRecommendations.length > 0 ? mentionedRecommendations : recommendations)
+      .map(item => textValue(item, 'university'))
+      .filter(Boolean)
+      .slice(0, 8);
+    if (comparisonItems.length > 0) {
+      candidates.push(`${copy.comparisonLead}\n${comparisonItems.map(copy.comparisonItem).join('\n')}\n\n${copy.comparisonEnd}`);
+    }
+  }
+
+  if (action === 'contextual_chat' && mentionedNames.length > 0) {
+    const names = mentionedNames.join(', ');
+    candidates.push(hasUserQuantity ? copy.mentioned(names) : copy.mentionedWithoutValue(names));
+  }
+  candidates.push(copy.generic);
+
+  return candidates.find(candidate => (
+    validateGroundedResponse(candidate, context, messages, document, action).ok
+  )) ?? copy.generic;
+}
+
 function responseLanguage(text: string, fallback: AppLanguage): AppLanguage {
-  if (/[әғқңөұүһі]/iu.test(text)) return 'kk';
+  if (/[әғқңөұүһі]/iu.test(text)
+    || /(?<!\p{L})(?:туралы|айтыңыз|айт|оқуға|түсу|университетке|қалай|керек|үшін|жоқ|бағдарлама)(?!\p{L})/iu.test(text)) return 'kk';
   const cyrillicCount = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
   const latinCount = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
   if (cyrillicCount > latinCount) return 'ru';
@@ -295,7 +401,7 @@ function actionInstructions(action: ChachAction, document: ReviewDocument | null
   if (action === 'profile_intake') {
     return `Extract only facts explicitly stated by the applicant into the schema. Do not infer unstated scores, budget, countries, study fields, or achievements. Put a field in observedFields only when it was explicitly stated; a stated missing exam may use null. Ask short missingQuestions in the interface locale. Keep summary in that locale. Map obvious synonyms to the provided enums, but leave ambiguous fields unobserved.`;
   }
-  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. When planningFitIndex is present, you may mention only its exact supplied value and must present it in the interface language as an internal profile-fit index for planning; do not expose the raw field name. Never treat it as an admission probability, official ranking, or programme requirement. Use unnumbered bullets for choice order and roadmap priorities. For a roadmap plan with a user-requested day horizon, use localized "Day N" headings and keep every N within that horizon; if no day horizon was requested, use localized start/middle/end labels without numbers. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
+  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. Treat an unlabeled number supplied by the user as an unspecified value: do not relabel it as an exam score, price, date, or probability; ask what it represents when that matters. Do not add advisory counts, time estimates, numeric ranges, denominators, scale labels, or numbered-list markers that are absent from the supplied data. When planningFitIndex is present, you may mention only its exact supplied value and must present it in the interface language as an internal profile-fit index for planning; do not expose the raw field name or append a denominator. Never treat it as an admission probability, official ranking, or programme requirement. Use unnumbered bullets for choice order and roadmap priorities. For a roadmap plan with a user-requested day horizon, use localized "Day N" headings and keep every N within that horizon; if no day horizon was requested, use localized start/middle/end labels without numbers. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
 }
 
 function buildInput(
@@ -589,7 +695,25 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     const safety = validateGroundedResponse(text, groundedContext, messages, document, action);
     if (!safety.ok) {
       console.warn('[chach] grounded response rejected', { requestId, reason: safety.reason });
-      return fail(502, 'unsafe_grounded_response', 'response', true, {
+      const fallbackText = groundedFallback(body.language, groundedContext, messages, document, action);
+      const fallbackSafety = validateGroundedResponse(
+        fallbackText,
+        groundedContext,
+        messages,
+        document,
+        action,
+      );
+      if (fallbackSafety.ok) {
+        complete('response');
+        return jsonResponse(200, {
+          text: fallbackText,
+          sources: publicSources(groundedContext),
+          groundingFallback: true,
+          trace,
+          requestId,
+        }, { 'X-Request-ID': requestId });
+      }
+      return fail(502, 'unsafe_grounded_response', 'response', false, {
         providerStatus: response.status,
         providerRequestId,
       });

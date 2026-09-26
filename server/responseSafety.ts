@@ -87,9 +87,10 @@ const CATEGORY_PATTERNS: ReadonlyArray<[NumberCategory, RegExp]> = [
   ['deadline', /deadline|application\s+date|дедлайн|срок\s+подач|мерзім|қабылдау\s+мерзім/giu],
   ['year', /cycle|target\s+year|source\s+year|цикл|год\s+поступ|целев\w*\s+год|өтініш\s+циклі|мақсатты\s+жыл/giu],
   ['date', /due\s+date|planning\s+date|дат[аы]|контрольн\w*\s+срок|жоспарлы\s+күн|күні/giu],
-  ['duration', /\b(?:days?|weeks?|months?|years?)\b|\b(?:дн(?:я|ей)|недел\w*|месяц\w*|лет|год\w*)\b|\b(?:күн|апта|ай|жыл)\b/giu],
+  ['duration', /(?<![\p{L}\p{N}])(?:days?|weeks?|months?|years?|дн(?:я|ей)|недел[\p{L}]*|месяц[\p{L}]*|лет|год[\p{L}]*|күн|апта|ай|жыл)(?![\p{L}\p{N}])/giu],
+  ['generic', /\b(?:tasks?|priorities|steps?)\b|задач[\p{L}]*|приоритет[\p{L}]*|шаг[\p{L}]*|міндет[\p{L}]*|басымдық[\p{L}]*|қадам[\p{L}]*/giu],
   ['percent', /%|percent(?:age)?|процент|пайыз|coverage|покрыт|қамту/giu],
-  ['score', /readiness|match\s+index|planning\s*fit\s*index|profile[- ]fit|score|rank|готовност|индекс|рейтинг|балл|дайындық|сәйкестік/giu],
+  ['score', /planning\s*fit\s*index|internal\s+(?:profile[- ]fit|match)\s+index|profile[- ]fit\s+index|внутренн[\p{L}]*\s+индекс[\p{L}]*\s+соответств[\p{L}]*|ішкі\s+сәйкестік\s+индекс[\p{L}]*|ishki\s+saikestik\s+indeks[\p{L}]*|readiness|match\s+index|profile[- ]fit|score|rank|готовност|индекс|рейтинг|балл|дайындық|сәйкестік/giu],
 ];
 
 const ROADMAP_ANCHOR_PATTERNS: ReadonlyArray<[string, RegExp]> = [
@@ -117,6 +118,9 @@ const STRICT_INSTITUTION_FACT = /(?:minimum|required)\s+(?:GPA|IELTS|SAT|ENT|UNT
 const INSTITUTION_REFERENCE = /\b(?:university|institution|college|academy|programme|program|course|faculty|school)\b|университет|институт|академи|колледж|вуз|программ|курс|факультет|университет|институт|академия|колледж|бағдарлам|факультет/iu;
 const INSTITUTION_METRIC = /\b(?:GPA|IELTS|SAT|ENT|UNT|TOEFL|DET|NUET|IB|A[- ]?Level|GRE|GMAT)\b|tuition|fee|living\s+cost|deadline|application\s+(?:closes?|deadline|due)|requirement|стоим[\p{L}]*\s+обуч|дедлайн|срок\s+подач|требован|оқу\s+құны|оқу\s+ақысы|мерзім|талап/iu;
 const PERSONAL_CLAIM = /\b(?:my|mine|I\s+(?:have|got|scored|earned|need|can\s+afford)|we\s+(?:have|can\s+afford)|our\s+(?:budget|score|GPA|IELTS|SAT)|your\s+(?:budget|score|GPA|IELTS|SAT|ENT|UNT|TOEFL|DET)|you\s+(?:have|scored|earned).{0,24}(?:GPA|IELTS|SAT|ENT|UNT|TOEFL|DET))\b|(?:мой|моя|мо[её]|мои|у\s+меня|я\s+(?:получил|получила|набрал|набрала|могу\s+позволить)|наш\s+(?:бюджет|балл)|ваш(?:а|е|и)?\s+(?:бюджет|балл|GPA|IELTS|SAT|ЕНТ|ҰБТ|TOEFL|DET)|вы\s+(?:набрали|получили).{0,24}(?:балл|GPA|IELTS|SAT|ЕНТ|ҰБТ|TOEFL|DET))|(?:менің|менде|мен\s+(?:алдым|жинадым)|біздің\s+(?:бюджет|балл)|сіздің\s+(?:бюджет|балл|GPA|IELTS|SAT|ЕНТ|ҰБТ|TOEFL|DET)|сіз.{0,24}(?:GPA|IELTS|SAT|ЕНТ|ҰБТ|TOEFL|DET).{0,24}(?:жинадыңыз|алдыңыз))/iu;
+const LOCAL_APPLICANT_VALUE = /(?:\b(?:my|your|user[- ]reported|applicant(?:'s)?|with\s+your|you\s+(?:have|reported|said|scored|earned))\b|(?:мой|моя|мо[её]|мои|у\s+меня|у\s+вас|ваш[\p{L}]*|с\s+ваш[\p{L}]*|при\s+ваш[\p{L}]*|указан[\p{L}]*\s+вами|вы\s+(?:указали|сказали|набрали|получили))|(?:менің|менде|сіздің|сізде|сіз\s+(?:көрсеттіңіз|айттыңыз|жинадыңыз|алдыңыз)))/iu;
+const DIRECT_PLANNING_INDEX_CUE = /(?:planning\s*fit\s*index|internal\s+(?:profile[- ]fit|match)\s+index|profile[- ]fit\s+index|внутренн[\p{L}]*\s+индекс[\p{L}]*\s+соответств[\p{L}]*|ішкі\s+сәйкестік\s+индекс[\p{L}]*|ishki\s+saikestik\s+indeks[\p{L}]*)/iu;
+const GENERIC_INSTITUTION_ASSERTION = /(?:\b(?:has|offers?|operates?|includes?|provides?|gives?|requires?|charges?|costs?)\b|имеет|насчитыва[\p{L}]*|предлага[\p{L}]*|предоставля[\p{L}]*|требу[\p{L}]*|принима[\p{L}]*\s+решен[\p{L}]*|стоит|располага[\p{L}]*|(?:бар|ұсынады|қамтиды|береді|талап\s+етеді|шешім\s+береді)|(?:bar|usynady|qamtidy|beredi|talap\s+etedi|sheshim\s+beredi))/iu;
 const EXCLUDED_NUMBER_KEYS = /(?:^|_)(?:id|url|sourceurl|source_url|relateduniversityid|focusuniversityid|deadlinenotice|matchindexnotice|readinessnotice)$/iu;
 
 function createLedger(): NumberLedger {
@@ -312,8 +316,13 @@ function hasExplicitYearCue(text: string, numberIndex: number, number?: string) 
   if (!/^(?:19|20)\d{2}$/u.test(number ?? '')) return false;
   const beforeYear = text.slice(Math.max(0, numberIndex - 56), numberIndex);
   const afterYear = text.slice(numberIndex + String(number).length, numberIndex + String(number).length + 40);
+  if (/(?:\b(?:GPA|IELTS|SAT|ENT|UNT|TOEFL|DET|NUET|IB|GRE|GMAT)\b|ЕНТ|ҰБТ)\s*[:—–-]?\s*$/iu.test(beforeYear)) {
+    return false;
+  }
   return /(?:\b(?:cycle|target\s+year|source\s+year|entry\s+year|admission\s+year)\b|цикл[\p{L}]*|год[\p{L}]*\s+поступ[\p{L}]*|целев[\p{L}]*\s+год[\p{L}]*|өтініш\s+цикл[\p{L}]*|мақсатты\s+жыл)\s*[:—–-]?\s*$/iu.test(beforeYear)
-    || /^\s*[:—–-]?\s*(?:\b(?:cycle|year)\b|цикл[\p{L}]*|жыл)/iu.test(afterYear);
+    || /(?:\b(?:admission|entry)\b[\p{L}\p{N}\s().-]{0,48}\b(?:in|for)\b|поступ[\p{L}]*[\p{L}\p{N}\s().-]{0,48}\bв|оқуға\s+түс[\p{L}]*[\p{L}\p{N}\s().-]{0,48})\s*$/iu.test(beforeYear)
+    || /^\s*[:—–-]?\s*(?:\b(?:cycle|year|admissions?|intake|entry)\b|цикл[\p{L}]*|год[\p{L}]*|поступлен[\p{L}]*|жыл[\p{L}]*)/iu.test(afterYear)
+    || /^\s*(?:[\p{L}\p{N}().-]+\s+){0,5}(?:\b(?:admissions?|intake|entry)\b|цикл[\p{L}]*|поступлен[\p{L}]*|оқуға\s+түс[\p{L}]*)/iu.test(afterYear);
 }
 
 function nearestCategory(text: string, numberIndex: number, number?: string): NumberCategory {
@@ -325,9 +334,14 @@ function nearestCategory(text: string, numberIndex: number, number?: string): Nu
       const start = match.index ?? 0;
       const end = start + match[0].length;
       const distance = numberIndex < start ? start - numberIndex : numberIndex > end ? numberIndex - end : 0;
-      if (distance > 64) continue;
-      const priority = ['tuition', 'living_cost', 'budget', 'funding', 'gpa', 'ielts', 'sat', 'ent', 'toefl', 'duolingo', 'nuet', 'ib', 'alevel', 'gre', 'gmat', 'deadline'].includes(category)
-        ? 4
+      if (distance > 64 || crossesClaimBoundary(text, start, numberIndex)) continue;
+      const directPlanningIndex = category === 'score'
+        && distance <= 24
+        && DIRECT_PLANNING_INDEX_CUE.test(match[0]);
+      const priority = directPlanningIndex
+        ? 5
+        : ['tuition', 'living_cost', 'budget', 'funding', 'gpa', 'ielts', 'sat', 'ent', 'toefl', 'duolingo', 'nuet', 'ib', 'alevel', 'gre', 'gmat', 'deadline'].includes(category)
+          ? 4
         : category === 'score' ? 3 : category === 'money' ? 1 : 2;
       if (!best || priority > best.priority || (priority === best.priority && distance < best.distance)) {
         best = { category, distance, priority };
@@ -335,6 +349,68 @@ function nearestCategory(text: string, numberIndex: number, number?: string): Nu
     }
   }
   return best?.category ?? 'generic';
+}
+
+const CLAIM_BOUNDARY = /(?<!\d)[.!?](?!\d)|;|(?<!\d),(?!\d)|\s+(?:and|while|but|а|но|ал|және|бірақ)(?=\s)/iu;
+const VALUE_SCOPE_BOUNDARY = /(?<!\d)[.!?:](?!\d)|;|(?<!\d),(?!\d)|\s+(?:and|while|but|а|но|ал|және|бірақ)(?=\s)/iu;
+const SUBJECT_SENTENCE_BOUNDARY = /(?<!\d)[.!?](?!\d)/u;
+
+function crossesClaimBoundary(text: string, leftIndex: number, rightIndex: number) {
+  const start = Math.min(leftIndex, rightIndex);
+  const end = Math.max(leftIndex, rightIndex);
+  return CLAIM_BOUNDARY.test(text.slice(start, end));
+}
+
+function scopedTextAt(text: string, index: number, boundaryPattern: RegExp) {
+  const boundary = new RegExp(boundaryPattern.source, 'giu');
+  let start = 0;
+  let end = text.length;
+  for (const match of text.matchAll(boundary)) {
+    const boundaryStart = match.index ?? 0;
+    const boundaryEnd = boundaryStart + match[0].length;
+    if (boundaryEnd <= index) start = boundaryEnd;
+    else if (boundaryStart >= index) {
+      end = boundaryStart;
+      break;
+    }
+  }
+  return text.slice(start, end);
+}
+
+function claimClauseAt(text: string, index: number) {
+  return scopedTextAt(text, index, CLAIM_BOUNDARY);
+}
+
+function valueScopeAt(text: string, index: number) {
+  return scopedTextAt(text, index, VALUE_SCOPE_BOUNDARY);
+}
+
+function clauseStrictInstitutionFact(clause: string, explicitInstitution: boolean) {
+  const personal = PERSONAL_CLAIM.test(clause) || LOCAL_APPLICANT_VALUE.test(clause);
+  return (STRICT_INSTITUTION_FACT.test(clause)
+      && (explicitInstitution || INSTITUTION_REFERENCE.test(clause) || !personal))
+    || (explicitInstitution && GENERIC_INSTITUTION_ASSERTION.test(clause));
+}
+
+function clauseInstitutionFact(clause: string, subjects: SubjectLedger[], explicitInstitution: boolean) {
+  const personal = PERSONAL_CLAIM.test(clause) || LOCAL_APPLICANT_VALUE.test(clause);
+  const strict = clauseStrictInstitutionFact(clause, explicitInstitution);
+  const implicitMetric = subjects.length > 0 && INSTITUTION_METRIC.test(clause) && !personal;
+  return strict || implicitMetric;
+}
+
+function isPlanningScopeClaim(clause: string, category: NumberCategory) {
+  if (category === 'year') {
+    return /(?:\b(?:target\s+year|admission\s+year|entry\s+year|admissions?\s+cycle|admission|entry|intake|cycle)\b|целев[\p{L}]*\s+год|год[\p{L}]*\s+поступ[\p{L}]*|поступ[\p{L}]*.*год[\p{L}]*|цикл[\p{L}]*|мақсатты\s+жыл|өтініш\s+цикл[\p{L}]*|оқуға\s+түс[\p{L}]*.*жыл[\p{L}]*|жыл[\p{L}]*.*оқуға\s+түс|(?:нет|отсутству[\p{L}]*).{0,48}(?:проверенн[\p{L}]*\s+)?(?:данн[\p{L}]*|сведен[\p{L}]*)|(?:no|without)\s+(?:source[- ]checked|verified)\s+(?:data|evidence)|растал[\p{L}]*\s+дерек[\p{L}]*\s+жоқ)/iu.test(clause);
+  }
+  if (category === 'duration') {
+    return /(?:\b(?:plan|roadmap)\b|план|roadmap|жоспар)/iu.test(clause)
+      && /(?:\b(?:days?|weeks?)\b|дн(?:я|ей)|недел[\p{L}]*|күн|апта)/iu.test(clause);
+  }
+  if (category === 'generic') {
+    return /(?:\b(?:tasks?|priorities|steps?)\b|задач[\p{L}]*|приоритет[\p{L}]*|шаг[\p{L}]*|міндет[\p{L}]*|басымдық[\p{L}]*|қадам[\p{L}]*)/iu.test(clause);
+  }
+  return false;
 }
 
 function hasTemporalDateCue(text: string, dateIndex: number) {
@@ -536,13 +612,40 @@ function subjectMentions(line: string, subjects: SubjectLedger[]) {
 }
 
 function relevantSubjectMentions(line: string, subjects: SubjectLedger[], numberIndex: number) {
-  return subjectMentions(line, subjects).filter(mention => {
-    const between = mention.end <= numberIndex
-      ? line.slice(mention.end, numberIndex)
-      : line.slice(numberIndex, mention.start);
-    return !/[;.!?]/u.test(between)
-      && !/,\s*(?:and|while|but|а|но|ал|және|бірақ)(?=\s)/iu.test(between);
+  const mentions = subjectMentions(line, subjects);
+  const hasUniqueProgrammeScope = (values: SubjectMention[]) => {
+    const programmeSubjects = [...new Set(values.filter(mention => mention.programme).map(mention => mention.subject))];
+    if (programmeSubjects.length === 0) return false;
+    const institutionMentions = values.filter(mention => !mention.programme);
+    const institutionOccurrences = new Set(institutionMentions.map(mention => `${mention.start}:${mention.end}`));
+    if (institutionOccurrences.size > 1) return false;
+    const institutionSubjects = new Set(institutionMentions.map(mention => mention.subject));
+    const scoped = institutionSubjects.size > 0
+      ? programmeSubjects.filter(subject => institutionSubjects.has(subject))
+      : programmeSubjects;
+    return scoped.length === 1;
+  };
+  const localMentions = mentions.filter(mention => {
+    const edge = mention.end <= numberIndex ? mention.end : mention.start;
+    return !crossesClaimBoundary(line, edge, numberIndex);
   });
+  const localSubjects = [...new Set(localMentions.map(mention => mention.subject))];
+  if (localSubjects.length === 1 || hasUniqueProgrammeScope(localMentions)) return localMentions;
+  if (localSubjects.length > 1) return [];
+  const sameSentenceMentions = mentions.filter(mention => {
+    const edge = mention.end <= numberIndex ? mention.end : mention.start;
+    const start = Math.min(edge, numberIndex);
+    const end = Math.max(edge, numberIndex);
+    return !SUBJECT_SENTENCE_BOUNDARY.test(line.slice(start, end));
+  });
+  if (sameSentenceMentions.length > 0) {
+    const sentenceSubjects = [...new Set(sameSentenceMentions.map(mention => mention.subject))];
+    return sentenceSubjects.length === 1 || hasUniqueProgrammeScope(sameSentenceMentions)
+      ? sameSentenceMentions
+      : [];
+  }
+  const distinctSubjects = [...new Set(mentions.map(mention => mention.subject))];
+  return distinctSubjects.length === 1 ? mentions : [];
 }
 
 function matchingSubjectLedgers(
@@ -582,6 +685,7 @@ function matchingSubjectLedgers(
       .filter((subject, index, values) => values.indexOf(subject) === index);
     return tied;
   }
+  if (subjectMentions(line, subjects).length > 0) return [];
   if (inheritedSubject) return [inheritedSubject];
   if (!focusUniversityId) return subjects.length === 1 ? subjects : [];
   const focus = focusUniversityId.toLocaleLowerCase();
@@ -837,9 +941,11 @@ function hasUnsupportedNumber(
     || SIGNED_QUANTITY.test(text)
     || WORDED_NEGATIVE_QUANTITY.test(text)) return true;
   const trusted = createLedger();
+  const profileEvidence = createLedger();
   const userClaims = createLedger();
   const userSpelledClaims = new Set<string>();
   collectEvidence(context, trusted);
+  collectEvidence(context.profile, profileEvidence, ['profile']);
   const subjects = subjectLedgers(context);
   const roadmapDates = roadmapDateLedgers(context);
   for (const message of messages ?? []) {
@@ -875,24 +981,28 @@ function hasUnsupportedNumber(
       inheritedSubject = mentionedSubjects[0];
       return false;
     }
-    const strictInstitutionFact = STRICT_INSTITUTION_FACT.test(line)
-      && (INSTITUTION_REFERENCE.test(line) || !PERSONAL_CLAIM.test(line));
-    const implicitInstitutionMetric = subjects.length > 0
-      && INSTITUTION_METRIC.test(line)
-      && !PERSONAL_CLAIM.test(line);
-    const fallbackInstitutionFact = strictInstitutionFact || implicitInstitutionMetric;
     const unsupportedInstitutionSpelling = standaloneSpelledNumbers.some(match => {
-      if (!fallbackInstitutionFact) return false;
+      const index = match.index ?? 0;
+      const explicitInstitution = subjectMentions(line, subjects).length > 0;
+      const clause = claimClauseAt(line, index);
+      if (!clauseInstitutionFact(clause, subjects, explicitInstitution)) return false;
       return action !== 'diagnostic_explanation' || !isFixedDiagnosticPhrase(line, normalizedPhrase(match[0]), true);
     });
     if (unsupportedInstitutionSpelling) return true;
     const unsupportedSpelled = spelledQuantityMatches(line).some(match => {
       const phrase = normalizedPhrase(match[0]);
-      const explicitInstitution = relevantSubjectMentions(line, subjects, match.index ?? 0).length > 0;
+      const index = match.index ?? 0;
+      const explicitInstitution = subjectMentions(line, subjects).length > 0;
+      const clause = claimClauseAt(line, index);
+      const valueScope = valueScopeAt(line, index);
+      const fallbackInstitutionFact = clauseInstitutionFact(clause, subjects, explicitInstitution);
+      const applicantClaim = LOCAL_APPLICANT_VALUE.test(valueScope) || PERSONAL_CLAIM.test(valueScope);
       const fixedDiagnosticHorizon = action === 'diagnostic_explanation'
         && isFixedDiagnosticPhrase(line, phrase, true);
+      const groundedApplicantClaim = explicitInstitution && applicantClaim
+        && !fallbackInstitutionFact && userSpelledClaims.has(phrase);
       return (explicitInstitution || fallbackInstitutionFact)
-        ? !fixedDiagnosticHorizon
+        ? !fixedDiagnosticHorizon && !groundedApplicantClaim
         : !fixedDiagnosticHorizon && !userSpelledClaims.has(phrase);
     });
     if (unsupportedSpelled) return true;
@@ -902,7 +1012,8 @@ function hasUnsupportedNumber(
     return quantityMatches(line).some(match => {
       const inferredCategory = nearestCategory(line, match.index, match.value);
       const category = match.kind === 'date'
-        && (inferredCategory === 'generic' || hasTemporalDateCue(line, match.index))
+        && (['generic', 'date', 'year', 'duration'].includes(inferredCategory)
+          || hasTemporalDateCue(line, match.index))
         ? 'date'
         : inferredCategory;
       const supportedCategories: NumberCategory[] = match.kind === 'date' && (category === 'date' || category === 'deadline')
@@ -911,7 +1022,10 @@ function hasUnsupportedNumber(
           ? [category, 'score']
           : [category];
       const responseQualifiers = textQualifiers(line, match.index, category);
-      const explicitInstitution = relevantSubjectMentions(line, subjects, match.index).length > 0;
+      const explicitInstitution = subjectMentions(line, subjects).length > 0;
+      const clause = claimClauseAt(line, match.index);
+      const valueScope = valueScopeAt(line, match.index);
+      const fallbackInstitutionFact = clauseInstitutionFact(clause, subjects, explicitInstitution);
       const institutionFact = explicitInstitution || fallbackInstitutionFact;
       if (action === 'diagnostic_explanation'
         && (isFixedDiagnosticPhrase(line, match.value)
@@ -919,12 +1033,37 @@ function hasUnsupportedNumber(
       if (requestedRoadmapHorizon
         && isLocalizedRequestedDayHeading(line, match.value, match.index, requestedRoadmapHorizon)) return false;
       const personalPlanningDateClaim = match.kind === 'date'
-        && !explicitInstitution
-        && !INSTITUTION_REFERENCE.test(line)
+        && !clauseStrictInstitutionFact(clause, explicitInstitution)
         && hasRoadmapDate(match.value, responseQualifiers, roadmapDates);
       if (personalPlanningDateClaim) {
         return !isGroundedRoadmapDate(line, match.value, responseQualifiers, roadmapDates);
       }
+      const groundedApplicantClaim = explicitInstitution
+        && !fallbackInstitutionFact
+        && (LOCAL_APPLICANT_VALUE.test(valueScope) || PERSONAL_CLAIM.test(valueScope))
+        && isSupportedNumber(
+          match.value,
+          supportedCategories,
+          profileEvidence,
+          userClaims,
+          false,
+          responseQualifiers,
+        );
+      if (groundedApplicantClaim) return false;
+      const groundedPlanningScope = explicitInstitution
+        && (category === 'year'
+          ? !GENERIC_INSTITUTION_ASSERTION.test(valueScope)
+          : !fallbackInstitutionFact)
+        && isPlanningScopeClaim(valueScope, category)
+        && isSupportedNumber(
+          match.value,
+          supportedCategories,
+          trusted,
+          userClaims,
+          false,
+          responseQualifiers,
+        );
+      if (groundedPlanningScope) return false;
       if (institutionFact) {
         const subjectEvidence = matchingSubjectLedgers(
           line,

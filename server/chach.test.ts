@@ -500,7 +500,7 @@ test('accepts the built-in roadmap structure end to end', async () => {
   assert.equal(result.warnings.length, 0);
 });
 
-test('still blocks an invented programme requirement end to end', async () => {
+test('replaces an invented programme requirement with a grounded fallback', async () => {
   const result = await invoke('contextual_chat', () => Response.json({
     status: 'completed',
     output: [{
@@ -521,7 +521,137 @@ test('still blocks an invented programme requirement end to end', async () => {
     },
   });
 
-  assert.equal(result.response.status, 502);
-  assert.equal(result.body.code, 'unsafe_grounded_response');
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.doesNotMatch(String(result.body.text), /IELTS\s+9[.,]9/u);
+  assert.match(String(result.body.text), /verify|official sources/iu);
+  assert.equal(result.warnings.length, 1);
+});
+
+test('accepts applicant and target-cycle values beside a named university end to end', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'С вашими 130 баллами AITU можно рассматривать как вариант для проверки. Для поступления в 2028 году сверьте актуальные условия в официальном источнике.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{ role: 'user', text: 'Куда поступить в AITU с баллами 130?' }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, undefined);
+  assert.match(String(result.body.text), /130/u);
+  assert.equal(result.warnings.length, 0);
+});
+
+test('returns a localized safe fallback without another model call', async () => {
+  const cases = [
+    { language: 'ru', expected: /официальным источникам/u },
+    { language: 'kk', expected: /ресми дереккөздерден/u },
+    { language: 'en', expected: /official sources/u },
+  ] as const;
+  for (const { language, expected } of cases) {
+    let modelCalls = 0;
+    const result = await invoke('contextual_chat', () => {
+      modelCalls += 1;
+      return Response.json({
+        status: 'completed',
+        output: [{
+          type: 'message',
+          content: [{ type: 'output_text', text: 'AITU requires IELTS 9.9.' }],
+        }],
+      });
+    }, {
+      version: 1,
+      language,
+      action: 'contextual_chat',
+      messages: [{ role: 'user', text: language === 'en' ? 'Tell me about AITU.' : language === 'kk' ? 'AITU туралы айт.' : 'Расскажи про AITU.' }],
+      context: {
+        profile: validProfile,
+        recommendations: [{ id: 'aitu-se' }],
+      },
+    });
+
+    assert.equal(result.response.status, 200);
+    assert.equal(result.body.groundingFallback, true);
+    assert.match(String(result.body.text), expected);
+    assert.doesNotMatch(String(result.body.text), /9[.,]9/u);
+    assert.doesNotMatch(
+      String(result.body.text),
+      /Указанный вами показатель|Сіз көрсеткен мән|value you supplied/iu,
+    );
+    assert.equal(modelCalls, 1);
+  }
+});
+
+test('matches fallback language to the latest message instead of the interface locale', async () => {
+  for (const testCase of [
+    { language: 'ru', message: 'Tell me about AITU.', expected: /official sources/u },
+    { language: 'en', message: 'Расскажи про AITU.', expected: /официальным источникам/u },
+    { language: 'ru', message: 'AITU туралы айт.', expected: /ресми дереккөздерден/u },
+  ] as const) {
+    const result = await invoke('contextual_chat', () => Response.json({
+      status: 'completed',
+      output: [{
+        type: 'message',
+        content: [{ type: 'output_text', text: 'AITU requires IELTS 9.9.' }],
+      }],
+    }), {
+      version: 1,
+      language: testCase.language,
+      action: 'contextual_chat',
+      messages: [{ role: 'user', text: testCase.message }],
+      context: {
+        profile: validProfile,
+        recommendations: [{ id: 'aitu-se' }],
+      },
+    });
+
+    assert.equal(result.response.status, 200);
+    assert.equal(result.body.groundingFallback, true);
+    assert.match(String(result.body.text), testCase.expected);
+  }
+});
+
+test('returns unfinished roadmap tasks when an advisory number is not grounded', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'План: выделяйте по 30 минут на каждую задачу.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{
+      role: 'user',
+      text: 'Назови 3 важные незакрытые задачи и предложи конкретный план на ближайшие 7 дней.',
+    }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }],
+      roadmap: [{ id: 'verify-cycle-nu-cs', relatedUniversityId: 'nu-cs', isCompleted: false }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.match(String(result.body.text), /незакрытых задачах/u);
+  assert.doesNotMatch(String(result.body.text), /30/u);
   assert.equal(result.warnings.length, 1);
 });

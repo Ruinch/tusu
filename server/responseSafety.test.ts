@@ -230,6 +230,144 @@ test('treats planningFitIndex as a grounded internal score in all interface lang
   );
 });
 
+test('keeps a direct planning index bound to score when financing text is nearby', () => {
+  const planningContext: SafeContext = {
+    recommendations: [{ id: 'aitu', university: 'AITU', planningFitIndex: 70 }],
+  };
+  for (const claim of [
+    'AITU — internal profile-fit index 70; funding must be verified separately.',
+    'AITU — внутренний индекс соответствия 70; финансирование проверить отдельно.',
+    'AITU — ішкі сәйкестік индексі 70; қаржыландыруды бөлек тексеру керек.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, planningContext, null, null), { ok: true }, claim);
+  }
+  assert.deepEqual(
+    validateGroundedResponse(
+      'AITU — внутренний индекс соответствия 71; финансирование проверить отдельно.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+});
+
+test('does not reuse a planning index as tuition across localized clauses', () => {
+  const planningContext: SafeContext = {
+    recommendations: [{
+      id: 'aitu',
+      university: 'AITU',
+      planningFitIndex: 70,
+      tuitionUsdPerYear: 5000,
+    }],
+  };
+  for (const claim of [
+    'AITU has an internal profile-fit index of 70 and tuition of 5000 USD per year.',
+    'AITU: внутренний индекс соответствия — 70, а стоимость обучения — 5000 USD в год.',
+    'AITU: ішкі сәйкестік индексі — 70, ал оқу құны жылына 5000 USD.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, planningContext, null, null), { ok: true }, claim);
+  }
+  for (const swappedClaim of [
+    'AITU has an internal profile-fit index of 70 and tuition of 70 USD per year.',
+    'AITU: внутренний индекс соответствия — 70, а стоимость обучения — 70 USD в год.',
+    'AITU: ішкі сәйкестік индексі — 70, ал оқу құны жылына 70 USD.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(swappedClaim, planningContext, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      swappedClaim,
+    );
+  }
+});
+
+test('keeps applicant and planning values separate from nearby institution facts', () => {
+  const planningContext: SafeContext = {
+    profile: { targetYear: 2029 },
+    recommendations: [{ id: 'aitu', university: 'Astana IT University (AITU)' }],
+  };
+  const scoreMessages = [{ role: 'user' as const, text: 'Куда поступить в AITU с баллами 130?' }];
+  assert.deepEqual(
+    validateGroundedResponse(
+      'С вашими 130 баллами можно рассматривать Astana IT University (AITU).',
+      planningContext,
+      scoreMessages,
+      null,
+    ),
+    { ok: true },
+  );
+  for (const unsupported of [
+    'С вашими 131 баллами можно рассматривать Astana IT University (AITU).',
+    'С вашим ЕНТ 130 можно рассматривать Astana IT University (AITU).',
+    'Astana IT University (AITU) требует ЕНТ 130.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(unsupported, planningContext, scoreMessages, null),
+      { ok: false, reason: 'unsupported_number' },
+      unsupported,
+    );
+  }
+  assert.deepEqual(
+    validateGroundedResponse(
+      'С вашими 130 баллами можно рассматривать AITU, но AITU требует IELTS 9.9.',
+      planningContext,
+      scoreMessages,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
+  );
+
+  const roadmapMessages = [{
+    role: 'user' as const,
+    text: 'Назови 3 главные задачи и предложи план на ближайшие 7 дней для AITU.',
+  }];
+  assert.deepEqual(
+    validateGroundedResponse(
+      'У вас 3 главные задачи по AITU. План на 7 дней для AITU.',
+      planningContext,
+      roadmapMessages,
+      null,
+    ),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateGroundedResponse('AITU имеет 3 кампуса.', planningContext, roadmapMessages, null),
+    { ok: false, reason: 'unsupported_number' },
+  );
+
+  for (const unsupported of [
+    'С вашими 130 баллами можно рассматривать AITU: AITU имеет 130 кампусов.',
+    'With your GPA 4, consider AITU: AITU has 4 campuses.',
+    'Сіздің GPA 4 көрсеткішіңізбен AITU-ды қарастыруға болады: AITU-да 4 кампус бар.',
+  ]) {
+    const userText = unsupported.includes('130')
+      ? 'Куда поступить в AITU с баллами 130?'
+      : unsupported.startsWith('With')
+        ? 'Where can I apply with GPA 4?'
+        : 'GPA 4 көрсеткішімен қайда түсуге болады?';
+    assert.deepEqual(
+      validateGroundedResponse(unsupported, planningContext, [{ role: 'user', text: userText }], null),
+      { ok: false, reason: 'unsupported_number' },
+      unsupported,
+    );
+  }
+
+  for (const [unsupported, userText] of [
+    ['Plan for 7 days: AITU offers a 7-day admission decision.', 'Give me a 7-day plan for AITU.'],
+    ['План на 7 дней: AITU принимает решение о поступлении за 7 дней.', 'Составь план на 7 дней для AITU.'],
+    ['7 күндік жоспар: AITU қабылдау шешімін 7 күнде береді.', 'AITU үшін 7 күндік жоспар жаса.'],
+    ['The plan has 3 tasks: AITU has 3 campuses.', 'Give me 3 tasks for AITU.'],
+    ['В плане 3 задачи: AITU имеет 3 кампуса.', 'Назови 3 задачи для AITU.'],
+    ['Жоспарда 3 міндет бар: AITU-да 3 кампус бар.', 'AITU үшін 3 міндетті ата.'],
+  ] as const) {
+    assert.deepEqual(
+      validateGroundedResponse(unsupported, planningContext, [{ role: 'user', text: userText }], null),
+      { ok: false, reason: 'unsupported_number' },
+      unsupported,
+    );
+  }
+});
+
 test('binds one-line planning indexes to their own comparison clauses', () => {
   const planningContext: SafeContext = {
     recommendations: [
@@ -255,6 +393,52 @@ test('binds one-line planning indexes to their own comparison clauses', () => {
     ),
     { ok: false, reason: 'unsupported_number' },
   );
+});
+
+test('keeps a single institution bound across appositive punctuation', () => {
+  const planningContext: SafeContext = {
+    recommendations: [
+      { id: 'alpha', university: 'Alpha University', planningFitIndex: 70, tuitionUsdPerYear: 5000 },
+      { id: 'beta', university: 'Beta University', planningFitIndex: 65, tuitionUsdPerYear: 4000 },
+    ],
+  };
+  for (const claim of [
+    'Alpha University, with internal profile-fit index 70, is the planning leader.',
+    'At Alpha University, tuition is 5000 USD per year.',
+    'Alpha University has internal profile-fit index 70 and tuition of 5000 USD per year.',
+    'Alpha University: внутренний индекс соответствия 70; стоимость обучения — 5000 USD в год.',
+    'Alpha University: ішкі сәйкестік индексі 70; оқу құны жылына 5000 USD.',
+  ]) {
+    assert.deepEqual(validateGroundedResponse(claim, planningContext, null, null), { ok: true }, claim);
+  }
+  for (const swappedClaim of [
+    'Alpha University, score 65.',
+    'Alpha University, readiness index 65.',
+    'Alpha University, индекс 65.',
+    'Alpha University, score 65, while Beta University remains another option.',
+    'Alpha University, readiness index 65; compare with Beta University.',
+    'Alpha University, индекс 65; Beta University — другой вариант.',
+    'Alpha University, unlike Beta University, has score 65.',
+    'Alpha University, compared with Beta University, has a readiness index of 65.',
+    'Alpha University, в отличие от Beta University, имеет индекс 65.',
+    'Alpha University, Beta University-мен салыстырғанда, 65 индексіне ие.',
+    'Alpha University (unlike Beta University) has score 65.',
+    'Alpha University—not Beta University—has score 65.',
+    'Alpha University compared to Beta University has score 65.',
+    'Alpha University versus Beta University has score 65.',
+    'Alpha University rather than Beta University has score 65.',
+    'Alpha University, unlike Beta University, has tuition of 4000 USD per year.',
+    'Alpha University, unlike the Economics programme at Beta University, has score 65.',
+    'Alpha University, unlike Beta University and its Economics programme, has tuition of 4000 USD per year.',
+    'Alpha University compared with Beta University Economics has score 65.',
+    'Alpha University, в отличие от программы Economics в Beta University, имеет индекс 65.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(swappedClaim, planningContext, null, null),
+      { ok: false, reason: 'unsupported_number' },
+      swappedClaim,
+    );
+  }
 });
 
 test('allows only requested localized day headings inside a contextual roadmap plan', () => {
@@ -356,6 +540,29 @@ test('prioritizes complete dates and explicitly labelled target years', () => {
       null,
     ),
     { ok: true },
+  );
+  for (const targetYearClaim of [
+    'Для Alpha University на 2029 год нет проверенных данных о финансировании.',
+    'Для поступления в Alpha University в 2029 году проверьте актуальные условия.',
+    'Для NU и Alpha University нет проверенных данных о финансировании на 2029 год.',
+    'For admission to Alpha University in 2029, check current conditions.',
+    'For the 2029 Alpha University intake, check current conditions.',
+    '2029 жылы Alpha University-ге оқуға түсу үшін өзекті талаптарды тексеріңіз.',
+  ]) {
+    assert.deepEqual(
+      validateGroundedResponse(targetYearClaim, planningContext, null, null),
+      { ok: true },
+      targetYearClaim,
+    );
+  }
+  assert.deepEqual(
+    validateGroundedResponse(
+      'Для Alpha University на 2030 год нет проверенных данных о финансировании.',
+      planningContext,
+      null,
+      null,
+    ),
+    { ok: false, reason: 'unsupported_number' },
   );
   assert.deepEqual(
     validateGroundedResponse('SAT 2029 for cycle.', planningContext, null, null),
