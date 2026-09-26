@@ -147,7 +147,7 @@ export const Stage7NextAction: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/25 via-zinc-900/60 to-zinc-950 p-5">
+      <section className="theme-accent-panel rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/25 via-zinc-900/60 to-zinc-950 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">

@@ -241,7 +241,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/30 via-zinc-900/70 to-zinc-950">
+    <section className="theme-accent-panel overflow-hidden rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/30 via-zinc-900/70 to-zinc-950">
       <div className="border-b border-zinc-800/80 p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>

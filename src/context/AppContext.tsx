@@ -23,6 +23,7 @@ import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/priva
 import { useLanguage } from './LanguageContext';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type DiscoveryTool = 'overview' | 'thinking' | 'career';
 
 export interface CampusTarget {
   name: string;
@@ -53,6 +54,9 @@ interface AppContextType {
   isCampusExplorerOpen: boolean;
   campusTarget: CampusTarget | null;
   setCampusExplorerOpen: (open: boolean, target?: CampusTarget) => void;
+  isDiscoveryLabOpen: boolean;
+  discoveryTool: DiscoveryTool;
+  setDiscoveryLabOpen: (open: boolean, tool?: DiscoveryTool) => void;
   progressPercentage: number;
   isRouteReady: boolean;
 }
@@ -170,6 +174,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
   const [isCampusExplorerOpen, setCampusExplorerOpenState] = useState(false);
   const [campusTarget, setCampusTarget] = useState<CampusTarget | null>(null);
+  const [isDiscoveryLabOpen, setDiscoveryLabOpenState] = useState(false);
+  const [discoveryTool, setDiscoveryTool] = useState<DiscoveryTool>('overview');
 
   // Синхронизация с localStorage
   useEffect(() => {
@@ -269,6 +275,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrentStage = (stage: StageNumber) => {
     setCampusExplorerOpenState(false);
     setCampusTarget(null);
+    setDiscoveryLabOpenState(false);
     // Нельзя показывать «персональный» расчет без минимально заполненной анкеты.
     if (stage >= 3 && !isProfileComplete(profile)) {
       setCurrentStageState(2);
@@ -282,6 +289,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCampusExplorerOpen = (open: boolean, target?: CampusTarget) => {
     setCampusExplorerOpenState(open);
     setCampusTarget(open ? target ?? null : null);
+    if (open) setDiscoveryLabOpenState(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const setDiscoveryLabOpen = (open: boolean, tool: DiscoveryTool = 'overview') => {
+    setDiscoveryLabOpenState(open);
+    setDiscoveryTool(tool);
+    if (open) {
+      setCampusExplorerOpenState(false);
+      setCampusTarget(null);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -395,6 +413,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isCampusExplorerOpen,
         campusTarget,
         setCampusExplorerOpen,
+        isDiscoveryLabOpen,
+        discoveryTool,
+        setDiscoveryLabOpen,
         progressPercentage,
         isRouteReady: isRemoteRouteReady,
       }}

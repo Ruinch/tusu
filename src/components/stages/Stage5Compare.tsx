@@ -61,7 +61,7 @@ function ComparisonEvidenceCell({ value, sourceLabel }: { value: ComparisonCellV
         : 'border-amber-800/70 bg-amber-950/30 text-amber-300';
   return <div className="space-y-2">
     <div className="font-medium leading-relaxed text-zinc-100">{value.display}</div>
-    <div className={`inline-flex rounded-md border px-2 py-1 text-[10px] font-mono ${badgeClass}`}>
+    <div className={`comparison-evidence-badge comparison-evidence-badge--${value.tone} inline-flex rounded-md border px-2 py-1 text-[10px] font-mono ${badgeClass}`}>
       {value.badge}
     </div>
     <div className="text-[11px] leading-relaxed text-zinc-500">{value.notice}</div>

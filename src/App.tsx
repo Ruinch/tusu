@@ -15,6 +15,7 @@ import { AuthGate } from './components/extra/AuthGate';
 import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
+import { DiscoveryLab } from './components/discovery/DiscoveryLab';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
@@ -24,13 +25,13 @@ type ColorTheme = 'dark' | 'light';
 const THEME_STORAGE_KEY = 'tysu_theme_v1';
 
 const MainContent: React.FC = () => {
-  const { currentStage, profile, isCampusExplorerOpen } = useApp();
+  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
   const hasRoute = profile.name.trim().length > 0 && profile.fields.length > 0 && profile.targetCountries.length > 0;
 
   return (
     <main className="flex-1 w-full flex flex-col">
       <div key={currentStage} className="anim-fade-in-up">
-        {isCampusExplorerOpen ? <CampusExplorer /> : <>
+        {isDiscoveryLabOpen ? <DiscoveryLab /> : isCampusExplorerOpen ? <CampusExplorer /> : <>
         {currentStage === 1 && (hasRoute ? <Dashboard /> : <Stage1Hero />)}
         {currentStage === 2 && <Stage2Profile />}
         {currentStage === 3 && <Stage3Diagnostic />}
@@ -45,7 +46,7 @@ const MainContent: React.FC = () => {
 };
 
 const AppFrame: React.FC = () => {
-  const { isCampusExplorerOpen } = useApp();
+  const { isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
   const { t } = useLanguage();
   const [theme, setTheme] = useState<ColorTheme>(() => localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark');
   useEffect(() => {
@@ -57,11 +58,11 @@ const AppFrame: React.FC = () => {
       <div className={`punch-shell theme-${theme} oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans`}>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
-          <div className="punch-masthead" aria-label={isCampusExplorerOpen ? t('mastheadCampusLabel') : t('mastheadAdmissionsLabel')}>
+          <div className="punch-masthead" aria-label={isDiscoveryLabOpen ? t('mastheadCompassLabel') : isCampusExplorerOpen ? t('mastheadCampusLabel') : t('mastheadAdmissionsLabel')}>
             <div className="punch-masthead-mark">◉</div>
-            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
+            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isDiscoveryLabOpen ? t('mastheadCompass') : isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
           </div>
-          {!isCampusExplorerOpen && <Stepper />}
+          {!isCampusExplorerOpen && !isDiscoveryLabOpen && <Stepper />}
           <MainContent />
           <Footer />
           <AccountHub />

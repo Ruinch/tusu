@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { DEMO_PRESETS } from '../../data/presets';
+import { DiscoverySpotlight } from '../discovery/DiscoveryLab';
 import {
   ArrowRight,
   Building2,
@@ -53,6 +54,8 @@ export const Stage1Hero: React.FC = () => {
         </div>
 
       </div>
+
+      <DiscoverySpotlight compact />
 
       {/* Compact Jury Presets Row */}
       <div className="hidden anim-fade-in-up anim-delay-5 grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto">

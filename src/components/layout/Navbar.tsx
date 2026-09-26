@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Sparkles,
   Building2,
+  Compass,
   MoreHorizontal,
   Moon,
   Sun
@@ -30,6 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     setIsCalendarModalOpen,
     setIsEssayModalOpen,
     setCampusExplorerOpen,
+    setDiscoveryLabOpen,
     progressPercentage
   } = useApp();
 
@@ -72,6 +74,16 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           <LanguageSwitcher />
           <button
             type="button"
+            onClick={() => setDiscoveryLabOpen(true, 'overview')}
+            aria-label={t('openCompass')}
+            title={t('openCompass')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-700/70 bg-sky-400 text-zinc-950 shadow-[0_0_24px_rgba(56,189,248,.16)] transition hover:bg-sky-300 sm:h-9 sm:w-auto sm:gap-2 sm:px-3 sm:text-xs sm:font-bold"
+          >
+            <Compass className="h-4 w-4" />
+            <span className="hidden xl:inline">{t('compass')}</span>
+          </button>
+          <button
+            type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
             title={theme === 'dark' ? t('lightTheme') : t('darkTheme')}
@@ -88,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             <span className="hidden lg:inline">{t('campus')}</span>
           </button>
 
-          <div className="hidden items-center gap-2 sm:flex sm:gap-3">
+          <div className="hidden items-center gap-2 lg:flex lg:gap-3">
           {/* Quick Jury Presets Dropdown */}
           <div className="hidden relative group">
             <button
@@ -189,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           </button>
           </div>
 
-          <div ref={mobileActionsRef} className="relative sm:hidden">
+          <div ref={mobileActionsRef} className="relative lg:hidden">
             <button
               type="button"
               onClick={() => setMobileActionsOpen((open) => !open)}
@@ -202,6 +214,25 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             </button>
             {mobileActionsOpen && (
               <div role="menu" className="absolute right-0 top-12 z-50 max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-950 p-2 shadow-2xl">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setDiscoveryLabOpen(true, 'thinking'); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl bg-sky-400/10 px-3 py-2.5 text-left text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-400/15"
+                >
+                  <Compass className="h-4 w-4 text-sky-300" />
+                  {t('compass')} · {t('thinkingStyle')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setDiscoveryLabOpen(true, 'career'); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl bg-sky-400/10 px-3 py-2.5 text-left text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-400/15"
+                >
+                  <Compass className="h-4 w-4 text-sky-300" />
+                  {t('compass')} · {t('careerGuidance')}
+                </button>
+                <div className="my-1 border-t border-zinc-800" />
                 <button
                   type="button"
                   role="menuitem"
