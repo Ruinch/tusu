@@ -68,7 +68,7 @@ export const Stage3Diagnostic: React.FC = () => {
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -253,7 +253,7 @@ export const Stage3Diagnostic: React.FC = () => {
       </section>
 
       {/* Navigation */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="mobile-stage-nav flex items-center justify-between pt-2">
         <button
           onClick={() => setCurrentStage(2)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

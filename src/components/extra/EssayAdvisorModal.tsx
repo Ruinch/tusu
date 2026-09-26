@@ -5,6 +5,7 @@ import { UNIVERSITIES } from '../../data/universities';
 import { requestDocumentReview, type ChachTextResult } from '../../lib/supabase';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { describeChachError } from '../../utils/chachError';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { AiRichText } from '../ai/AiRichText';
 import {
   X,
@@ -36,6 +37,10 @@ export const EssayAdvisorModal: React.FC = () => {
   const [reviewError, setReviewError] = useState('');
   const [selectedUniId, setSelectedUniId] = useState<string>(() => {
     return selectedUniForDetail?.id || UNIVERSITIES[0].id;
+  });
+  useModalAccessibility(isEssayModalOpen, () => {
+    setIsEssayModalOpen(false);
+    setSelectedUniForDetail(null);
   });
   useEffect(() => {
     if (!isEssayModalOpen) return;
@@ -118,15 +123,15 @@ export const EssayAdvisorModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) closeAdvisor(); }}>
+      <div className="mobile-modal-panel bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-zinc-800 flex items-center justify-between gap-4 bg-zinc-950/60">
-          <div className="flex items-center gap-2.5">
+        <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/60">
+          <div className="flex min-w-0 items-start gap-2.5">
             <FileText className="w-5 h-5 text-zinc-300" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-white">{copy.title}</h3>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="break-words text-base font-bold text-white">{copy.title}</h3>
                 <span className="text-[10px] font-mono bg-zinc-800 text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-700">SOP Framework</span>
               </div>
               <p className="text-xs text-zinc-400 mt-0.5">
@@ -137,14 +142,15 @@ export const EssayAdvisorModal: React.FC = () => {
 
           <button
             onClick={closeAdvisor}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            aria-label={copy.close}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* University Selector */}
-        <div className="px-5 py-2.5 bg-zinc-950/40 border-b border-zinc-800 flex items-center gap-3">
+        <div className="px-4 sm:px-5 py-3 bg-zinc-950/40 border-b border-zinc-800 flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span className="text-xs font-mono text-zinc-400">{copy.program}</span>
           <select
             value={selectedUniId}
@@ -153,7 +159,7 @@ export const EssayAdvisorModal: React.FC = () => {
               setReview(null);
               setReviewError('');
             }}
-            className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 focus:outline-none"
+            className="min-w-0 w-full px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-base text-zinc-200 focus:outline-none sm:text-xs"
           >
             {UNIVERSITIES.map(u => (
               <option key={u.id} value={u.id}>
@@ -164,7 +170,7 @@ export const EssayAdvisorModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4 text-xs text-zinc-300">
+        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-xs text-zinc-300">
           <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
               {copy.principle}

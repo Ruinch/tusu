@@ -20,6 +20,9 @@
 
   html {
     scroll-behavior: smooth;
+    min-height: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -27,6 +30,7 @@
     color: #f4f4f5;
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
     min-height: 100vh;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.01em;
@@ -34,6 +38,7 @@
 
   #root {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
   }
@@ -84,7 +89,7 @@
 .punch-terminal {
   width: min(100%, 1344px);
   margin: 0 auto;
-  overflow: hidden;
+  overflow: visible;
   border-inline: 1px solid #55544d;
   background-color: #171813;
   background-image:
@@ -824,20 +829,130 @@
 @keyframes oxide-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes oxide-pulse { 0%, 100% { opacity: .38; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes oxide-scan { 0%, 100% { opacity: .15; } 50% { opacity: .72; } }
+
+.mobile-modal-backdrop {
+  overscroll-behavior: contain;
+}
+
+.mobile-modal-panel {
+  overscroll-behavior: contain;
+}
+
 @media (max-width: 640px) {
-  html, body, #root { overflow-x: clip; }
-  .oxide-shell .punch-header { overflow: visible; }
+  :root { --mobile-header-height: calc(60px + env(safe-area-inset-top, 0px)); }
+  html, body, #root { min-height: 100dvh; }
+  .punch-shell { overflow-x: clip; }
+  .punch-shell, .punch-terminal { min-height: 100dvh; }
+  .oxide-shell .punch-header {
+    min-height: var(--mobile-header-height);
+    overflow: visible;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .oxide-shell .punch-stepper {
+    position: sticky;
+    top: var(--mobile-header-height);
+    z-index: 35;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  }
   .oxide-shell .language-switcher { gap: 1px; padding: 2px; }
-  .oxide-shell .language-switcher button { min-width: 1.75rem; padding: .32rem .24rem; font-size: .58rem; }
-  .oxide-shell .punch-masthead { min-height: 62px; padding: 12px 20px; }
-  .oxide-shell .oxide-hero { min-height: 580px; }
+  .oxide-shell .language-switcher button { min-width: 2rem; min-height: 2.75rem; padding: .45rem .25rem; font-size: .65rem; }
+  .oxide-shell .punch-masthead { min-height: 58px; padding: 10px 16px; }
+  .oxide-shell .punch-system-subtitle { margin-top: 3px; font-size: .7rem; }
+  .oxide-shell .oxide-hero { min-height: 0; padding-top: 2.25rem; padding-bottom: 2.5rem; }
   .oxide-shell .oxide-title { font-size: clamp(3rem, 15vw, 4.35rem); }
   .oxide-shell .oxide-diagram { gap: 5px; }
   .oxide-shell .oxide-diagram span { min-width: 74px; padding: 7px; }
+  .oxide-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .oxide-shell select,
+  .oxide-shell textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .oxide-shell button { min-height: 44px; }
+  .mobile-stage-shell {
+    padding: 1.25rem .75rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    row-gap: 1.5rem;
+  }
+  .mobile-stage-shell > :is(div, section):first-child [class*="font-mono"] {
+    flex-wrap: wrap;
+  }
+  .mobile-stage-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    gap: .65rem;
+    align-items: stretch;
+    padding: .7rem .75rem max(.7rem, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(63, 63, 70, .95);
+    background: rgba(9, 9, 11, .94);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, .32);
+    backdrop-filter: blur(14px);
+  }
+  .theme-light.oxide-shell .mobile-stage-nav {
+    border-top-color: #c9cdd4;
+    background: rgba(246, 248, 251, .95);
+  }
+  .mobile-stage-nav > button,
+  .mobile-stage-nav > div {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .mobile-stage-nav > button,
+  .mobile-stage-nav > div > button {
+    width: 100%;
+    justify-content: center;
+    padding-inline: .75rem;
+  }
+  .mobile-stage-nav > div > p {
+    margin-bottom: .3rem;
+    font-size: .65rem;
+    line-height: 1.25;
+  }
+  .mobile-modal-backdrop {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) 0 0 !important;
+  }
+  .mobile-modal-panel {
+    width: 100% !important;
+    height: calc(100dvh - env(safe-area-inset-top, 0px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px)) !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-left: 0 !important;
+    border-radius: 1.25rem 1.25rem 0 0 !important;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+  .oxide-shell [role="dialog"][aria-modal="true"].fixed {
+    min-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+  }
+  .oxide-shell [role="dialog"][aria-modal="true"].fixed > div {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+  .oxide-shell [role="dialog"][aria-modal="true"] button[aria-label] { min-width: 44px; }
+  .mobile-modal-scroll { padding: 1rem; }
+  .mobile-chat-log { height: auto !important; min-height: 0; flex: 1 1 auto; }
+  .mobile-chat-composer {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #121215;
+  }
+  .theme-light.oxide-shell .mobile-chat-composer { background: #f6f8fb; }
+  .mobile-footer-actions > * { min-width: 0; }
+  .punch-footer { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
   .compare-matrix-scroll {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
-    touch-action: pan-x pinch-zoom;
+    touch-action: pan-x pan-y pinch-zoom;
     scrollbar-width: thin;
   }
 }

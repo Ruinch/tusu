@@ -20,15 +20,15 @@ export const Stepper: React.FC = () => {
   ];
 
   return (
-    <div className="punch-stepper w-full bg-[#09090b] border-b border-zinc-800/80 py-2.5 px-4 sm:px-6">
+    <div className="punch-stepper w-full bg-[#09090b] border-b border-zinc-800/80 py-2 px-3 sm:px-6 sm:py-2.5">
       <div className="max-w-7xl mx-auto">
         {/* Mobile View */}
         <div className="sm:hidden flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono text-zinc-400">
+          <div className="flex min-w-0 items-start justify-between gap-3 text-xs">
+            <span className="shrink-0 font-mono text-zinc-400">
               {t('step')} {currentStage} / 7
             </span>
-            <span className="font-semibold text-zinc-200">
+            <span className="min-w-0 text-right font-semibold leading-snug text-zinc-200">
               {steps[currentStage - 1].title} — {steps[currentStage - 1].subtitle}
             </span>
           </div>
@@ -43,7 +43,7 @@ export const Stepper: React.FC = () => {
             id="mobile-stage-selector"
             value={currentStage}
             onChange={(event) => setCurrentStage(Number(event.target.value) as StepInfo['number'])}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-200 outline-none transition-colors focus:border-emerald-400"
+            className="min-h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-200 outline-none transition-colors focus:border-emerald-400"
           >
             {steps.map((step) => (
               <option key={step.number} value={step.number}>

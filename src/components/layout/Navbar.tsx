@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { DEMO_PRESETS } from '../../data/presets';
@@ -21,6 +21,7 @@ type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const { t } = useLanguage();
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const mobileActionsRef = useRef<HTMLDivElement>(null);
   const {
     currentStage,
     setCurrentStage,
@@ -32,13 +33,31 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     progressPercentage
   } = useApp();
 
+  useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (!mobileActionsRef.current?.contains(event.target as Node)) setMobileActionsOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [mobileActionsOpen]);
+
   return (
     <header className="punch-header sticky top-0 z-40 w-full backdrop-blur-md bg-[#09090b]/90 border-b border-zinc-800/80 transition-all">
       <div className="max-w-7xl mx-auto min-h-15 px-3 py-2 sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
         {/* Brand */}
-        <div
+        <button
+          type="button"
           onClick={() => setCurrentStage(1)}
-          className="flex shrink-0 items-center gap-2 sm:gap-3 cursor-pointer group"
+          aria-label="TYSU.AI"
+          className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-3 cursor-pointer"
         >
           <div className="punch-logo w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-black text-sm tracking-tighter group-hover:bg-white transition-colors shadow-sm">
             TY
@@ -46,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
             TYSU<span className="text-emerald-400 font-semibold">.AI</span>
           </span>
-        </div>
+        </button>
 
         {/* Action Controls */}
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
@@ -56,13 +75,13 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
             title={theme === 'dark' ? t('lightTheme') : t('darkTheme')}
-            className="punch-theme-toggle flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition hover:border-emerald-700 hover:text-emerald-400"
+            className="punch-theme-toggle hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition hover:border-emerald-700 hover:text-emerald-400 sm:flex"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           <button
             onClick={() => setCampusExplorerOpen(true)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium cursor-pointer"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:flex sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium cursor-pointer"
             title={t('openCampus')}
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -170,57 +189,86 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           </button>
           </div>
 
-          <div className="relative sm:hidden">
+          <div ref={mobileActionsRef} className="relative sm:hidden">
             <button
               type="button"
               onClick={() => setMobileActionsOpen((open) => !open)}
               aria-label={t('moreActions')}
               aria-expanded={mobileActionsOpen}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800"
+              aria-haspopup="menu"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800"
             >
               <MoreHorizontal className="h-4 w-4" />
             </button>
             {mobileActionsOpen && (
-              <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-zinc-800 bg-zinc-950 p-1.5 shadow-2xl">
+              <div role="menu" className="absolute right-0 top-12 z-50 max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-950 p-2 shadow-2xl">
                 <button
                   type="button"
-                  onClick={() => { setIsEssayModalOpen(true); setMobileActionsOpen(false); }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+                  role="menuitem"
+                  onClick={() => { setCampusExplorerOpen(true); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-100 transition-colors hover:bg-zinc-900"
                 >
-                  <FileText className="h-3.5 w-3.5 text-emerald-400" />
+                  <Building2 className="h-4 w-4 text-emerald-400" />
+                  {t('openCampus')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { window.dispatchEvent(new Event('open-account-hub')); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-100 transition-colors hover:bg-zinc-900"
+                >
+                  <UserRound className="h-4 w-4 text-emerald-400" />
+                  {t('account')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { onToggleTheme(); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-100 transition-colors hover:bg-zinc-900"
+                >
+                  {theme === 'dark' ? <Sun className="h-4 w-4 text-emerald-400" /> : <Moon className="h-4 w-4 text-emerald-400" />}
+                  {theme === 'dark' ? t('lightTheme') : t('darkTheme')}
+                </button>
+                <div className="my-1 border-t border-zinc-800" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setIsEssayModalOpen(true); setMobileActionsOpen(false); }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+                >
+                  <FileText className="h-4 w-4 text-emerald-400" />
                   {t('essayAdvisor')}
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => { setIsCalendarModalOpen(true); setMobileActionsOpen(false); }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
                 >
-                  <Calendar className="h-3.5 w-3.5 text-emerald-400" />
+                  <Calendar className="h-4 w-4 text-emerald-400" />
                   {t('calendar')}
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     if (window.confirm(t('resetConfirm'))) resetAll();
                     setMobileActionsOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-900"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-4 w-4" />
                   {t('startOver')}
                 </button>
+                {currentStage >= 3 && (
+                  <div className="mt-1 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2.5">
+                    <div className="flex items-center justify-between text-xs text-zinc-400"><span>{t('progress')}</span><strong className="font-mono text-zinc-100">{progressPercentage}%</strong></div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${progressPercentage}%` }} /></div>
+                  </div>
+                )}
               </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('open-account-hub'))}
-            aria-label={t('account')}
-            title={t('account')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:hidden"
-          >
-            <UserRound className="h-3.5 w-3.5 text-emerald-400" />
-          </button>
         </div>
       </div>
     </header>

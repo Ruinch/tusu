@@ -140,7 +140,7 @@ export const Stage2Profile: React.FC = () => {
     : STUDY_FIELD_IDS;
 
   return (
-    <div className="profile-page py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="profile-page mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Step Header */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
@@ -156,7 +156,7 @@ export const Stage2Profile: React.FC = () => {
         </p>
       </div>
 
-      <div className="profile-form-shell bg-zinc-900/40 border border-zinc-800/90 rounded-2xl p-6 sm:p-8 space-y-8 backdrop-blur-sm">
+      <div className="profile-form-shell bg-zinc-900/40 border border-zinc-800/90 rounded-2xl p-4 sm:p-8 space-y-8 backdrop-blur-sm">
         <AiQuickIntake language={language} profile={profile} updateProfile={updateProfile} />
 
         {/* Section 1: Базовые данные */}
@@ -241,7 +241,7 @@ export const Stage2Profile: React.FC = () => {
             <span className="text-[11px] font-mono text-zinc-400">{t('multiSelect')}</span>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
             {visibleStudyFields.map((field) => {
               const isSelected = profile.fields.includes(field);
               return (
@@ -396,7 +396,7 @@ export const Stage2Profile: React.FC = () => {
               </div>
               <span className="text-[10px] font-mono text-zinc-500">{t('optional')}</span>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
               {([
                 ['nuet', 'NUET', '0–120', 0, 120],
                 ['ib', 'IB Diploma', '24–45', 24, 45],
@@ -504,7 +504,7 @@ export const Stage2Profile: React.FC = () => {
             <label className="block text-xs font-medium text-zinc-300">
               {t('countries')}
             </label>
-            <div className="grid sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
               {targetCountryOptions.filter(tc => admissionScope === 'both' || tc.id !== 'kz').map((tc) => {
                 const isSelected = profile.targetCountries.includes(tc.id);
                 return (
@@ -533,7 +533,7 @@ export const Stage2Profile: React.FC = () => {
       </div>
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="mobile-stage-nav flex items-center justify-between pt-2">
         <button
           onClick={() => setCurrentStage(1)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

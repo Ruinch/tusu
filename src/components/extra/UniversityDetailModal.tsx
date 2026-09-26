@@ -4,6 +4,7 @@ import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import {
   X,
   ExternalLink,
@@ -29,6 +30,8 @@ export const UniversityDetailModal: React.FC = () => {
     setCampusExplorerOpen,
     profile
   } = useApp();
+
+  useModalAccessibility(Boolean(selectedUniForDetail), () => setSelectedUniForDetail(null));
 
   if (!selectedUniForDetail) return null;
 
@@ -57,13 +60,13 @@ export const UniversityDetailModal: React.FC = () => {
     : [evidenceCopy.planning, localizedUniversity.careerProspects];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUniForDetail(null); }}>
+      <div className="mobile-modal-panel bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-zinc-800 flex items-start justify-between gap-4 bg-zinc-950/70">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-white">{uni.name}</h3>
+        <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/70">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="break-words text-lg font-bold text-white">{uni.name}</h3>
               <span className="text-xs text-zinc-400">({uni.nativeName})</span>
             </div>
             <div className="text-xs font-semibold text-zinc-300 mt-0.5">{localizedUniversity.programName}</div>
@@ -75,14 +78,14 @@ export const UniversityDetailModal: React.FC = () => {
           <button
             onClick={() => setSelectedUniForDetail(null)}
             aria-label={copy.closeLabel}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4 text-xs text-zinc-300">
+        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-xs text-zinc-300">
           {/* Key Strengths */}
           <div className="space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
@@ -159,14 +162,14 @@ export const UniversityDetailModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-zinc-800 bg-zinc-950/80 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+        <div className="p-4 border-t border-zinc-800 bg-zinc-950/80 flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
             <button
               onClick={() => {
                 setSelectedUniForDetail(null);
                 setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName });
               }}
-              className="px-3.5 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex w-full items-center justify-center gap-1.5 cursor-pointer sm:w-auto"
             >
               <Building2 className="w-3.5 h-3.5" />
               <span>{copy.explore}</span>
@@ -174,8 +177,9 @@ export const UniversityDetailModal: React.FC = () => {
             <button
               onClick={() => {
                 setIsEssayModalOpen(true);
+                window.setTimeout(() => setSelectedUniForDetail(null), 0);
               }}
-              className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex w-full items-center justify-center gap-1.5 cursor-pointer sm:w-auto"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>{copy.essay}</span>
@@ -184,7 +188,7 @@ export const UniversityDetailModal: React.FC = () => {
 
           <button
             onClick={() => setSelectedUniForDetail(null)}
-            className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer"
+            className="w-full px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer sm:w-auto"
           >
             {copy.close}
           </button>

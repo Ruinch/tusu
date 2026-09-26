@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 
 const COUNTRY_FILTER_OPTIONS: TargetCountry[] = ['kz', 'usa', 'canada', 'eu_uk', 'eu_germany', 'eu_italy', 'eu_france', 'eu_netherlands', 'eu_finland', 'eu_sweden', 'eu_poland', 'eu_czech', 'eu_hungary', 'turkey', 'uae', 'asia_korea', 'china', 'japan', 'singapore', 'malaysia', 'hong_kong', 'australia'];
+const recommendationBatchSize = () => window.matchMedia('(max-width: 640px)').matches ? 6 : 12;
 
 const STAGE4_COPY = {
   ru: {
@@ -94,7 +95,7 @@ export const Stage4Recommendations: React.FC = () => {
   const [activeTierFilter, setActiveTierFilter] = useState<'all' | RecommendationTier>('all');
   const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>('all');
   const [expandedUniId, setExpandedUniId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(recommendationBatchSize);
 
   const filteredRecommendations = recommendations.filter(rec => {
     const matchesTier = activeTierFilter === 'all' || rec.tier === activeTierFilter;
@@ -102,8 +103,8 @@ export const Stage4Recommendations: React.FC = () => {
     return matchesTier && matchesCountry;
   });
 
-  const setTierFilter = (tier: 'all' | RecommendationTier) => { setActiveTierFilter(tier); setVisibleCount(12); };
-  const setCountryFilter = (country: string) => { setSelectedCountryFilter(country); setVisibleCount(12); };
+  const setTierFilter = (tier: 'all' | RecommendationTier) => { setActiveTierFilter(tier); setVisibleCount(recommendationBatchSize()); };
+  const setCountryFilter = (country: string) => { setSelectedCountryFilter(country); setVisibleCount(recommendationBatchSize()); };
 
   const getTierBadge = (tier: RecommendationTier) => {
     switch (tier) {
@@ -129,7 +130,7 @@ export const Stage4Recommendations: React.FC = () => {
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -237,24 +238,24 @@ export const Stage4Recommendations: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="grid w-full shrink-0 gap-2 sm:flex sm:w-auto sm:items-center">
                   <button
                     onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName })}
-                    className="rounded-lg border border-emerald-900/80 bg-emerald-950/30 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-700 hover:bg-emerald-950/60"
+                    className="flex w-full items-center justify-center rounded-lg border border-emerald-900/80 bg-emerald-950/30 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-700 hover:bg-emerald-950/60 sm:w-auto"
                     title={`${copy.exploreCampus}: ${uni.name}`}
                   >
                     <Building2 className="mr-1 inline h-3.5 w-3.5" />{copy.campus}
                   </button>
                   <button
                     onClick={() => toggleCompareUni(uni.id)}
-                    className={`rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${isCompared ? 'border-zinc-100 bg-zinc-100 text-zinc-950' : 'border-zinc-700 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-800'}`}
+                    className={`flex w-full items-center justify-center rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors sm:w-auto ${isCompared ? 'border-zinc-100 bg-zinc-100 text-zinc-950' : 'border-zinc-700 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-800'}`}
                   >
                     <GitCompare className="mr-1 inline h-3.5 w-3.5" />{isCompared ? copy.selected : copy.compare}
                   </button>
                   <button
                     onClick={() => setExpandedUniId(current => current === uni.id ? null : uni.id)}
                     aria-expanded={expandedUniId === uni.id}
-                    className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-2.5 py-2 text-xs text-zinc-300 hover:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950/60 px-2.5 py-2 text-xs text-zinc-300 hover:bg-zinc-800 sm:w-auto"
                   >
                     {expandedUniId === uni.id ? copy.collapse : copy.details} <ChevronDown className={`ml-1 inline h-3.5 w-3.5 transition-transform ${expandedUniId === uni.id ? 'rotate-180' : ''}`} />
                   </button>
@@ -323,7 +324,7 @@ export const Stage4Recommendations: React.FC = () => {
                 </div>
 
                 {/* Metrics Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
                   <div className="p-3 rounded-xl bg-zinc-950/50 border border-zinc-800/60">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[10px] font-mono uppercase mb-0.5">
                       <DollarSign className="w-3 h-3 text-zinc-400" />
@@ -336,7 +337,7 @@ export const Stage4Recommendations: React.FC = () => {
                           : `$${uni.tuitionUsdPerYear.toLocaleString()}`)
                         : evidenceCopy.noNumbers}
                     </div>
-                    <div className="text-[10px] text-zinc-400 truncate mt-0.5">
+                    <div className="text-[10px] leading-relaxed text-zinc-400 sm:truncate mt-0.5">
                       {sourceCheckedForTargetCycle
                         ? (language === 'ru' ? uni.scholarshipName : copy.scholarship[uni.scholarshipCoverage])
                         : evidenceCopy.verify}
@@ -363,10 +364,10 @@ export const Stage4Recommendations: React.FC = () => {
                       <Calendar className="w-3 h-3 text-zinc-400" />
                       <span>{copy.deadline}</span>
                     </div>
-                    <div className="font-semibold text-zinc-100 truncate">
+                    <div className="font-semibold text-zinc-100 sm:truncate">
                       {formattedDeadline}
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
+                    <div className="text-[10px] leading-relaxed text-zinc-400 mt-0.5 sm:truncate">
                       {formattedDeadline}
                     </div>
                   </div>
@@ -376,7 +377,7 @@ export const Stage4Recommendations: React.FC = () => {
                       <ShieldCheck className="w-3 h-3 text-zinc-400" />
                       <span>{copy.verification}</span>
                     </div>
-                    <div className="text-zinc-200 text-xs truncate">
+                    <div className="text-zinc-200 text-xs leading-relaxed sm:truncate">
                       {localizedUniversity.dataSourceNotice}
                     </div>
                     <a
@@ -393,17 +394,17 @@ export const Stage4Recommendations: React.FC = () => {
 
                 {/* Footer Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800/60">
-                <div className="flex items-center gap-2">
+                <div className="grid w-full gap-2 sm:flex sm:w-auto sm:items-center">
                     <button
                       onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName })}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 border border-emerald-900/80 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium flex w-full items-center justify-center gap-1.5 bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 border border-emerald-900/80 transition-colors cursor-pointer sm:w-auto"
                     >
                       <Building2 className="w-3.5 h-3.5" />
                       <span>{copy.exploreCampus}</span>
                     </button>
                     <button
                       onClick={() => toggleCompareUni(uni.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium flex w-full items-center justify-center gap-1.5 transition-colors cursor-pointer sm:w-auto ${
                         isCompared
                           ? 'bg-zinc-100 text-zinc-950 font-semibold'
                           : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
@@ -418,7 +419,7 @@ export const Stage4Recommendations: React.FC = () => {
                         setSelectedUniForDetail(uni);
                         setIsEssayModalOpen(true);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex w-full items-center justify-center gap-1.5 transition-colors cursor-pointer sm:w-auto"
                     >
                       <FileText className="w-3.5 h-3.5 text-zinc-400" />
                       <span>{copy.essayGuide}</span>
@@ -429,7 +430,7 @@ export const Stage4Recommendations: React.FC = () => {
                     href={uni.officialSourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
+                    className="flex min-h-11 w-full items-center justify-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-200 sm:w-auto"
                   >
                     <span>{copy.officialRules}</span>
                     <ExternalLink className="w-3 h-3" />
@@ -440,10 +441,10 @@ export const Stage4Recommendations: React.FC = () => {
           );
         })}
       </div>
-      {filteredRecommendations.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount(count => count + 12)} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-emerald-700 hover:text-white">{copy.loadMore(Math.min(12, filteredRecommendations.length - visibleCount), filteredRecommendations.length - visibleCount)}</button></div>}
+      {filteredRecommendations.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount(count => count + recommendationBatchSize())} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-emerald-700 hover:text-white">{copy.loadMore(Math.min(recommendationBatchSize(), filteredRecommendations.length - visibleCount), filteredRecommendations.length - visibleCount)}</button></div>}
 
       {/* Navigation */}
-      <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+      <div className="mobile-stage-nav flex items-center justify-between pt-4 border-t border-zinc-800">
         <button
           onClick={() => setCurrentStage(3)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

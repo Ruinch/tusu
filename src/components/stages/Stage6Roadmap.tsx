@@ -106,7 +106,7 @@ export const Stage6Roadmap: React.FC = () => {
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -276,7 +276,16 @@ export const Stage6Roadmap: React.FC = () => {
                     return (
                   <div
                     key={task.id}
+                    role="checkbox"
+                    tabIndex={0}
+                    aria-checked={task.isCompleted}
                     onClick={() => handleToggle(task.id, task.isCompleted)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleToggle(task.id, task.isCompleted);
+                      }
+                    }}
                     className={`p-4 rounded-xl border transition-all cursor-pointer hover-lift ${
                       task.isCompleted
                         ? 'bg-zinc-950/30 border-zinc-800/40 opacity-50'
@@ -285,16 +294,16 @@ export const Stage6Roadmap: React.FC = () => {
                   >
                     <div className="flex items-start gap-3">
                       {/* Checkbox */}
-                      <button
-                        type="button"
-                        className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center border transition-colors shrink-0 ${
+                      <span
+                        aria-hidden="true"
+                        className={`w-5 h-5 rounded mt-0.5 flex items-center justify-center border transition-colors shrink-0 ${
                           task.isCompleted
                             ? 'bg-emerald-500 border-emerald-500 text-zinc-950'
                             : 'border-zinc-700 hover:border-zinc-400'
                         }`}
                       >
                         {task.isCompleted && <Check className="w-3 h-3 stroke-[3]" />}
-                      </button>
+                      </span>
 
                       {/* Content */}
                       <div className="space-y-1.5 flex-1 min-w-0">
@@ -340,7 +349,7 @@ export const Stage6Roadmap: React.FC = () => {
       </div>
 
       {/* Navigation */}
-      <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+      <div className="mobile-stage-nav flex items-center justify-between pt-4 border-t border-zinc-800">
         <button
           onClick={() => setCurrentStage(5)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

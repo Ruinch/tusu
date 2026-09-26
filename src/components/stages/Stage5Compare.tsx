@@ -313,7 +313,7 @@ export const Stage5Compare: React.FC = () => {
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -443,8 +443,69 @@ export const Stage5Compare: React.FC = () => {
             <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">{evidenceCopy.legend}</p>
           </div>
 
-          {/* Table */}
-          <div className="compare-matrix rounded-2xl border border-zinc-800 bg-zinc-900/30">
+          {/* Mobile comparison cards keep every value readable without a pinched table. */}
+          <section className="sm:hidden" aria-label={copy.title}>
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs text-zinc-500">
+              <span>{scrollHint}</span>
+              <span className="shrink-0 font-mono">{comparedUnis.length}</span>
+            </div>
+            <div className="compare-matrix-scroll -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-3">
+              {comparedUnis.map((uni, index) => {
+                const localized = getLocalizedUniversityData(uni, language);
+                return (
+                  <article key={uni.id} className="w-[86vw] max-w-sm shrink-0 snap-center overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/80">
+                    <header className="border-b border-zinc-800 bg-zinc-950 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="mb-1 font-mono text-[10px] text-zinc-500">{index + 1} / {comparedUnis.length}</div>
+                          <h3 className="break-words text-base font-bold text-zinc-100">{uni.name}</h3>
+                          <p className="mt-1 text-xs leading-relaxed text-zinc-400">{localized.programName}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleCompareUni(uni.id)}
+                          aria-label={`${copy.remove}: ${uni.name}`}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="mt-3 text-xs text-zinc-300">{localized.city}, {localized.countryName}</p>
+                    </header>
+                    <dl className="divide-y divide-zinc-800/80">
+                      {([
+                        ['tuition', copy.tuition],
+                        ['funding', copy.scholarship],
+                        ['livingCost', copy.housing],
+                        ['requirements', copy.tests],
+                        ['deadline', copy.deadline],
+                      ] as const).map(([field, label]) => (
+                        <div key={field} className="p-4">
+                          <dt className="mb-2 font-mono text-[10px] uppercase tracking-wide text-zinc-500">{label}</dt>
+                          <dd><ComparisonEvidenceCell value={comparisonCell(uni.id, field)} sourceLabel={evidenceCopy.source} /></dd>
+                        </div>
+                      ))}
+                      <div className="p-4">
+                        <dt className="mb-2 font-mono text-[10px] uppercase tracking-wide text-zinc-500">{copy.career}</dt>
+                        <dd className="text-xs leading-relaxed text-zinc-300">{localized.careerProspects}</dd>
+                      </div>
+                      <div className="p-4">
+                        <dt className="mb-2 font-mono text-[10px] uppercase tracking-wide text-zinc-500">{copy.official}</dt>
+                        <dd>
+                          <a href={uni.officialSourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs text-emerald-400 underline underline-offset-2">
+                            {copy.portal}<ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </dd>
+                      </div>
+                    </dl>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Desktop comparison matrix */}
+          <div className="compare-matrix hidden rounded-2xl border border-zinc-800 bg-zinc-900/30 sm:block">
             <div className="border-b border-zinc-800 px-4 py-2.5 text-xs text-zinc-500">{scrollHint}</div>
             <div className="compare-matrix-scroll overflow-x-auto">
             <table className="w-full min-w-max text-left border-collapse text-xs sm:text-sm" style={{ minWidth: `${210 + comparedUnis.length * 264}px` }}>
@@ -566,7 +627,7 @@ export const Stage5Compare: React.FC = () => {
       )}
 
       {/* Navigation */}
-      <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+      <div className="mobile-stage-nav flex items-center justify-between pt-4 border-t border-zinc-800">
         <button
           onClick={() => setCurrentStage(4)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

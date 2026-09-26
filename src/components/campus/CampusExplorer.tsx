@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 type CampusInstitution = {
   ror_id: string;
@@ -209,6 +210,7 @@ export const CampusExplorer: React.FC = () => {
   const [compareResults, setCompareResults] = useState<CampusInstitution[]>([]);
   const [comparison, setComparison] = useState<Record<string, unknown> | null>(null);
   const [showLowConfidence, setShowLowConfidence] = useState(false);
+  useModalAccessibility(Boolean(selectedAsset), () => setSelectedAsset(null));
   const busyRef = useRef(busy);
 
   useEffect(() => {
@@ -321,9 +323,9 @@ export const CampusExplorer: React.FC = () => {
     setComparison(null);
   };
 
-  return <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+  return <div className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
     <section className="punch-card overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/50">
-      <div className="border-b border-zinc-800 px-5 py-4 sm:px-7"><button type="button" onClick={() => setCampusExplorerOpen(false)} className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-zinc-100"><ArrowLeft className="h-4 w-4" />{copy.back}</button></div>
+      <div className="border-b border-zinc-800 px-3 py-2 sm:px-7 sm:py-4"><button type="button" onClick={() => setCampusExplorerOpen(false)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-semibold text-zinc-400 hover:bg-zinc-950/50 hover:text-zinc-100"><ArrowLeft className="h-4 w-4" />{copy.back}</button></div>
       <div className="grid gap-8 px-5 py-9 sm:px-8 lg:grid-cols-[1.08fr_.92fr] lg:py-12">
         <div><p className="punch-kicker">{copy.kicker}</p><h1 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-zinc-100 sm:text-5xl">{copy.hero}</h1><p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400">{copy.intro}</p><div className="mt-7 flex flex-wrap gap-3 text-xs text-zinc-400"><span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" />{copy.openLicenses}</span><span className="inline-flex items-center gap-2"><FileSearch className="h-4 w-4 text-emerald-400" />{copy.evidenceVisible}</span></div></div>
         <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 sm:p-5"><label htmlFor="campus-search" className="text-xs font-mono text-zinc-400">{copy.search}</label><div className="relative mt-3"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-500" /><input id="campus-search" value={query} onChange={event => changeSearchQuery(event.target.value)} placeholder="NU, MIT, KazNU, Kyoto University…" className="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-3 pl-10 pr-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-emerald-500" />{results.length > 0 && !busy && <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-zinc-700 bg-zinc-950 p-1 shadow-2xl">{results.map(item => <button type="button" key={item.ror_id} onClick={() => chooseInstitution(item)} className="block w-full rounded-lg px-3 py-3 text-left hover:bg-zinc-900"><span className="block text-sm font-semibold text-zinc-100">{item.name}</span><span className="mt-0.5 block text-xs text-zinc-500">{[item.city, item.country_name || item.country].filter(Boolean).join(' · ')}</span></button>)}</div>}</div><p className="mt-3 text-xs leading-relaxed text-zinc-500">{copy.searchHint}</p></div>

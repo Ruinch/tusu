@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
   Brain,
@@ -38,6 +38,7 @@ import {
 import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { describeChachError } from '../../utils/chachError';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 type Account = {
   firstName: string;
@@ -194,16 +195,17 @@ const readCareerTrack = (): CareerTrack | null => {
 function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   const { language } = useLanguage();
   const copy = accountContent[language];
+  useModalAccessibility(true, onClose);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="punch-modal-surface relative max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-700 bg-[#121215] p-5 shadow-2xl sm:p-7">
-        <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-4 top-4 text-zinc-400 hover:text-white">
+    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="mobile-modal-panel punch-modal-surface relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7">
+        <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400 hover:text-white sm:right-4 sm:top-4">
           <X className="h-5 w-5" />
         </button>
-        <div className="mb-4 flex justify-end pr-8">
+        <div className="mb-4 flex shrink-0 justify-end pr-10">
           <LanguageSwitcher />
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );
@@ -240,6 +242,7 @@ export const AccountHub: React.FC = () => {
     }
   });
   const [messages, setMessages] = useState<ChatUiMessage[]>([]);
+  const chatEndRef = useRef<HTMLDivElement>(null);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [cvReview, setCvReview] = useState<DocumentReviewResult | null>(null);
@@ -272,6 +275,10 @@ export const AccountHub: React.FC = () => {
   const registrationErrorText = registrationError
     ? ('key' in registrationError ? copy[registrationError.key] : registrationError.message)
     : null;
+
+  useEffect(() => {
+    if (view === 'chat') chatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [view, messages, loading]);
 
   useEffect(() => {
     if (account) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
@@ -518,7 +525,7 @@ export const AccountHub: React.FC = () => {
 
       {view === 'hub' && account && (
         <Modal onClose={() => setView(null)}>
-          <div className="flex min-h-[680px] flex-col md:flex-row">
+          <div className="flex min-h-0 flex-col md:min-h-[680px] md:flex-row">
             <aside className="border-b border-zinc-800 bg-zinc-950/50 p-5 md:w-64 md:border-b-0 md:border-r">
               <div className="mb-8 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 font-bold text-zinc-950">{account.firstName[0]}</div>
@@ -655,11 +662,12 @@ export const AccountHub: React.FC = () => {
 
       {view === 'chat' && (
         <Modal onClose={() => setView(null)}>
-          <div className="mb-5 flex items-center gap-2">
+          <div className="flex h-full min-h-0 flex-col">
+          <div className="mb-5 flex shrink-0 items-center gap-2 pr-12">
             <Bot className="h-6 w-6 text-emerald-400" />
             <div><h2 className="font-bold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
           </div>
-          <div className="h-80 space-y-3 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className="mobile-chat-log h-80 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
             {visibleMessages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}
@@ -673,10 +681,12 @@ export const AccountHub: React.FC = () => {
               </div>
             ))}
             {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
+            <div ref={chatEndRef} aria-hidden="true" />
           </div>
-          <div className="mt-3 flex gap-2">
-            <input maxLength={2000} value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
-            <button type="button" onClick={askChach} aria-label={copy.askChach} className="rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
+          <div className="mobile-chat-composer mt-3 flex shrink-0 gap-2 pt-2">
+            <input maxLength={2000} enterKeyHint="send" value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.nativeEvent.isComposing && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
+            <button type="button" onClick={askChach} aria-label={copy.askChach} className="min-w-11 rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
+          </div>
           </div>
         </Modal>
       )}

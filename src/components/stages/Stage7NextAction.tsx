@@ -56,7 +56,7 @@ export const Stage7NextAction: React.FC = () => {
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
       <div className="space-y-1 text-center">
         <div className="flex items-center justify-center gap-2 font-mono text-xs text-zinc-400">
@@ -186,7 +186,7 @@ export const Stage7NextAction: React.FC = () => {
               >
                 <div className="w-1.5 h-1.5 rounded-full bg-zinc-500 mt-1.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium text-zinc-200 truncate">{task.title}</div>
+                  <div className="text-xs font-medium leading-relaxed text-zinc-200 line-clamp-2">{task.title}</div>
                   <div className="text-[10px] font-mono text-zinc-400 mt-0.5">
                     {task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate} {task.dueLabel}
                   </div>
@@ -214,7 +214,7 @@ export const Stage7NextAction: React.FC = () => {
               >
                 <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs text-zinc-400 line-through truncate">{task.title}</div>
+                  <div className="text-xs leading-relaxed text-zinc-400 line-through line-clamp-2">{task.title}</div>
                   <div className="text-[10px] font-mono text-emerald-400/70 mt-0.5">{copy.completed}</div>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export const Stage7NextAction: React.FC = () => {
       </div>
 
       {/* Bottom Nav */}
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+      <div className="mobile-stage-nav flex items-center justify-between pt-2 border-t border-zinc-800">
         <button
           onClick={() => setCurrentStage(6)}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"

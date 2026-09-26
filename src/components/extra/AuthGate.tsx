@@ -93,8 +93,8 @@ export const AuthGate: React.FC = () => {
         ? { label: '// RESTORING_ROUTE', title: 'Loading your saved route', text: 'Your account profile and roadmap are being restored safely.' }
         : { label: '// ВОССТАНОВЛЕНИЕ_МАРШРУТА', title: 'Загружаем сохранённый маршрут', text: 'Профиль и план из вашего аккаунта безопасно восстанавливаются.' };
     return (
-      <div className="punch-auth-overlay fixed inset-0 z-[90] grid place-items-center p-4 anim-fade-in">
-        <section role="status" aria-live="polite" className="punch-auth-card w-full max-w-xl border border-zinc-700 bg-zinc-950 p-8 text-center sm:p-11">
+      <div className="mobile-modal-backdrop punch-auth-overlay fixed inset-0 z-[90] grid place-items-center p-4 anim-fade-in">
+        <section role="status" aria-live="polite" className="mobile-modal-panel punch-auth-card w-full max-w-xl overflow-y-auto border border-zinc-700 bg-zinc-950 p-6 text-center sm:p-11">
           <Sparkles className="mx-auto h-8 w-8 animate-pulse text-emerald-400" />
           <p className="mt-5 text-xs font-mono uppercase tracking-[0.18em] text-emerald-400">{loading.label}</p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">{loading.title}</h1>
@@ -128,8 +128,8 @@ export const AuthGate: React.FC = () => {
     };
 
     return (
-      <div className="punch-auth-overlay fixed inset-0 z-[90] grid place-items-center overflow-y-auto p-4 anim-fade-in">
-        <section role="dialog" aria-modal="true" aria-labelledby="privacy-consent-title" className="punch-auth-card w-full max-w-2xl overflow-hidden border border-zinc-700 bg-zinc-950 anim-scale-in">
+      <div className="mobile-modal-backdrop punch-auth-overlay fixed inset-0 z-[90] grid place-items-center overflow-y-auto p-4 anim-fade-in">
+        <section role="dialog" aria-modal="true" aria-labelledby="privacy-consent-title" className="mobile-modal-panel punch-auth-card w-full max-w-2xl overflow-y-auto border border-zinc-700 bg-zinc-950 anim-scale-in">
           <div className="relative border-b border-zinc-800 px-8 py-9 sm:px-12 sm:py-11">
             <div className="punch-auth-rail left-5" />
             <div className="punch-auth-rail right-5" />
@@ -182,8 +182,8 @@ export const AuthGate: React.FC = () => {
   }
 
   return (
-    <div className="punch-auth-overlay fixed inset-0 z-[70] grid place-items-center overflow-y-auto p-4 anim-fade-in">
-      <section className="punch-auth-card w-full max-w-3xl overflow-hidden border border-zinc-700 bg-zinc-950 anim-scale-in">
+    <div className="mobile-modal-backdrop punch-auth-overlay fixed inset-0 z-[70] grid place-items-center overflow-y-auto p-4 anim-fade-in">
+      <section role="dialog" aria-modal="true" className="mobile-modal-panel punch-auth-card w-full max-w-3xl overflow-y-auto border border-zinc-700 bg-zinc-950 anim-scale-in">
         <div className="relative border-b border-zinc-800 px-8 py-9 sm:px-14 sm:py-12">
           <div className="punch-auth-rail left-5" />
           <div className="punch-auth-rail right-5" />

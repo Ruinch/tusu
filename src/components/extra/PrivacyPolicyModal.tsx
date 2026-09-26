@@ -474,13 +474,13 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+      className="mobile-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="privacy-policy-title"
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <article ref={dialogRef} tabIndex={-1} className="punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
+      <article ref={dialogRef} tabIndex={-1} className="mobile-modal-panel punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
         <button
           ref={closeButtonRef}
           type="button"

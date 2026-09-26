@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { exportTasksToICalendar } from '../../utils/icsExport';
 import { useLanguage } from '../../context/LanguageContext';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import {
   X,
   Calendar,
@@ -26,6 +27,8 @@ export const CalendarExportModal: React.FC = () => {
     profile
   } = useApp();
 
+  useModalAccessibility(isCalendarModalOpen, () => setIsCalendarModalOpen(false));
+
   if (!isCalendarModalOpen) return null;
 
   const handleDownload = () => {
@@ -33,10 +36,10 @@ export const CalendarExportModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) setIsCalendarModalOpen(false); }}>
+      <div className="mobile-modal-panel bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-zinc-800 flex items-center justify-between gap-4 bg-zinc-950/60">
+        <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/60">
           <div className="flex items-center gap-2.5">
             <Calendar className="w-5 h-5 text-zinc-300" />
             <div>
@@ -50,16 +53,16 @@ export const CalendarExportModal: React.FC = () => {
           <button
             onClick={() => setIsCalendarModalOpen(false)}
             aria-label={copy.closeLabel}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-5 overflow-y-auto space-y-5 text-xs text-zinc-300">
+        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-5 text-xs text-zinc-300">
           {/* Action Box */}
-          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="font-semibold text-zinc-100">
                 {copy.count(roadmapTasks.length)}
@@ -71,7 +74,7 @@ export const CalendarExportModal: React.FC = () => {
 
             <button
               onClick={handleDownload}
-              className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-colors shrink-0 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex w-full items-center justify-center gap-1.5 shadow-sm transition-colors shrink-0 cursor-pointer sm:w-auto"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{copy.download}</span>
@@ -106,7 +109,7 @@ export const CalendarExportModal: React.FC = () => {
             <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
               {copy.events}
             </div>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-1.5 sm:max-h-48 sm:overflow-y-auto sm:pr-1">
               {roadmapTasks.map((t) => (
                 <div
                   key={t.id}
