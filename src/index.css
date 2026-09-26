@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+html[data-theme="light"] body { background: #f6f8fb; }
+html[data-theme="dark"] body { background: #09090b; }
+
 @layer base {
   :root {
     --bg-main: #09090b;
@@ -880,6 +883,16 @@
   border: 1px solid #93c5fd !important;
   background: #dbeafe !important;
 }
+.oxide-shell .punch-logo.brand-mark {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(96, 165, 250, .55);
+  background: #071426 !important;
+  box-shadow: none;
+  border-radius: .65rem;
+}
+.theme-light.oxide-shell .punch-logo.brand-mark { background: #ffffff !important; }
+.oxide-shell .punch-logo.brand-mark img { display: block; }
 .theme-light.oxide-shell .punch-footer {
   background: #f6f8fb !important;
   border-top-color: var(--oxide-line) !important;

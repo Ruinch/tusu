@@ -15,6 +15,7 @@ import confetti from 'canvas-confetti';
 export const Stage7NextAction: React.FC = () => {
   const {
     roadmapTasks,
+    profile,
     toggleTaskCompletion,
     setCurrentStage,
     setIsCalendarModalOpen,
@@ -32,6 +33,8 @@ export const Stage7NextAction: React.FC = () => {
   const nextAction = getImmediateNextAction(roadmapTasks);
   const completedTasks = roadmapTasks.filter(t => t.isCompleted);
   const upcomingTasks = roadmapTasks.filter(t => !t.isCompleted && t.id !== nextAction?.id);
+  const showUniversityEssayTool = (profile.educationGoal ?? 'university') === 'university'
+    && !((profile.level === 'college_student' || profile.level === 'college_graduate') && (profile.universityRouteVariant ?? 'full') !== 'full');
   const doneCoachPrompt = language === 'kk'
     ? 'Мен жол картасындағы барлық міндеттерді орындадым. Енді өтініштер мен қабылдау комиссияларының жауаптарын бақылауға арналған қысқа чек-лист жаса. Тек менің профилімдегі деректер мен берілген тексеру дереккөздеріне сүйен.'
     : language === 'en'
@@ -227,7 +230,7 @@ export const Stage7NextAction: React.FC = () => {
       </div>
 
       {/* Extra Tool Access */}
-      <div className="p-5 rounded-xl bg-zinc-900/60 border border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {showUniversityEssayTool && <div className="p-5 rounded-xl bg-zinc-900/60 border border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-0.5 text-center sm:text-left">
           <div className="text-xs font-semibold text-zinc-200">
             {copy.help}
@@ -243,7 +246,7 @@ export const Stage7NextAction: React.FC = () => {
         >
           {copy.essay}
         </button>
-      </div>
+      </div>}
 
       {/* Bottom Nav */}
       <div className="mobile-stage-nav flex items-center justify-between pt-2 border-t border-zinc-800">

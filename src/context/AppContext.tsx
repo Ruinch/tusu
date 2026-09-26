@@ -5,11 +5,22 @@ import {
   DiagnosticReport,
   RoadmapTask,
   UniversityProgram,
-  DemoPreset
+  DemoPreset,
+  ScoredCollegePathway,
+  UserRoadmapTaskInput,
 } from '../types';
 import { UNIVERSITIES } from '../data/universities';
 import { computeRecommendations, generateDiagnostics } from '../utils/recommendationEngine';
+import { computeCollegeRecommendations, generateCollegeDiagnostics, generateGrade9DecisionDiagnostics, generateTipoDiagnostics } from '../utils/collegeEngine';
 import { generatePersonalRoadmap } from '../utils/roadmapGenerator';
+import {
+  createUserRoadmapTaskId,
+  MAX_USER_ROADMAP_TASKS,
+  normalizeUserRoadmapTaskInput,
+  sanitizeCompletedTaskIds,
+  sanitizeUserRoadmapTasks,
+  userTaskToRoadmapTask,
+} from '../utils/userRoadmapTasks';
 import { getEarliestTargetYear } from '../utils/admissionCycle';
 import {
   getActiveSession,
@@ -39,11 +50,17 @@ interface AppContextType {
   loadPreset: (preset: DemoPreset) => void;
   resetAll: () => void;
   recommendations: ScoredRecommendation[];
+  collegeRecommendations: ScoredCollegePathway[];
   diagnostics: DiagnosticReport;
   roadmapTasks: RoadmapTask[];
   toggleTaskCompletion: (taskId: string) => void;
+  addUserRoadmapTask: (task: UserRoadmapTaskInput) => boolean;
+  updateUserRoadmapTask: (taskId: string, task: UserRoadmapTaskInput) => boolean;
+  deleteUserRoadmapTask: (taskId: string) => void;
   comparedUniIds: string[];
   toggleCompareUni: (uniId: string) => void;
+  comparedCollegeIds: string[];
+  toggleCompareCollege: (pathwayId: string) => void;
   clearCompare: () => void;
   selectedUniForDetail: UniversityProgram | null;
   setSelectedUniForDetail: (uni: UniversityProgram | null) => void;
@@ -65,6 +82,9 @@ const DEFAULT_PROFILE: UserProfile = {
   // Стартовое состояние не содержит демо-данных: пользователь заполняет анкету с нуля.
   name: '',
   level: 'grade_11',
+  educationGoal: 'university',
+  universityRouteVariant: 'full',
+  collegeFundingIntent: 'either',
   targetYear: getEarliestTargetYear(),
   fields: [],
   gpa: 3.0,
@@ -76,12 +96,14 @@ const DEFAULT_PROFILE: UserProfile = {
   ielts: null,
   sat: null,
   ent: null,
+  tvetUntScore: null,
   toefl: null,
   duolingo: null,
   additionalExams: {},
   olympiadLevel: 'none',
   hasVolunteeringOrProjects: false,
-  notes: ''
+  notes: '',
+  customRoadmapTasks: [],
 };
 
 const STORAGE_KEY_PROFILE = 'tysu_profile_v1';
@@ -89,15 +111,29 @@ const STORAGE_KEY_STAGE = 'tysu_stage_v1';
 const STORAGE_KEY_TASKS = 'tysu_tasks_completed_v1';
 const STORAGE_KEY_ROUTE_OWNER = 'tysu_route_owner_v1';
 const MAX_COMPARED_UNIVERSITIES = 8;
+const MAX_COMPARED_COLLEGE_PATHWAYS = 4;
 const LEGACY_STORAGE_KEY_PROFILE = 'admitroute_profile_v1';
 const LEGACY_STORAGE_KEY_STAGE = 'admitroute_stage_v1';
 const LEGACY_STORAGE_KEY_TASKS = 'admitroute_tasks_completed_v1';
 
 const getStoredValue = (key: string, legacyKey?: string) => localStorage.getItem(key) ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
 
-const isProfileComplete = (profile: UserProfile) => (
-  profile.name.trim().length > 0 && profile.fields.length > 0 && profile.targetCountries.length > 0 && (profile.admissionScope !== 'kz' || Boolean(profile.entCombination))
-);
+export const isEducationRouteComplete = (profile: UserProfile) => {
+  if (!profile.name.trim() || profile.fields.length === 0) return false;
+  const goal = profile.educationGoal ?? 'university';
+  if (goal !== 'university') return true;
+  if ((profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full') return true;
+  if (profile.targetCountries.length === 0) return false;
+  return !profile.targetCountries.includes('kz') || Boolean(profile.entCombination);
+};
+
+const normalizeProfile = (value: Partial<UserProfile> | null | undefined): UserProfile => ({
+  ...DEFAULT_PROFILE,
+  ...(value ?? {}),
+  targetYear: Math.max(value?.targetYear ?? getEarliestTargetYear(), getEarliestTargetYear()),
+  customRoadmapTasks: sanitizeUserRoadmapTasks(value?.customRoadmapTasks),
+});
 
 const loadStoredProfile = (): UserProfile => {
   const sessionUserId = getStoredSession()?.user?.id;
@@ -109,12 +145,7 @@ const loadStoredProfile = (): UserProfile => {
 
   try {
     const stored = JSON.parse(saved) as Partial<UserProfile>;
-    return {
-      ...DEFAULT_PROFILE,
-      ...stored,
-      // Старые сохранения не должны открывать уже прошедший набор.
-      targetYear: Math.max(stored.targetYear ?? getEarliestTargetYear(), getEarliestTargetYear())
-    };
+    return normalizeProfile(stored);
   } catch {
     return DEFAULT_PROFILE;
   }
@@ -122,7 +153,8 @@ const loadStoredProfile = (): UserProfile => {
 
 const ROADMAP_INPUT_KEYS: (keyof UserProfile)[] = [
   'level', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries', 'admissionScope', 'entCombination', 'budget',
-  'ielts', 'sat', 'ent', 'toefl', 'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects'
+  'ielts', 'sat', 'ent', 'tvetUntScore', 'toefl', 'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects',
+  'educationGoal', 'universityRouteVariant', 'collegeFundingIntent',
 ];
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -142,7 +174,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       const n = parseInt(saved);
       if (n >= 1 && n <= 7) {
-        return n >= 3 && !isProfileComplete(loadStoredProfile()) ? 2 : n as StageNumber;
+        return n >= 3 && !isEducationRouteComplete(loadStoredProfile()) ? 2 : n as StageNumber;
       }
     }
     return 1;
@@ -157,7 +189,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = getStoredValue(STORAGE_KEY_TASKS, LEGACY_STORAGE_KEY_TASKS);
     if (saved) {
       try {
-        return JSON.parse(saved);
+        return sanitizeCompletedTaskIds(JSON.parse(saved));
       } catch {
         // fallback
       }
@@ -168,6 +200,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Сравнение — временная рабочая подборка. Она не переносится между входами
   // и не записывается в маршрут, чтобы прежние варианты не блокировали пользователя.
   const [comparedUniIds, setComparedUniIds] = useState<string[]>([]);
+  const [comparedCollegeIds, setComparedCollegeIds] = useState<string[]>([]);
 
   const [selectedUniForDetail, setSelectedUniForDetail] = useState<UniversityProgram | null>(null);
   const [isEssayModalOpen, setIsEssayModalOpen] = useState(false);
@@ -229,6 +262,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setProfile(DEFAULT_PROFILE);
             setCompletedTaskIds([]);
             setComparedUniIds([]);
+            setComparedCollegeIds([]);
           }
           setIsRemoteRouteReady(true);
         }
@@ -241,14 +275,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setProfile(DEFAULT_PROFILE);
         setCompletedTaskIds([]);
         setComparedUniIds([]);
+        setComparedCollegeIds([]);
       }
       try {
         const route = await loadUserRoute(session);
         if (!active || version !== restoreVersion) return;
         localStorage.setItem(STORAGE_KEY_ROUTE_OWNER, session.user.id);
         if (route) {
-          setProfile({ ...DEFAULT_PROFILE, ...(route.profile as Partial<UserProfile>) });
-          setCompletedTaskIds(Array.isArray(route.completed_task_ids) ? route.completed_task_ids : []);
+          setProfile(normalizeProfile(route.profile as Partial<UserProfile>));
+          setCompletedTaskIds(sanitizeCompletedTaskIds(route.completed_task_ids));
         } else {
           setCurrentStageState(1);
           setProfile(DEFAULT_PROFILE);
@@ -256,6 +291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         // Не подхватываем исторический список сравнений из базы: это временный выбор.
         setComparedUniIds([]);
+        setComparedCollegeIds([]);
       } catch {
         // Локальная версия остается доступной, если таблица еще не создана или сеть недоступна.
       } finally {
@@ -277,7 +313,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCampusTarget(null);
     setDiscoveryLabOpenState(false);
     // Нельзя показывать «персональный» расчет без минимально заполненной анкеты.
-    if (stage >= 3 && !isProfileComplete(profile)) {
+    if (stage >= 3 && !isEducationRouteComplete(profile)) {
       setCurrentStageState(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -305,8 +341,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateProfile = (updates: Partial<UserProfile>) => {
     const changesRoadmap = ROADMAP_INPUT_KEYS.some((key) => key in updates);
-    if (changesRoadmap) setCompletedTaskIds([]);
-    setProfile(prev => ({ ...prev, ...updates }));
+    if (changesRoadmap) {
+      setComparedUniIds([]);
+      setComparedCollegeIds([]);
+    }
+    setProfile(prev => {
+      if (changesRoadmap) {
+        const personalIds = new Set((prev.customRoadmapTasks ?? []).map(task => task.id));
+        setCompletedTaskIds(ids => ids.filter(id => personalIds.has(id)));
+      }
+      return { ...prev, ...updates };
+    });
+    if ('educationGoal' in updates || 'universityRouteVariant' in updates || 'level' in updates) {
+      setComparedUniIds([]);
+      setComparedCollegeIds([]);
+    }
   };
 
   const loadPreset = (preset: DemoPreset) => {
@@ -316,6 +365,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       targetYear: Math.max(preset.profile.targetYear, getEarliestTargetYear())
     });
     setCompletedTaskIds([]);
+    setComparedCollegeIds([]);
     setCurrentStageState(3); // Сразу переводим жюри на экран диагностики для оценки
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -340,22 +390,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Реактивный пересчет рекомендаций
   const recommendations = useMemo(() => {
-    return computeRecommendations(profile, UNIVERSITIES, language);
+    const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
+      && (profile.universityRouteVariant ?? 'full') !== 'full';
+    return (profile.educationGoal ?? 'university') === 'university' && !isShortenedTipo
+      ? computeRecommendations(profile, UNIVERSITIES, language)
+      : [];
   }, [profile, language]);
+
+  const collegeRecommendations = useMemo(() => (
+    (profile.educationGoal ?? 'university') === 'university'
+      ? []
+      : computeCollegeRecommendations(profile, language)
+  ), [profile, language]);
 
   // Реактивный расчет диагностики
   const diagnostics = useMemo(() => {
-    return generateDiagnostics(profile, recommendations, language);
-  }, [profile, recommendations, language]);
+    const goal = profile.educationGoal ?? 'university';
+    const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
+      && (profile.universityRouteVariant ?? 'full') !== 'full';
+    if (isShortenedTipo) return generateTipoDiagnostics(profile, language);
+    if (goal === 'decide_after_grade_9') return generateGrade9DecisionDiagnostics(profile, language);
+    return goal === 'university'
+      ? generateDiagnostics(profile, recommendations, language)
+      : generateCollegeDiagnostics(profile, collegeRecommendations, language);
+  }, [profile, recommendations, collegeRecommendations, language]);
 
   // Реактивная генерация дорожной карты
   const roadmapTasks = useMemo(() => {
-    const rawTasks = generatePersonalRoadmap(profile, recommendations, comparedUniIds, language);
-    return rawTasks.map(task => ({
+    const generatedTasks = generatePersonalRoadmap(profile, recommendations, comparedUniIds, language, comparedCollegeIds)
+      .map(task => ({
+        ...task,
+        origin: task.dateKind === 'source_deadline' ? 'official' as const : 'system' as const,
+      }));
+    const personalTasks = sanitizeUserRoadmapTasks(profile.customRoadmapTasks)
+      .map(task => userTaskToRoadmapTask(task, language));
+    return [...generatedTasks, ...personalTasks]
+      .sort((a, b) => a.quarter.localeCompare(b.quarter) || a.dueDate.localeCompare(b.dueDate))
+      .map(task => ({
       ...task,
       isCompleted: completedTaskIds.includes(task.id)
     }));
-  }, [profile, recommendations, comparedUniIds, completedTaskIds, language]);
+  }, [profile, recommendations, comparedUniIds, comparedCollegeIds, completedTaskIds, language]);
 
   const toggleTaskCompletion = (taskId: string) => {
     setCompletedTaskIds(prev =>
@@ -377,8 +452,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const addUserRoadmapTask = (input: UserRoadmapTaskInput) => {
+    const normalized = normalizeUserRoadmapTaskInput(input);
+    if (!normalized || (profile.customRoadmapTasks?.length ?? 0) >= MAX_USER_ROADMAP_TASKS) return false;
+    const now = new Date().toISOString();
+    setProfile(prev => ({
+      ...prev,
+      customRoadmapTasks: [
+        ...(prev.customRoadmapTasks ?? []),
+        { id: createUserRoadmapTaskId(), ...normalized, createdAt: now, updatedAt: now },
+      ],
+    }));
+    return true;
+  };
+
+  const updateUserRoadmapTask = (taskId: string, input: UserRoadmapTaskInput) => {
+    const normalized = normalizeUserRoadmapTaskInput(input);
+    if (!normalized || !profile.customRoadmapTasks?.some(task => task.id === taskId)) return false;
+    setProfile(prev => ({
+      ...prev,
+      customRoadmapTasks: (prev.customRoadmapTasks ?? []).map(task => (
+        task.id === taskId ? { ...task, ...normalized, updatedAt: new Date().toISOString() } : task
+      )),
+    }));
+    return true;
+  };
+
+  const deleteUserRoadmapTask = (taskId: string) => {
+    setProfile(prev => ({
+      ...prev,
+      customRoadmapTasks: (prev.customRoadmapTasks ?? []).filter(task => task.id !== taskId),
+    }));
+    setCompletedTaskIds(ids => ids.filter(id => id !== taskId));
+  };
+
   const clearCompare = () => {
     setComparedUniIds([]);
+    setComparedCollegeIds([]);
+  };
+
+  const toggleCompareCollege = (pathwayId: string) => {
+    if (!comparedCollegeIds.includes(pathwayId) && comparedCollegeIds.length >= MAX_COMPARED_COLLEGE_PATHWAYS) {
+      window.alert(t('compareLimit', { count: MAX_COMPARED_COLLEGE_PATHWAYS }));
+      return;
+    }
+    setComparedCollegeIds(prev => prev.includes(pathwayId)
+      ? prev.filter(id => id !== pathwayId)
+      : [...prev, pathwayId]);
   };
 
   // Расчет общего прогресса
@@ -398,11 +518,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loadPreset,
         resetAll,
         recommendations,
+        collegeRecommendations,
         diagnostics,
         roadmapTasks,
         toggleTaskCompletion,
+        addUserRoadmapTask,
+        updateUserRoadmapTask,
+        deleteUserRoadmapTask,
         comparedUniIds,
         toggleCompareUni,
+        comparedCollegeIds,
+        toggleCompareCollege,
         clearCompare,
         selectedUniForDetail,
         setSelectedUniForDetail,

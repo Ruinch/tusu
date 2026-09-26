@@ -1,4 +1,4 @@
-const educationLevels = ['grade_9', 'grade_10', 'grade_11', 'graduate', 'gap_year'] as const;
+const educationLevels = ['grade_9', 'grade_10', 'grade_11', 'graduate', 'gap_year', 'college_student', 'college_graduate'] as const;
 const studyFields = ['cs_it', 'engineering', 'business_econ', 'medicine_bio', 'design_media', 'humanities_law', 'creative_arts', 'sports_tourism', 'military_security', 'agriculture_environment', 'aviation_transport'] as const;
 const targetCountries = ['kz', 'eu_germany', 'eu_italy', 'eu_france', 'eu_netherlands', 'eu_uk', 'eu_finland', 'eu_sweden', 'eu_poland', 'eu_czech', 'eu_hungary', 'canada', 'australia', 'turkey', 'uae', 'china', 'japan', 'singapore', 'malaysia', 'hong_kong', 'usa', 'asia_korea'] as const;
 const admissionScopes = ['kz', 'international', 'both'] as const;
@@ -391,6 +391,8 @@ const LEVEL_EVIDENCE: Record<(typeof educationLevels)[number], RegExp> = {
   grade_11: /\b(?:grade|class)\s*11\b|\b11(?:th)?\s+grade\b|(?:^|[^\d])11(?:-?[мй])?\s*[-–]?\s*(?:класс(?:е|а)?|сынып(?:та)?)(?![\p{L}\p{N}])/iu,
   graduate: /\b(?:school\s+graduate|graduated\s+(?:from\s+)?school)\b|выпускник|выпускница|окончил(?:а)?\s+школ|мектеп\s+түлег/iu,
   gap_year: /\bgap\s*year\b|повторн\w*\s+поступ|үзіліс\s+жыл|қайта\s+түсу/iu,
+  college_student: /\b(?:college|TVET)\s+student\b|учусь\s+(?:в\s+)?(?:колледж|ТиПО)|колледжде\s+оқимын|ТжКБ.{0,12}оқимын/iu,
+  college_graduate: /\b(?:college|TVET)\s+graduate\b|выпускник(?:ца)?\s+(?:колледж|ТиПО)|окончил(?:а)?\s+колледж|колледж\s+түлег|ТжКБ\s+түлег/iu,
 };
 
 const FIELD_EVIDENCE: Record<(typeof studyFields)[number], RegExp> = {

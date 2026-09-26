@@ -6,6 +6,7 @@ import { getAdmissionChecklist } from './admissionChecklist.js';
 import { getDeadlineForTargetYear } from './admissionCycle.js';
 import { isSourceCheckedForTargetCycle } from './catalogEvidence.js';
 import { getBestLanguageTest } from './recommendationEngine.js';
+import { COLLEGE_PATHWAYS } from '../data/collegePathways.js';
 
 type RoadmapDraft = Omit<RoadmapTask, 'isCompleted' | 'dateKind'> & Partial<Pick<RoadmapTask, 'dateKind'>>;
 const createTask = (data: RoadmapDraft): RoadmapTask => ({ dateKind: 'planning_target', ...data, isCompleted: false });
@@ -139,13 +140,140 @@ const roadmapCopy = {
   },
 };
 
+const routeRoadmapCopy = {
+  ru: {
+    decisionAudit: 'Сравнить два маршрута после 9 класса', decisionAuditText: 'Зафиксируйте интересующие профессии, желаемый темп обучения, готовность к практике и необходимость высшего образования для цели.',
+    trial: 'Провести две профпробы', trialText: 'Попробуйте одно практическое задание по выбранной специальности и одно академическое задание уровня 10–11 класса. Сравните не результат, а интерес к процессу.',
+    compare: 'Собрать факты о школе и колледжах', compareText: 'Сравните профильные предметы 10–11 класса с 2–4 колледжными специальностями: программа, практика, дорога, общежитие, госзаказ и продолжение в вузе.',
+    decide: 'Принять решение и обновить маршрут', decideText: 'Обсудите выводы с семьёй и педагогом. Выберите 10–11 класс или колледж и обновите цель в анкете — Roadmap перестроится.',
+    directions: 'Выбрать 2–4 колледжные специальности', directionsText: (names: string) => names ? `Сейчас в сравнении: ${names}. Проверьте, нравится ли ежедневная работа, а не только название.` : 'Начните с интересов и сравните содержание работы по нескольким специальностям.',
+    map: 'Найти реальные колледжи на официальной карте ТиПО', mapText: 'Отберите до четырёх колледжей и проверьте язык, базу приёма после 9/11 класса, общежитие и наличие мест по госзаказу.',
+    certificate: 'Подготовить аттестат и проверить конкурс', certificateText: 'Для большинства программ конкурс строится по среднему баллу аттестата по обязательным и профильным предметам; точную формулу проверьте у колледжа.',
+    assessment: 'Проверить дополнительное испытание', assessmentText: 'Для выбранного направления может требоваться собеседование, творческое или специальное испытание. Запишите формат и дату из правил конкретного колледжа.',
+    submit: 'Собрать shortlist 4 × 4 и подать заявления', submitText: 'Можно выбрать до четырёх специальностей и четырёх колледжей. Перед отправкой проверьте актуальный цикл на eGov и у приёмной комиссии.',
+    enrol: 'Сверить результаты, договор и общежитие', enrolText: 'После результата проверьте приказ о зачислении, условия оплаты или госзаказа, медицинские документы и место в общежитии.',
+    related: 'Подтвердить родственную специальность для сокращённого срока', relatedText: 'Сопоставьте диплом ТиПО с группой образовательных программ и получите письменное подтверждение выбранного вуза о сокращённом маршруте.',
+    shortenedEnt: 'Выбрать предметы ЕНТ для сокращённого срока', shortenedEntText: 'Для конкурса на государственный грант используется отдельный формат: общепрофессиональная и специальная дисциплины, максимум 70 баллов.',
+    shortenedPrep: 'Подготовиться к ЕНТ ТиПО', shortenedPrepText: 'Базовый порог — 25 баллов, для педагогических направлений — 35, не менее 5 по каждой дисциплине. Вуз вправе установить более высокий порог.',
+    paidRules: 'Получить правила платного сокращённого маршрута у вуза', paidRulesText: 'На родственную программу платный приём может проходить через приёмную комиссию вуза без автоматического требования ЕНТ. Зафиксируйте внутреннее испытание и пакет документов.',
+    application: 'Подать документы на выбранный маршрут в вуз', applicationText: 'Проверьте родственную программу, срок обучения, стоимость, внутренние требования и даты только на официальной странице вуза.',
+  },
+  kk: {
+    decisionAudit: '9-сыныптан кейінгі екі бағытты салыстыру', decisionAuditText: 'Қызықтыратын мамандықтарды, оқу қарқынын, практикаға дайындығыңызды және мақсатқа жоғары білім қажет пе екенін белгілеңіз.',
+    trial: 'Екі кәсіби сынақ өткізу', trialText: 'Таңдалған мамандық бойынша бір практикалық тапсырманы және 10–11 сынып деңгейіндегі бір академиялық тапсырманы орындаңыз. Нәтижені емес, үдеріске қызығушылықты салыстырыңыз.',
+    compare: 'Мектеп пен колледждер туралы дерек жинау', compareText: '10–11 сыныптың бейіндік пәндерін 2–4 колледж мамандығымен салыстырыңыз: бағдарлама, практика, жол, жатақхана, мемлекеттік тапсырыс және ЖОО-да жалғастыру.',
+    decide: 'Шешім қабылдап, маршрутты жаңарту', decideText: 'Қорытындыны отбасыңызбен және педагогпен талқылаңыз. 10–11 сыныпты немесе колледжді таңдап, сауалнамадағы мақсатты жаңартыңыз.',
+    directions: '2–4 колледж мамандығын таңдау', directionsText: (names: string) => names ? `Қазір салыстыруда: ${names}. Атауы ғана емес, күнделікті жұмысы ұнай ма — тексеріңіз.` : 'Қызығушылықтан бастап, бірнеше мамандықтағы жұмыс мазмұнын салыстырыңыз.',
+    map: 'ТжКБ ресми картасынан нақты колледждерді табу', mapText: 'Төрт колледжге дейін таңдап, оқу тілін, 9/11-сыныптан қабылдауды, жатақхананы және мемлекеттік тапсырысты тексеріңіз.',
+    certificate: 'Аттестатты дайындап, конкурсты тексеру', certificateText: 'Көп бағдарламада конкурс міндетті және бейіндік пәндер бойынша аттестаттың орташа балына негізделеді; нақты формуланы колледжден тексеріңіз.',
+    assessment: 'Қосымша сынақты тексеру', assessmentText: 'Таңдалған бағыт үшін әңгімелесу, шығармашылық немесе арнайы сынақ қажет болуы мүмкін. Формат пен күнді колледж ережесінен жазыңыз.',
+    submit: '4 × 4 shortlist жасап, өтініш беру', submitText: 'Төрт мамандық пен төрт колледжге дейін таңдауға болады. Жібермес бұрын eGov пен қабылдау комиссиясынан циклді тексеріңіз.',
+    enrol: 'Нәтиже, шарт және жатақхананы тексеру', enrolText: 'Нәтижеден кейін қабылдау бұйрығын, төлем немесе мемлекеттік тапсырыс шарттарын, медициналық құжаттар мен жатақхананы тексеріңіз.',
+    related: 'Қысқартылған оқу үшін туыстас мамандықты растау', relatedText: 'ТжКБ дипломын білім беру бағдарламалары тобымен салыстырып, ЖОО-дан қысқартылған маршрут туралы жазбаша растау алыңыз.',
+    shortenedEnt: 'Қысқартылған оқу үшін ҰБТ пәндерін таңдау', shortenedEntText: 'Мемлекеттік грант конкурсына бөлек формат қолданылады: жалпы кәсіптік және арнайы пән, ең көбі 70 балл.',
+    shortenedPrep: 'ТжКБ ҰБТ-сына дайындалу', shortenedPrepText: 'Базалық шек — 25 балл, педагогикалық бағыттарға — 35, әр пәннен кемінде 5. ЖОО жоғары шек белгілей алады.',
+    paidRules: 'ЖОО-дан ақылы қысқартылған маршрут ережесін алу', paidRulesText: 'Туыстас бағдарламаға ақылы қабылдау ЖОО комиссиясы арқылы өтіп, ҰБТ автоматты түрде талап етілмеуі мүмкін. Ішкі сынақ пен құжаттарды белгілеңіз.',
+    application: 'Таңдалған ЖОО маршрутына құжат тапсыру', applicationText: 'Туыстас бағдарламаны, оқу мерзімін, құнын, ішкі талаптар мен күндерді тек ЖОО-ның ресми бетінен тексеріңіз.',
+  },
+  en: {
+    decisionAudit: 'Compare both routes after Grade 9', decisionAuditText: 'Record target careers, preferred learning pace, readiness for practical study and whether the goal requires higher education.',
+    trial: 'Run two learning trials', trialText: 'Try one practical task from a selected specialty and one academic task at Grade 10–11 level. Compare your interest in the process, not just the result.',
+    compare: 'Collect facts about school and colleges', compareText: 'Compare Grade 10–11 profile subjects with two to four college specialties: curriculum, practice, travel, dormitory, state order and university progression.',
+    decide: 'Make a decision and update the route', decideText: 'Discuss the evidence with family and a teacher. Choose Grades 10–11 or college and update the profile goal so the roadmap rebuilds.',
+    directions: 'Choose two to four college specialties', directionsText: (names: string) => names ? `Currently compared: ${names}. Check whether the daily work fits, not only the title.` : 'Start from your interests and compare the actual work in several specialties.',
+    map: 'Find real colleges on the official TVET map', mapText: 'Shortlist up to four colleges and verify language, Grade 9/11 entry, dormitory and state-order places.',
+    certificate: 'Prepare the certificate and verify the competition', certificateText: 'Most programmes rank applicants by the average certificate grade in mandatory and profile subjects; verify the exact formula with the college.',
+    assessment: 'Check any additional assessment', assessmentText: 'A selected direction may require an interview, creative test or special assessment. Record the format and date from the college rules.',
+    submit: 'Build a 4 × 4 shortlist and apply', submitText: 'You may choose up to four specialties and four colleges. Verify the current cycle on eGov and with the admissions office before submitting.',
+    enrol: 'Check results, contract and accommodation', enrolText: 'After the result, verify the enrolment order, payment or state-order terms, medical documents and dormitory place.',
+    related: 'Confirm the related specialty for shortened study', relatedText: 'Map the TVET diploma to the programme group and obtain written confirmation from the university that a shortened route is available.',
+    shortenedEnt: 'Choose the shortened-route UNT subjects', shortenedEntText: 'The state-grant competition uses a separate format: one general-professional and one special subject, with a maximum of 70 points.',
+    shortenedPrep: 'Prepare for the TVET UNT', shortenedPrepText: 'The baseline threshold is 25, or 35 for teacher-training routes, with at least 5 in each discipline. A university may set a higher threshold.',
+    paidRules: 'Obtain the paid shortened-route rules from the university', paidRulesText: 'Paid admission to a related programme may run through the university admissions office without an automatic UNT requirement. Record internal tests and documents.',
+    application: 'Apply through the selected university route', applicationText: 'Verify programme relatedness, study length, fees, internal rules and dates only on the university’s official page.',
+  },
+} as const;
+
+const COLLEGE_RULES_SOURCE = 'https://adilet.zan.kz/rus/docs/V1800017705';
+const COLLEGE_MAP_SOURCE = 'https://map.talap.edu.kz/map/';
+const SHORTENED_UNT_SOURCE = 'https://testcenter.kz/?page_id=16204&lang=ru';
+const UNIVERSITY_RULES_SOURCE = 'https://adilet.zan.kz/rus/docs/V1800017650';
+
+function generateAlternativeRoadmap(
+  profile: UserProfile,
+  language: AppLanguage,
+  selectedCollegeIds: string[],
+): RoadmapTask[] | null {
+  const goal = profile.educationGoal ?? 'university';
+  const isTipoApplicant = profile.level === 'college_student' || profile.level === 'college_graduate';
+  const route = profile.universityRouteVariant ?? 'full';
+  if (goal === 'university' && (!isTipoApplicant || route === 'full')) return null;
+
+  const copy = routeRoadmapCopy[language];
+  const targetYear = profile.targetYear;
+  const prepYear = targetYear - 1;
+  const quarters = roadmapCopy[language].quarters(prepYear, targetYear);
+  const due = (idealDate: string, fallbackDays: number) => futurePlanningDate(idealDate, fallbackDays);
+  const task = (
+    id: string,
+    quarter: RoadmapTask['quarter'],
+    title: string,
+    description: string,
+    category: RoadmapTask['category'],
+    idealDate: string,
+    fallbackDays: number,
+    priority: RoadmapTask['priority'],
+    sourceUrl?: string,
+  ) => {
+    const dueDate = due(idealDate, fallbackDays);
+    return createTask({ id, quarter, quarterTitle: quarters[quarter], title, description, category, dueDate, dueLabel: formatDate(dueDate, language), priority, sourceUrl });
+  };
+
+  if (goal === 'decide_after_grade_9') return [
+    task('grade9-route-audit', 'Q1', copy.decisionAudit, copy.decisionAuditText, 'activities', `${prepYear}-09-20`, 7, 'critical'),
+    task('grade9-learning-trials', 'Q1', copy.trial, copy.trialText, 'activities', `${prepYear}-10-15`, 14, 'important'),
+    task('grade9-compare-options', 'Q2', copy.compare, copy.compareText, 'documents', `${prepYear}-12-10`, 21, 'critical', COLLEGE_MAP_SOURCE),
+    task('grade9-route-decision', 'Q3', copy.decide, copy.decideText, 'documents', `${targetYear}-03-15`, 35, 'critical'),
+  ];
+
+  if (goal === 'college') {
+    const selected = COLLEGE_PATHWAYS.filter(pathway => selectedCollegeIds.includes(pathway.id));
+    const selectedNames = selected.map(pathway => pathway.title[language]).join(', ');
+    const needsAssessment = selected.some(pathway => pathway.admissionRule !== 'certificate_gpa');
+    const tasks = [
+      task('college-directions', 'Q1', copy.directions, copy.directionsText(selectedNames), 'activities', `${prepYear}-09-25`, 7, 'critical'),
+      task('college-map', 'Q1', copy.map, copy.mapText, 'documents', `${prepYear}-10-20`, 14, 'important', COLLEGE_MAP_SOURCE),
+      task('college-certificate', 'Q2', copy.certificate, copy.certificateText, 'documents', `${prepYear}-12-15`, 28, 'critical', COLLEGE_RULES_SOURCE),
+    ];
+    if (needsAssessment) tasks.push(task('college-assessment', 'Q3', copy.assessment, copy.assessmentText, 'exams', `${targetYear}-04-15`, 42, 'critical', COLLEGE_RULES_SOURCE));
+    tasks.push(task('college-submit', 'Q3', copy.submit, copy.submitText, 'documents', `${targetYear}-06-10`, 56, 'critical', COLLEGE_RULES_SOURCE));
+    tasks.push(task('college-enrol', 'Q4', copy.enrol, copy.enrolText, 'documents', `${targetYear}-08-15`, 70, 'important', COLLEGE_RULES_SOURCE));
+    return tasks;
+  }
+
+  const tasks = [
+    task('tipo-related-programme', 'Q1', copy.related, copy.relatedText, 'documents', `${prepYear}-09-25`, 7, 'critical', UNIVERSITY_RULES_SOURCE),
+  ];
+  if (route === 'shortened_grant') {
+    tasks.push(task('tipo-ent-subjects', 'Q1', copy.shortenedEnt, copy.shortenedEntText, 'exams', `${prepYear}-10-20`, 14, 'critical', SHORTENED_UNT_SOURCE));
+    tasks.push(task('tipo-ent-prep', 'Q2', copy.shortenedPrep, copy.shortenedPrepText, 'exams', `${targetYear}-02-15`, 28, 'critical', SHORTENED_UNT_SOURCE));
+  } else {
+    tasks.push(task('tipo-paid-rules', 'Q2', copy.paidRules, copy.paidRulesText, 'documents', `${prepYear}-12-15`, 21, 'critical', UNIVERSITY_RULES_SOURCE));
+  }
+  tasks.push(task('tipo-university-application', 'Q3', copy.application, copy.applicationText, 'documents', `${targetYear}-06-10`, 49, 'critical', UNIVERSITY_RULES_SOURCE));
+  return tasks;
+}
+
 /** Builds a plan from the student's explicitly selected programmes. */
 export function generatePersonalRoadmap(
   profile: UserProfile,
   recommendations: ScoredRecommendation[],
   selectedUniversityIds: string[] = [],
   language: AppLanguage = 'ru',
+  selectedCollegeIds: string[] = [],
 ): RoadmapTask[] {
+  const alternativeRoadmap = generateAlternativeRoadmap(profile, language, selectedCollegeIds);
+  if (alternativeRoadmap) return alternativeRoadmap;
   const targetYear = profile.targetYear;
   const prepYear = targetYear - 1;
   const languageTest = getBestLanguageTest(profile);

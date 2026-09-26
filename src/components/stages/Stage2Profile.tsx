@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { getEarliestTargetYear } from '../../utils/admissionCycle';
-import { AdmissionScope, StudyField, TargetCountry, BudgetTier, EducationLevel, UserProfile } from '../../types';
+import { AdmissionScope, StudyField, TargetCountry, BudgetTier, EducationGoal, EducationLevel, UniversityRouteVariant, UserProfile } from '../../types';
 import { ENT_COMBINATIONS, getEntCombination } from '../../data/entCombinations';
 import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { countryLabels, entCombinationCopy, studyFieldLabels, targetCountryOptions } from '../../i18n/localizedData';
@@ -39,6 +39,10 @@ const STAGE2_COPY = {
       ['grant_only', '100% грант / $0', 'Только программы со стипендией или бюджетом'], ['low_5k', 'До $5,000 / год', 'Доступный контракт: РК, Италия, Германия'], ['mid_15k', 'До $15,000 / год', 'Средний бюджет в Европе и Азии'], ['high_30k_plus', '$30,000+ / год', 'США и ведущие международные программы'],
     ],
     incompleteKz: 'Укажите имя, направление и комбинацию ЕНТ, чтобы получить персональный расчёт.', incompleteGlobal: 'Укажите имя, направление и страну, чтобы получить персональный расчёт.', continue: 'Перейти к диагностике (этап 3)',
+    routeTitle: 'Какой маршрут строим?', universityGoal: 'Поступление в университет', universityGoalText: 'После 11 класса или по полному маршруту', collegeGoal: 'Поступление в колледж', collegeGoalText: 'После 9 или 11 класса: специальность, колледжи и подача', decideGoal: 'Сравнить 10–11 класс и колледж', decideGoalText: 'Без готового вердикта: профпробы, факты и решение',
+    collegeStudent: 'Учусь в колледже / ТиПО', collegeGraduate: 'Выпускник колледжа / ТиПО', routeVariant: 'Маршрут в вуз после ТиПО', fullRoute: 'Полный срок обучения', fullRouteText: 'Обычное ЕНТ из 5 предметов и общий конкурс', shortGrant: 'Сокращённый срок + грант', shortGrantText: 'Родственная программа и отдельное ЕНТ из 2 дисциплин, максимум 70', shortPaid: 'Сокращённый срок + платно', shortPaidText: 'Правила и внутренний отбор конкретного вуза; ЕНТ не предполагается автоматически',
+    collegeNotice: 'Для колледжа TYSU.AI сопоставит специальности, покажет формат отбора и поможет собрать shortlist до 4 специальностей × 4 колледжей. Точные места госзаказа и сроки проверяются в текущем цикле.', decisionNotice: 'Система не решает за ученика. Она сравнит учебный формат, профессию, скорость выхода к квалификации, бюджет, переезд и дальнейший путь в вуз.',
+    shortenedEntLabel: 'ЕНТ для сокращённого срока', shortenedEntHint: 'Максимум 70. Базовый порог для гранта — 25, для педагогических направлений — 35; вуз может установить выше.', fundingTitle: 'Формат финансирования колледжа', fundingOptions: [['state_order', 'Госзаказ', 'Проверять наличие мест по выбранной специальности'], ['paid', 'Платно', 'Сравнить стоимость и договор'], ['either', 'Рассмотрю оба', 'Сначала качество маршрута, затем финансирование']], incompleteAlternative: 'Укажите имя и хотя бы одно направление.',
   },
   kk: {
     code: '02 / ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ДИНАМИКАЛЫҚ ЕСЕП', namePlaceholder: 'Атыңыз',
@@ -57,6 +61,10 @@ const STAGE2_COPY = {
       ['grant_only', '100% грант / $0', 'Тек толық шәкіртақысы немесе бюджеті бар бағдарламалар'], ['low_5k', 'Жылына $5,000 дейін', 'Қолжетімді оқу: Қазақстан, Италия, Германия'], ['mid_15k', 'Жылына $15,000 дейін', 'Еуропа мен Азиядағы орташа бюджет'], ['high_30k_plus', 'Жылына $30,000+', 'АҚШ және жетекші халықаралық бағдарламалар'],
     ],
     incompleteKz: 'Жеке есепті алу үшін атыңызды, бағытыңызды және ҰБТ пәндер комбинациясын көрсетіңіз.', incompleteGlobal: 'Жеке есепті алу үшін атыңызды, бағытыңызды және елді көрсетіңіз.', continue: 'Диагностикаға өту (3-қадам)',
+    routeTitle: 'Қай бағытты құрамыз?', universityGoal: 'Университетке түсу', universityGoalText: '11-сыныптан кейін немесе толық оқу бағыты', collegeGoal: 'Колледжге түсу', collegeGoalText: '9 немесе 11-сыныптан кейін: мамандық, колледждер және өтініш', decideGoal: '10–11 сынып пен колледжді салыстыру', decideGoalText: 'Дайын үкімсіз: кәсіби сынақ, дерек және шешім',
+    collegeStudent: 'Колледжде / ТжКБ-да оқимын', collegeGraduate: 'Колледж / ТжКБ түлегімін', routeVariant: 'ТжКБ-дан кейін ЖОО бағыты', fullRoute: 'Толық оқу мерзімі', fullRouteText: '5 пәндік кәдімгі ҰБТ және жалпы конкурс', shortGrant: 'Қысқартылған оқу + грант', shortGrantText: 'Туыстас бағдарлама және 2 пәндік бөлек ҰБТ, ең көбі 70', shortPaid: 'Қысқартылған оқу + ақылы', shortPaidText: 'Нақты ЖОО ережесі мен ішкі іріктеу; ҰБТ автоматты түрде талап етілмейді',
+    collegeNotice: 'Колледж үшін TYSU.AI мамандықтарды салыстырады, іріктеу форматын көрсетеді және 4 мамандық × 4 колледжге дейін shortlist жасауға көмектеседі. Мемлекеттік тапсырыс пен мерзімдер ағымдағы циклде тексеріледі.', decisionNotice: 'Жүйе оқушының орнына шешім қабылдамайды. Ол оқу форматын, мамандықты, біліктілікке жету жылдамдығын, бюджетті, көшуді және ЖОО-дағы жалғасын салыстырады.',
+    shortenedEntLabel: 'Қысқартылған оқу үшін ҰБТ', shortenedEntHint: 'Ең көбі 70. Грантқа базалық шек — 25, педагогикаға — 35; ЖОО жоғары шек белгілей алады.', fundingTitle: 'Колледжді қаржыландыру форматы', fundingOptions: [['state_order', 'Мемлекеттік тапсырыс', 'Таңдалған мамандықтағы орындарды тексеру'], ['paid', 'Ақылы', 'Құны мен шартын салыстыру'], ['either', 'Екеуін де қараймын', 'Алдымен бағыт сапасы, кейін қаржы']], incompleteAlternative: 'Атыңызды және кемінде бір бағытты көрсетіңіз.',
   },
   en: {
     code: '02 / APPLICANT PROFILE', mode: 'DYNAMIC ASSESSMENT', namePlaceholder: 'Name',
@@ -75,6 +83,10 @@ const STAGE2_COPY = {
       ['grant_only', '100% grant / $0', 'Only fully funded or tuition-free programmes'], ['low_5k', 'Up to $5,000 per year', 'Affordable tuition in Kazakhstan, Italy and Germany'], ['mid_15k', 'Up to $15,000 per year', 'Mid-range budget in Europe and Asia'], ['high_30k_plus', '$30,000+ per year', 'United States and leading international programmes'],
     ],
     incompleteKz: 'Enter your name, study field and UNT subject combination to get a personalised assessment.', incompleteGlobal: 'Enter your name, study field and country to get a personalised assessment.', continue: 'Continue to diagnostics (Step 3)',
+    routeTitle: 'Which route should we build?', universityGoal: 'University admission', universityGoalText: 'After Grade 11 or through the full-length route', collegeGoal: 'College admission', collegeGoalText: 'After Grade 9 or 11: specialty, colleges and application', decideGoal: 'Compare Grades 10–11 with college', decideGoalText: 'No automatic verdict: trials, facts and a decision',
+    collegeStudent: 'Current college / TVET student', collegeGraduate: 'College / TVET graduate', routeVariant: 'University route after TVET', fullRoute: 'Full-length degree', fullRouteText: 'Standard five-subject UNT and the general competition', shortGrant: 'Shortened route + state grant', shortGrantText: 'Related programme and separate two-discipline UNT, maximum 70', shortPaid: 'Shortened route + paid study', shortPaidText: 'University-specific rules and internal selection; the UNT is not assumed automatically',
+    collegeNotice: 'For college admission, TYSU.AI matches specialties, explains the selection format and helps build a shortlist of up to 4 specialties × 4 colleges. Current state-order places and dates must be checked for the active cycle.', decisionNotice: 'The system does not decide for the student. It compares learning format, career goal, time to qualification, budget, relocation and the later university route.',
+    shortenedEntLabel: 'UNT for shortened study', shortenedEntHint: 'Maximum 70. The baseline state-grant threshold is 25, or 35 for teacher training; a university may set a higher threshold.', fundingTitle: 'College funding preference', fundingOptions: [['state_order', 'State order', 'Check funded places for the selected specialty'], ['paid', 'Paid study', 'Compare fees and contract terms'], ['either', 'Consider both', 'Choose the route first, then funding']], incompleteAlternative: 'Enter your name and select at least one study direction.',
   },
 } satisfies Record<AppLanguage, Record<string, unknown>>;
 
@@ -83,11 +95,21 @@ export const Stage2Profile: React.FC = () => {
   const { language, t } = useLanguage();
   const copy = STAGE2_COPY[language];
   const targetYears = Array.from({ length: 3 }, (_, index) => getEarliestTargetYear() + index);
+  const educationGoal = profile.educationGoal ?? 'university';
+  const isTipoApplicant = profile.level === 'college_student' || profile.level === 'college_graduate';
+  const universityRouteVariant = profile.universityRouteVariant ?? 'full';
+  const isStandardUniversityRoute = educationGoal === 'university' && (!isTipoApplicant || universityRouteVariant === 'full');
+  const isCollegeRoute = educationGoal === 'college';
+  const isDecisionRoute = educationGoal === 'decide_after_grade_9';
   const admissionScope = profile.admissionScope ?? (profile.targetCountries.includes('kz') && profile.targetCountries.some(country => country !== 'kz') ? 'both' : profile.targetCountries.includes('kz') ? 'kz' : 'international');
-  const isKzOnly = admissionScope === 'kz';
-  const isInternationalOnly = admissionScope === 'international';
+  const isKzOnly = isStandardUniversityRoute && admissionScope === 'kz';
+  const isInternationalOnly = isStandardUniversityRoute && admissionScope === 'international';
   const selectedEntCombination = getEntCombination(profile.entCombination);
-  const isProfileComplete = profile.name.trim().length > 0 && profile.fields.length > 0 && profile.targetCountries.length > 0 && (!isKzOnly || Boolean(profile.entCombination));
+  const basicProfileComplete = profile.name.trim().length > 0 && profile.fields.length > 0;
+  const isProfileComplete = basicProfileComplete && (
+    !isStandardUniversityRoute
+    || (profile.targetCountries.length > 0 && (!profile.targetCountries.includes('kz') || Boolean(profile.entCombination)))
+  );
   // Старые сохранения иногда содержали строку вместо числа. Нормализуем значение
   // перед выводом, чтобы 6.0 / 7.0 / 8.0 всегда были видны в интерфейсе.
   const parsedIelts = typeof profile.ielts === 'number' ? profile.ielts : Number(profile.ielts);
@@ -104,7 +126,7 @@ export const Stage2Profile: React.FC = () => {
   const canKeepScore = (rawValue: string, max: number) => !rawValue || (Number.isFinite(Number(rawValue)) && Number(rawValue) <= max);
 
   const handleFieldToggle = (field: StudyField) => {
-    if (isKzOnly && selectedEntCombination && !selectedEntCombination.fields.includes(field)) return;
+    if (isStandardUniversityRoute && isKzOnly && selectedEntCombination && !selectedEntCombination.fields.includes(field)) return;
     const current = profile.fields;
     if (current.includes(field)) {
       updateProfile({ fields: current.filter((f) => f !== field) });
@@ -135,7 +157,29 @@ export const Stage2Profile: React.FC = () => {
     updateProfile({ admissionScope: admissionScope === 'both' ? 'both' : 'kz', targetCountries: countries, entCombination: id, fields: compatibleExisting.length > 0 ? compatibleExisting : combination.fields });
   };
 
-  const visibleStudyFields = isKzOnly && selectedEntCombination
+  const chooseEducationGoal = (goal: EducationGoal) => {
+    if (goal === 'college') {
+      updateProfile({ educationGoal: goal, targetCountries: ['kz'], admissionScope: 'kz', entCombination: undefined, universityRouteVariant: 'full' });
+      return;
+    }
+    if (goal === 'decide_after_grade_9') {
+      updateProfile({ educationGoal: goal, level: 'grade_9', targetCountries: ['kz'], admissionScope: 'kz', entCombination: undefined, universityRouteVariant: 'full' });
+      return;
+    }
+    updateProfile({ educationGoal: goal, collegeFundingIntent: 'either' });
+  };
+
+  const handleLevelChange = (level: EducationLevel) => {
+    const enteringTipo = level === 'college_student' || level === 'college_graduate';
+    const leavingGrade9Decision = level !== 'grade_9' && educationGoal === 'decide_after_grade_9';
+    updateProfile({
+      level,
+      ...(enteringTipo ? { educationGoal: 'university' as const, universityRouteVariant: profile.universityRouteVariant ?? 'shortened_grant' } : {}),
+      ...(leavingGrade9Decision ? { educationGoal: 'university' as const } : {}),
+    });
+  };
+
+  const visibleStudyFields = isStandardUniversityRoute && isKzOnly && selectedEntCombination
     ? STUDY_FIELD_IDS.filter(field => selectedEntCombination.fields.includes(field))
     : STUDY_FIELD_IDS;
 
@@ -186,7 +230,7 @@ export const Stage2Profile: React.FC = () => {
               </label>
               <select
                 value={profile.level}
-                onChange={(e) => updateProfile({ level: e.target.value as EducationLevel })}
+                onChange={(e) => handleLevelChange(e.target.value as EducationLevel)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
               >
                 <option value="grade_9">{t('grade9')}</option>
@@ -194,6 +238,8 @@ export const Stage2Profile: React.FC = () => {
                 <option value="grade_11">{t('grade11')}</option>
                 <option value="graduate">{t('graduate')}</option>
                 <option value="gap_year">{t('gapYear')}</option>
+                <option value="college_student">{copy.collegeStudent}</option>
+                <option value="college_graduate">{copy.collegeGraduate}</option>
               </select>
             </div>
 
@@ -214,8 +260,47 @@ export const Stage2Profile: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 2: Сценарий поступления */}
+        {/* The destination type is deliberately separate from level so future routes can plug into the same flow. */}
         <div className="space-y-4">
+          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
+            <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
+            <span>02. {copy.routeTitle}</span>
+          </div>
+          {!isTipoApplicant ? (
+            <div className={`grid gap-3 ${profile.level === 'grade_9' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+              {([
+                { id: 'university' as EducationGoal, title: copy.universityGoal, text: copy.universityGoalText },
+                { id: 'college' as EducationGoal, title: copy.collegeGoal, text: copy.collegeGoalText },
+                ...(profile.level === 'grade_9' ? [{ id: 'decide_after_grade_9' as EducationGoal, title: copy.decideGoal, text: copy.decideGoalText }] : []),
+              ]).map(item => (
+                <button key={item.id} type="button" aria-pressed={educationGoal === item.id} onClick={() => chooseEducationGoal(item.id)} className={`choice-card rounded-xl border p-4 text-left transition-all ${educationGoal === item.id ? 'choice-card--selected text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'}`}>
+                  <div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{item.title}</span>{educationGoal === item.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
+                  <div className="mt-1 text-[11px] leading-relaxed">{item.text}</div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs leading-relaxed text-zinc-400">{copy.routeVariant}</p>
+              <div className="grid gap-3 md:grid-cols-3">
+                {([
+                  { id: 'full' as UniversityRouteVariant, title: copy.fullRoute, text: copy.fullRouteText },
+                  { id: 'shortened_grant' as UniversityRouteVariant, title: copy.shortGrant, text: copy.shortGrantText },
+                  { id: 'shortened_paid' as UniversityRouteVariant, title: copy.shortPaid, text: copy.shortPaidText },
+                ]).map(item => (
+                  <button key={item.id} type="button" aria-pressed={universityRouteVariant === item.id} onClick={() => updateProfile({ educationGoal: 'university', universityRouteVariant: item.id, targetCountries: item.id === 'full' ? profile.targetCountries : ['kz'], admissionScope: item.id === 'full' ? profile.admissionScope : 'kz', entCombination: item.id === 'full' ? profile.entCombination : undefined })} className={`choice-card rounded-xl border p-4 text-left transition-all ${universityRouteVariant === item.id ? 'choice-card--selected text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'}`}>
+                    <div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{item.title}</span>{universityRouteVariant === item.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
+                    <div className="mt-1 text-[11px] leading-relaxed">{item.text}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(isCollegeRoute || isDecisionRoute) && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4 text-xs leading-relaxed text-zinc-300">{isCollegeRoute ? copy.collegeNotice : copy.decisionNotice}</div>}
+        </div>
+
+        {/* Section 2: Сценарий поступления */}
+        {isStandardUniversityRoute && <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
             <span>02. {t('whereApply')}</span>
@@ -229,7 +314,7 @@ export const Stage2Profile: React.FC = () => {
             ].map(item => <button key={item.id} type="button" aria-pressed={admissionScope === item.id} onClick={() => chooseAdmissionScope(item.id)} className={`choice-card p-4 rounded-xl border text-left transition-all ${admissionScope === item.id ? 'choice-card--selected text-white' : 'bg-zinc-950/70 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}><div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{item.title}</span>{admissionScope === item.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div><div className="mt-1 text-[11px] leading-relaxed">{item.text}</div></button>)}
           </div>
           {!isInternationalOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4"><div className="text-sm font-semibold text-sky-200">{t('entTitle')}</div><p className="mt-1 text-xs text-zinc-400">{t('entDescription')}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ENT_COMBINATIONS.map(combo => { const localized = entCombinationCopy[language][combo.id]; return <button key={combo.id} type="button" onClick={() => chooseEntCombination(combo.id)} className={`rounded-lg border p-3 text-left ${profile.entCombination === combo.id ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'}`}><div className="text-xs font-semibold">{localized.subjects}</div><div className="mt-1 text-[11px] text-sky-300">{localized.title}</div><div className="mt-1 text-[10px] leading-relaxed text-zinc-400">{localized.groups}</div>{localized.specialNote && <div className="mt-1 text-[10px] text-amber-300">{localized.specialNote}</div>}</button>; })}</div></div>}
-        </div>
+        </div>}
 
         {/* Section 3: Направления */}
         <div className="space-y-4">
@@ -305,7 +390,7 @@ export const Stage2Profile: React.FC = () => {
               </select>
             </div>
 
-            {!isKzOnly && <>
+            {isStandardUniversityRoute && !isKzOnly && <>
             {/* IELTS */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
@@ -366,8 +451,8 @@ export const Stage2Profile: React.FC = () => {
             </div>
 
             </>}
-            {/* ЕНТ */}
-            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
+            {/* Full university UNT and the separate TVET shortened-route UNT never share a scale. */}
+            {isStandardUniversityRoute && <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-zinc-400 font-medium">{copy.entLabel}</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">
@@ -385,10 +470,15 @@ export const Stage2Profile: React.FC = () => {
                 className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs"
               />
               {!isInternationalOnly && <div className="text-[10px] leading-relaxed text-sky-300">{selectedEntCombination ? `${entCombinationCopy[language][selectedEntCombination.id].subjects}. ${entCombinationCopy[language][selectedEntCombination.id].specialNote ?? copy.entAnnual}` : copy.entSelectFirst}</div>}
-            </div>
+            </div>}
+            {isTipoApplicant && universityRouteVariant === 'shortened_grant' && <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2 sm:col-span-2">
+              <div className="flex items-center justify-between"><span className="text-xs text-zinc-400 font-medium">{copy.shortenedEntLabel}</span><span className="text-xs font-mono font-bold text-zinc-100">{profile.tvetUntScore !== null && profile.tvetUntScore !== undefined ? `${profile.tvetUntScore}/70` : copy.no}</span></div>
+              <input type="number" min="0" max="70" value={profile.tvetUntScore ?? ''} onChange={(e) => canKeepScore(e.target.value, 70) && updateProfile({ tvetUntScore: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ tvetUntScore: clampScore(e.target.value, 0, 70) })} placeholder="0–70" className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <div className="text-[10px] leading-relaxed text-sky-300">{copy.shortenedEntHint}</div>
+            </div>}
           </div>
 
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950/45 p-4">
+          {isStandardUniversityRoute && <div className="rounded-2xl border border-zinc-800 bg-zinc-950/45 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">{copy.additionalTitle}</h3>
@@ -420,7 +510,7 @@ export const Stage2Profile: React.FC = () => {
                 </label>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Олимпиады & Портфолио */}
           <div className="grid sm:grid-cols-2 gap-3 pt-1">
@@ -468,14 +558,14 @@ export const Stage2Profile: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 4: Бюджет и Страны */}
-        <div className="space-y-4">
+        {/* Section 5: Financing and geography */}
+        {(isStandardUniversityRoute || isCollegeRoute) && <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
             <span>05. {t('financial')}</span>
           </div>
 
-          {/* Бюджет */}
+          {isStandardUniversityRoute && <>
           <div className="space-y-2">
             <label className="block text-xs font-medium text-zinc-300">
               {t('budget')}
@@ -529,7 +619,20 @@ export const Stage2Profile: React.FC = () => {
               })}
             </div>
           </div>}
-        </div>
+          </>}
+
+          {isCollegeRoute && <div className="space-y-2">
+            <label className="block text-xs font-medium text-zinc-300">{copy.fundingTitle}</label>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {copy.fundingOptions.map(([id, label, desc]) => (
+                <button key={id} type="button" onClick={() => updateProfile({ collegeFundingIntent: id as UserProfile['collegeFundingIntent'] })} className={`choice-card rounded-xl border p-3 text-left transition-all ${profile.collegeFundingIntent === id ? 'choice-card--selected text-white shadow-sm' : 'border-zinc-800/80 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'}`}>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-200"><span>{label}</span>{profile.collegeFundingIntent === id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
+                  <div className="mt-0.5 text-[11px] text-zinc-400">{desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>}
+        </div>}
       </div>
 
       {/* Navigation Footer */}
@@ -545,7 +648,7 @@ export const Stage2Profile: React.FC = () => {
         <div className="flex flex-col items-end gap-1.5">
           {!isProfileComplete && (
             <p className="text-right text-[11px] text-amber-300">
-              {isKzOnly ? copy.incompleteKz : copy.incompleteGlobal}
+              {isStandardUniversityRoute ? (profile.targetCountries.includes('kz') ? copy.incompleteKz : copy.incompleteGlobal) : copy.incompleteAlternative}
             </p>
           )}
           <button

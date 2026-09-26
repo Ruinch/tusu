@@ -1,11 +1,25 @@
 <!doctype html>
-<html lang="ru" class="dark">
+<html lang="ru" data-theme="light" class="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link id="app-favicon" rel="icon" type="image/png" href="/brand/tysu-mark-light.png" />
+    <link id="app-touch-icon" rel="apple-touch-icon" href="/brand/tysu-mark-light.png" />
+    <meta id="app-theme-color" name="theme-color" content="#f6f8fb" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('tysu_theme_v1');
+        var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.className = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.getElementById('app-favicon').href = '/brand/tysu-mark-' + theme + '.png';
+        document.getElementById('app-touch-icon').href = '/brand/tysu-mark-' + theme + '.png';
+        document.getElementById('app-theme-color').content = theme === 'dark' ? '#071426' : '#f6f8fb';
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>TYSU.AI — Умный маршрут поступления в университеты</title>
-    <meta name="description" content="TYSU.AI превращает академический профиль и цели абитуриента в прозрачный маршрут поступления: куда поступать, почему этот вариант подходит и что делать следующим шагом." />
+    <title>TYSU.AI — Умный маршрут образования и поступления</title>
+    <meta name="description" content="TYSU.AI помогает выбрать маршрут после школы или колледжа, сравнить варианты и собрать понятный персональный план поступления." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">

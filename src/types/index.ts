@@ -1,4 +1,9 @@
-export type EducationLevel = 'grade_9' | 'grade_10' | 'grade_11' | 'graduate' | 'gap_year';
+export type EducationLevel = 'grade_9' | 'grade_10' | 'grade_11' | 'graduate' | 'gap_year' | 'college_student' | 'college_graduate';
+
+/** Current product routes. More destination types can be registered later without changing the stage flow. */
+export type EducationGoal = 'university' | 'college' | 'decide_after_grade_9';
+export type UniversityRouteVariant = 'full' | 'shortened_grant' | 'shortened_paid';
+export type CollegeFundingIntent = 'state_order' | 'paid' | 'either';
 
 export type StudyField =
   | 'cs_it'
@@ -46,6 +51,10 @@ export type AdmissionScope = 'kz' | 'international' | 'both';
 export interface UserProfile {
   name: string;
   level: EducationLevel;
+  educationGoal?: EducationGoal;
+  /** Used for applicants coming from technical/vocational or post-secondary education. */
+  universityRouteVariant?: UniversityRouteVariant;
+  collegeFundingIntent?: CollegeFundingIntent;
   targetYear: number; // e.g. 2026, 2027
   fields: StudyField[];
   gpa: number; // on 5.0 or 4.0 scale
@@ -60,6 +69,8 @@ export interface UserProfile {
   ielts: number | null; // e.g. 7.0
   sat: number | null; // e.g. 1420
   ent: number | null; // e.g. 125 (Unified National Testing KZ)
+  /** Separate two-discipline UNT for related shortened TVET routes; maximum 70. */
+  tvetUntScore?: number | null;
   toefl: number | null;
   duolingo: number | null;
   /** Дополнительные экзамены храним отдельно, чтобы не подменять ими IELTS/SAT/ЕНТ. */
@@ -67,6 +78,33 @@ export interface UserProfile {
   olympiadLevel: 'none' | 'school' | 'city' | 'republic' | 'international';
   hasVolunteeringOrProjects: boolean;
   notes: string;
+  customRoadmapTasks?: UserRoadmapTask[];
+}
+
+export type CollegeAdmissionRule = 'certificate_gpa' | 'interview' | 'special_exam' | 'creative_exam' | 'psychometric';
+
+export interface CollegePathway {
+  id: string;
+  specialtyCode: string;
+  qualificationCode?: string;
+  field: StudyField;
+  title: Record<'ru' | 'kk' | 'en', string>;
+  qualification: Record<'ru' | 'kk' | 'en', string>;
+  summary: Record<'ru' | 'kk' | 'en', string>;
+  workFormat: Record<'ru' | 'kk' | 'en', string>;
+  nextEducation: Record<'ru' | 'kk' | 'en', string>;
+  admissionRule: CollegeAdmissionRule;
+  entryBases: Array<'grade_9' | 'grade_11'>;
+  officialSourceUrl: string;
+  catalogueSourceUrl: string;
+  sourceCycle: number;
+}
+
+export interface ScoredCollegePathway {
+  pathway: CollegePathway;
+  matchScore: number;
+  reasons: string[];
+  cautions: string[];
 }
 
 export type RecommendationTier = 'dream' | 'target' | 'safety';
@@ -151,7 +189,24 @@ export interface RoadmapTask {
   isCompleted: boolean;
   relatedUniversityId?: string;
   actionGuide?: string;
+  origin?: 'official' | 'system' | 'user' | 'ai';
+  sourceUrl?: string;
+  verifiedAt?: string;
+  isEditable?: boolean;
 }
+
+export interface UserRoadmapTask {
+  id: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  category: RoadmapTask['category'];
+  priority: RoadmapTask['priority'];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type UserRoadmapTaskInput = Omit<UserRoadmapTask, 'id' | 'createdAt' | 'updatedAt'>;
 
 export interface DemoPreset {
   id: string;

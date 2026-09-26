@@ -64,9 +64,9 @@ const COPY = {
 } as const;
 
 const LEVEL_LABELS: Record<AppLanguage, Record<EducationLevel, string>> = {
-  ru: { grade_9: '9 класс', grade_10: '10 класс', grade_11: '11 класс', graduate: 'Выпускник', gap_year: 'Gap year' },
-  kk: { grade_9: '9-сынып', grade_10: '10-сынып', grade_11: '11-сынып', graduate: 'Түлек', gap_year: 'Gap year' },
-  en: { grade_9: 'Grade 9', grade_10: 'Grade 10', grade_11: 'Grade 11', graduate: 'Graduate', gap_year: 'Gap year' },
+  ru: { grade_9: '9 класс', grade_10: '10 класс', grade_11: '11 класс', graduate: 'Выпускник школы', gap_year: 'Gap year', college_student: 'Студент колледжа / ТиПО', college_graduate: 'Выпускник колледжа / ТиПО' },
+  kk: { grade_9: '9-сынып', grade_10: '10-сынып', grade_11: '11-сынып', graduate: 'Мектеп түлегі', gap_year: 'Gap year', college_student: 'Колледж / ТжКБ студенті', college_graduate: 'Колледж / ТжКБ түлегі' },
+  en: { grade_9: 'Grade 9', grade_10: 'Grade 10', grade_11: 'Grade 11', graduate: 'School graduate', gap_year: 'Gap year', college_student: 'College / TVET student', college_graduate: 'College / TVET graduate' },
 };
 const SCOPE_LABELS: Record<AppLanguage, Record<AdmissionScope, string>> = {
   ru: { kz: 'Казахстан', international: 'Зарубежные вузы', both: 'Казахстан и зарубежные вузы' },
@@ -104,6 +104,7 @@ function formatValue(key: ProfileKey, value: unknown, language: AppLanguage, emp
 
 export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile, updateProfile }) => {
   const copy = COPY[language];
+  const fieldLabels = copy.fieldLabels as Partial<Record<keyof UserProfile, string>>;
   const [description, setDescription] = useState('');
   const [result, setResult] = useState<ProfileIntakeResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -177,7 +178,7 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
       {result && <div className="space-y-5 p-5 sm:p-6" aria-live="polite">
         <div><h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{copy.summary}</h3><p className="mt-2 text-sm leading-relaxed text-zinc-200">{result.summary}</p></div>
         <div><h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{copy.changes}</h3>
-          {changes.length > 0 ? <dl className="mt-3 grid gap-2 sm:grid-cols-2">{changes.map(([key, value]) => <div key={key} className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3"><dt className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{copy.fieldLabels[key]}</dt><dd className="mt-1 text-xs leading-relaxed text-zinc-200">{formatValue(key, value, language, copy.empty, copy.yes, copy.no)}</dd></div>)}</dl> : <p className="mt-2 text-xs leading-relaxed text-zinc-400">{copy.noChanges}</p>}
+          {changes.length > 0 ? <dl className="mt-3 grid gap-2 sm:grid-cols-2">{changes.map(([key, value]) => <div key={key} className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3"><dt className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{fieldLabels[key] ?? key}</dt><dd className="mt-1 text-xs leading-relaxed text-zinc-200">{formatValue(key, value, language, copy.empty, copy.yes, copy.no)}</dd></div>)}</dl> : <p className="mt-2 text-xs leading-relaxed text-zinc-400">{copy.noChanges}</p>}
         </div>
         {result.missingQuestions.length > 0 && <div><h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{copy.missing}</h3><ul className="mt-2 space-y-1.5">{result.missingQuestions.map((question, index) => <li key={`${index}-${question}`} className="flex gap-2 text-xs leading-relaxed text-zinc-300"><span className="font-mono text-emerald-400">{String(index + 1).padStart(2, '0')}.</span><span>{question}</span></li>)}</ul></div>}
         <div className="flex flex-col gap-3 border-t border-zinc-800 pt-4 sm:flex-row sm:items-center sm:justify-between">

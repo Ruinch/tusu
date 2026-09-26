@@ -345,6 +345,7 @@ export const AccountHub: React.FC = () => {
     profile,
     diagnostics,
     recommendations,
+    collegeRecommendations,
     roadmapTasks,
     progressPercentage,
     toggleTaskCompletion,
@@ -396,8 +397,8 @@ export const AccountHub: React.FC = () => {
     () => buildAdmissionsAiContext(profile, diagnostics, recommendations, roadmapTasks, language, {
       mbti,
       career: primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined,
-    }),
-    [profile, diagnostics, recommendations, roadmapTasks, language, mbti, primaryCareer],
+    }, collegeRecommendations),
+    [profile, diagnostics, recommendations, collegeRecommendations, roadmapTasks, language, mbti, primaryCareer],
   );
   const chatSourcesLabel = language === 'kk' ? 'Тексеру дереккөздері' : language === 'en' ? 'Sources to verify' : 'Источники для проверки';
   const hasPortfolioOverflow = portfolio.cvText.length > CV_TEXT_LIMIT

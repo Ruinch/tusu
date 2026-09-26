@@ -101,8 +101,8 @@ const ru = {
   support: 'Поддержка: Рамазан',
   verifiedRules: 'Каталог: планировочные записи со ссылками для проверки',
   scoringEngine: 'Система оценки на правилах с AI-пояснениями',
-  pageTitle: 'TYSU.AI — Умный маршрут поступления в университеты',
-  pageDescription: 'TYSU.AI превращает академический профиль и цели абитуриента в прозрачный маршрут поступления: куда поступать, почему этот вариант подходит и что делать следующим шагом.',
+  pageTitle: 'TYSU.AI — Умный маршрут образования и поступления',
+  pageDescription: 'TYSU.AI помогает выбрать маршрут после школы или колледжа, сравнить варианты и собрать понятный персональный план.',
   compareLimit: 'В одном сравнении можно открыть до {count} программ. Удалите вариант, чтобы добавить другой.',
 } as const;
 
@@ -135,7 +135,7 @@ const kk = {
   mastheadAdmissionsLabel: 'TYSU AI оқуға түсуді жоспарлау кеңістігі', mastheadCampusLabel: 'TYSU AI кампустарды зерттеу кеңістігі', mastheadCompassLabel: 'Ойлау стилі мен кәсіби бағыттарды зерттеуге арналған TYSU AI кеңістігі',
   viewCampus: 'Кампусты көру', footerTagline: 'Оқуға түсудің ақылды бағыты', privacy: 'Құпиялылық', support: 'Қолдау: Рамазан',
   verifiedRules: 'Каталог: тексеруге арналған сілтемелері бар жоспарлық жазбалар', scoringEngine: 'Ережелерге негізделген бағалау және AI түсіндірмелері',
-  pageTitle: 'TYSU.AI — Университетке түсудің ақылды бағыты', pageDescription: 'TYSU.AI талапкердің академиялық профилі мен мақсаттарын түсінікті оқуға түсу бағытына айналдырады: қайда түсу, неге бұл нұсқа сәйкес келеді және келесі қадам қандай.',
+  pageTitle: 'TYSU.AI — Білім мен оқуға түсудің ақылды бағыты', pageDescription: 'TYSU.AI мектептен немесе колледжден кейінгі бағытты таңдауға, нұсқаларды салыстыруға және жеке жоспар құруға көмектеседі.',
   compareLimit: 'Бір салыстыруда {count} бағдарламаға дейін ашуға болады. Басқасын қосу үшін бір нұсқаны алып тастаңыз.',
 } satisfies Dictionary;
 
@@ -165,7 +165,7 @@ const en = {
   mastheadAdmissionsLabel: 'TYSU AI admissions planning workspace', mastheadCampusLabel: 'TYSU AI campus research workspace', mastheadCompassLabel: 'TYSU AI workspace for exploring thinking style and career directions',
   viewCampus: 'View campus', footerTagline: 'A smarter admission route', privacy: 'Privacy', support: 'Support: Ramazan',
   verifiedRules: 'Catalogue: planning records with links for verification', scoringEngine: 'Rules-based scoring with AI explanations',
-  pageTitle: 'TYSU.AI — A smarter route to university', pageDescription: 'TYSU.AI turns an applicant’s academic profile and goals into a clear admission route: where to apply, why each option fits and what to do next.',
+  pageTitle: 'TYSU.AI — A smarter education and admissions route', pageDescription: 'TYSU.AI helps students choose a route after school or college, compare options and build a clear personal admissions plan.',
   compareLimit: 'You can compare up to {count} programmes at once. Remove one option before adding another.',
 } satisfies Dictionary;
 

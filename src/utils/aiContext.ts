@@ -1,4 +1,4 @@
-import type { DiagnosticReport, RoadmapTask, ScoredRecommendation, UserProfile } from '../types/index.js';
+import type { DiagnosticReport, RoadmapTask, ScoredCollegePathway, ScoredRecommendation, UserProfile } from '../types/index.js';
 import { getLocalizedUniversityData } from '../i18n/localizedData.js';
 import { isSourceCheckedForTargetCycle } from './catalogEvidence.js';
 
@@ -20,6 +20,7 @@ export function buildAdmissionsAiContext(
   roadmap: RoadmapTask[],
   language: AppLanguage = 'ru',
   personalization?: { mbti?: string | null; career?: string | null },
+  collegeRecommendations: ScoredCollegePathway[] = [],
 ) {
   const selectedRecommendations = recommendations.slice(0, 8);
   const compactRecommendations = selectedRecommendations.map((recommendation) => {
@@ -81,6 +82,33 @@ export function buildAdmissionsAiContext(
     subjectName: recommendation.university.name,
   }));
 
+  const compactCollegePathways = collegeRecommendations.slice(0, 8).map(({ pathway, matchScore, reasons, cautions }) => ({
+    id: pathway.id,
+    pathwayType: 'college_specialty_direction',
+    specialtyCode: pathway.specialtyCode,
+    qualificationCode: pathway.qualificationCode,
+    specialty: pathway.title[language],
+    qualification: pathway.qualification[language],
+    summary: pathway.summary[language],
+    workFormat: pathway.workFormat[language],
+    nextEducation: pathway.nextEducation[language],
+    admissionRule: pathway.admissionRule,
+    entryBases: pathway.entryBases,
+    planningFitIndex: matchScore,
+    matchIndexNotice: 'Internal profile-fit index for planning; not an admission probability, cut-off score or official ranking.',
+    reasons: reasons.slice(0, 3),
+    cautions: cautions.slice(0, 2),
+  }));
+  const collegeSources = collegeRecommendations.length ? [
+    { title: language === 'kk' ? 'ТжКБ мамандықтар жіктеуіші' : language === 'en' ? 'Official TVET specialty classifier' : 'Классификатор специальностей ТиПО', url: 'https://adilet.zan.kz/rus/docs/V1800017564', excerpt: 'Official specialty and qualification classifier.', authority: 'government' as const, kind: 'college-classifier' as const },
+    { title: language === 'kk' ? 'ТжКБ ұйымдарының картасы' : language === 'en' ? 'Official TVET institution map' : 'Официальная карта организаций ТиПО', url: 'https://map.talap.edu.kz/map/', excerpt: 'Use the map to verify actual colleges and offerings.', authority: 'government' as const, kind: 'college-map' as const },
+  ] : [];
+  // The public context contract historically exposes recommendations through the
+  // university-shaped slot. SafeContext treats it as unknown on the wire; keep
+  // the static return type stable for existing university consumers.
+  const contextualRecommendations = (compactCollegePathways.length ? compactCollegePathways : compactRecommendations) as typeof compactRecommendations;
+  const contextualOfficialSources = [...collegeSources, ...officialSources].slice(0, 12) as typeof officialSources;
+
   const mbti = compactText(personalization?.mbti ?? undefined, 120);
   const career = compactText(personalization?.career ?? undefined, 160);
 
@@ -88,6 +116,9 @@ export function buildAdmissionsAiContext(
     profile: {
       name: compactText(profile.name, 100),
       level: profile.level,
+      educationGoal: profile.educationGoal,
+      universityRouteVariant: profile.universityRouteVariant,
+      collegeFundingIntent: profile.collegeFundingIntent,
       targetYear: profile.targetYear,
       fields: profile.fields,
       gpa: profile.gpa,
@@ -102,6 +133,7 @@ export function buildAdmissionsAiContext(
         duolingo: profile.duolingo,
         sat: profile.sat,
         ent: profile.ent,
+        tvetUnt: profile.tvetUntScore,
         additional: profile.additionalExams,
       },
       olympiadLevel: profile.olympiadLevel,
@@ -113,14 +145,23 @@ export function buildAdmissionsAiContext(
       ...diagnostics,
       readinessNotice: 'Rule-based preparation index; it is not an admission probability.',
     },
-    recommendations: compactRecommendations,
-    roadmap: roadmap.slice(0, 16).map((task) => ({
+    recommendations: contextualRecommendations,
+    roadmap: (() => {
+      const incompleteFirst = (items: RoadmapTask[]) => [...items].sort((a, b) => Number(a.isCompleted) - Number(b.isCompleted) || a.dueDate.localeCompare(b.dueDate));
+      const userTasks = incompleteFirst(roadmap.filter(task => task.origin === 'user')).slice(0, 8);
+      const generatedTasks = incompleteFirst(roadmap.filter(task => task.origin !== 'user')).slice(0, 16 - userTasks.length);
+      return [...userTasks, ...generatedTasks];
+    })().map((task) => ({
       id: task.id,
       title: task.title,
       description: compactText(task.description, 500),
       dueDate: task.dueDate,
       dateKind: task.dateKind,
-      dateNotice: task.dateKind === 'source_deadline'
+      origin: task.origin ?? (task.dateKind === 'source_deadline' ? 'official' : 'system'),
+      isUserAuthored: task.origin === 'user',
+      dateNotice: task.origin === 'user'
+        ? 'User-authored personal planning date; not an official or source-checked deadline.'
+        : task.dateKind === 'source_deadline'
         ? 'Source-checked application deadline for the target cycle.'
         : 'Internal planning target generated by TYSU.AI; not an exam, scholarship or university deadline.',
       priority: task.priority,
@@ -128,6 +169,6 @@ export function buildAdmissionsAiContext(
       isCompleted: task.isCompleted,
       relatedUniversityId: task.relatedUniversityId,
     })),
-    officialSources,
+    officialSources: contextualOfficialSources,
   };
 }

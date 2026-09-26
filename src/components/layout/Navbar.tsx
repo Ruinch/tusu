@@ -61,8 +61,13 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           aria-label="TYSU.AI"
           className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-3 cursor-pointer"
         >
-          <div className="punch-logo w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-black text-sm tracking-tighter group-hover:bg-white transition-colors shadow-sm">
-            TY
+          <div className="punch-logo brand-mark h-10 w-10 overflow-hidden rounded-xl">
+            <img
+              src={`/brand/tysu-mark-${theme}.png`}
+              alt=""
+              aria-hidden="true"
+              className={`block h-full w-full object-cover ${theme === 'light' ? 'scale-[1.20]' : 'scale-[1.36]'}`}
+            />
           </div>
           <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
             TYSU<span className="text-emerald-400 font-semibold">.AI</span>

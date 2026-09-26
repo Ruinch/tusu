@@ -1,14 +1,18 @@
 import { UNIVERSITIES } from '../src/data/universities.js';
-import type { AdditionalExamKey, UserProfile } from '../src/types/index.js';
+import type { AdditionalExamKey, RoadmapTask, UserProfile } from '../src/types/index.js';
 import { buildAdmissionsAiContext } from '../src/utils/aiContext.js';
 import { isSourceCheckedForTargetCycle } from '../src/utils/catalogEvidence.js';
 import { generatePersonalRoadmap } from '../src/utils/roadmapGenerator.js';
 import { computeRecommendations, generateDiagnostics } from '../src/utils/recommendationEngine.js';
+import { computeCollegeRecommendations, generateCollegeDiagnostics, generateGrade9DecisionDiagnostics, generateTipoDiagnostics } from '../src/utils/collegeEngine.js';
 import type { SafeContext } from './chachPayload.js';
 
 type AppLanguage = 'ru' | 'kk' | 'en';
 
-const levels = new Set(['grade_9', 'grade_10', 'grade_11', 'graduate', 'gap_year']);
+const levels = new Set(['grade_9', 'grade_10', 'grade_11', 'graduate', 'gap_year', 'college_student', 'college_graduate']);
+const educationGoals = new Set(['university', 'college', 'decide_after_grade_9']);
+const universityRoutes = new Set(['full', 'shortened_grant', 'shortened_paid']);
+const collegeFunding = new Set(['state_order', 'paid', 'either']);
 const fields = new Set(['cs_it', 'engineering', 'business_econ', 'medicine_bio', 'design_media', 'humanities_law', 'creative_arts', 'sports_tourism', 'military_security', 'agriculture_environment', 'aviation_transport']);
 const countries = new Set(['kz', 'eu_germany', 'eu_italy', 'eu_france', 'eu_netherlands', 'eu_uk', 'eu_finland', 'eu_sweden', 'eu_poland', 'eu_czech', 'eu_hungary', 'canada', 'australia', 'turkey', 'uae', 'china', 'japan', 'singapore', 'malaysia', 'hong_kong', 'usa', 'asia_korea']);
 const scopes = new Set(['kz', 'international', 'both']);
@@ -64,11 +68,15 @@ function parseProfile(value: unknown): UserProfile | null {
     || !isEnumList(countries, value.targetCountries, 24)
     || (value.gpaScale === '4.0' && value.gpa > 4)
     || (value.admissionScope !== undefined && !isEnum(scopes, value.admissionScope))
+    || (value.educationGoal !== undefined && !isEnum(educationGoals, value.educationGoal))
+    || (value.universityRouteVariant !== undefined && !isEnum(universityRoutes, value.universityRouteVariant))
+    || (value.collegeFundingIntent !== undefined && !isEnum(collegeFunding, value.collegeFundingIntent))
     || (value.entCombination !== undefined && !isEnum(entCombinations, value.entCombination))
     || !isEnum(budgets, value.budget)
     || !isNullableScore(exams.ielts, 0, 9)
     || !isNullableScore(exams.sat, 400, 1600)
     || !isNullableScore(exams.ent, 0, 140)
+    || (exams.tvetUnt !== undefined && !isNullableScore(exams.tvetUnt, 0, 70))
     || !isNullableScore(exams.toefl, 0, 120)
     || !isNullableScore(exams.duolingo, 10, 160)
     || additionalExams === null
@@ -80,6 +88,9 @@ function parseProfile(value: unknown): UserProfile | null {
   return {
     name: value.name,
     level: value.level as UserProfile['level'],
+    educationGoal: value.educationGoal as UserProfile['educationGoal'],
+    universityRouteVariant: value.universityRouteVariant as UserProfile['universityRouteVariant'],
+    collegeFundingIntent: value.collegeFundingIntent as UserProfile['collegeFundingIntent'],
     targetYear: value.targetYear,
     fields: value.fields as UserProfile['fields'],
     gpa: value.gpa,
@@ -91,6 +102,7 @@ function parseProfile(value: unknown): UserProfile | null {
     ielts: exams.ielts as number | null,
     sat: exams.sat as number | null,
     ent: exams.ent as number | null,
+    tvetUntScore: exams.tvetUnt as number | null | undefined,
     toefl: exams.toefl as number | null,
     duolingo: exams.duolingo as number | null,
     additionalExams,
@@ -105,10 +117,20 @@ function requestedRecommendationIds(value: unknown) {
   return value.flatMap(item => isRecord(item) && typeof item.id === 'string' ? [item.id] : []).slice(0, 8);
 }
 
+const roadmapCategories = new Set(['exams', 'documents', 'finance', 'activities']);
+const roadmapPriorities = new Set(['critical', 'important', 'recommended']);
+const strictDate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return year >= 2020 && year <= 2045 && date.toISOString().slice(0, 10) === value;
+};
+
 function requestedRoadmapState(value: unknown) {
-  if (!Array.isArray(value)) return { universityIds: [] as string[], completedTaskIds: new Set<string>() };
+  if (!Array.isArray(value)) return { universityIds: [] as string[], completedTaskIds: new Set<string>(), userTasks: [] as RoadmapTask[] };
   const universityIds: string[] = [];
   const completedTaskIds = new Set<string>();
+  const userTasks: RoadmapTask[] = [];
   value.slice(0, 80).forEach(item => {
     if (!isRecord(item)) return;
     if (typeof item.relatedUniversityId === 'string' && item.relatedUniversityId.length <= 100) {
@@ -117,8 +139,34 @@ function requestedRoadmapState(value: unknown) {
     if (item.isCompleted === true && typeof item.id === 'string' && item.id.length <= 160) {
       completedTaskIds.add(item.id);
     }
+    if (userTasks.length < 8
+      && item.origin === 'user'
+      && typeof item.id === 'string' && /^user-roadmap-[a-z0-9-]{8,90}$/i.test(item.id)
+      && typeof item.title === 'string' && item.title.trim().length > 0 && item.title.length <= 120
+      && (item.description === undefined || (typeof item.description === 'string' && item.description.length <= 600))
+      && strictDate(item.dueDate)
+      && isEnum(roadmapCategories, item.category)
+      && isEnum(roadmapPriorities, item.priority)) {
+      const month = Number(item.dueDate.slice(5, 7));
+      const quarter = month >= 9 && month <= 11 ? 'Q1' : month === 12 || month <= 2 ? 'Q2' : month <= 5 ? 'Q3' : 'Q4';
+      userTasks.push({
+        id: item.id,
+        title: item.title.trim(),
+        description: typeof item.description === 'string' ? item.description.trim() : '',
+        dueDate: item.dueDate,
+        dueLabel: item.dueDate,
+        quarter,
+        quarterTitle: quarter,
+        category: item.category as RoadmapTask['category'],
+        priority: item.priority as RoadmapTask['priority'],
+        dateKind: 'planning_target',
+        origin: 'user',
+        isEditable: true,
+        isCompleted: item.isCompleted === true,
+      });
+    }
   });
-  return { universityIds: [...new Set(universityIds)], completedTaskIds };
+  return { universityIds: [...new Set(universityIds)], completedTaskIds, userTasks };
 }
 
 function personalization(value: unknown) {
@@ -168,8 +216,8 @@ function catalogOnlyRecommendation(university: (typeof UNIVERSITIES)[number], ta
 
 /**
  * Rebuilds every institution fact, score and source from the server-owned
- * catalogue. Browser context is used only for the applicant's own data and
- * local task completion state.
+ * catalogue. Browser context is used only for the applicant's own data,
+ * local task completion state and tightly bounded user-authored planning tasks.
  */
 export function buildTrustedAdmissionsContext(context: SafeContext, language: AppLanguage): SafeContext {
   const profile = parseProfile(context.profile);
@@ -177,6 +225,27 @@ export function buildTrustedAdmissionsContext(context: SafeContext, language: Ap
     // Fail closed. A malformed browser profile must never turn arbitrary
     // client fields, roadmap text or numbers into server-grounded evidence.
     return {};
+  }
+
+  const goal = profile.educationGoal ?? 'university';
+  const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full';
+  const roadmapState = requestedRoadmapState(context.roadmap);
+  if (goal !== 'university' || isShortenedTipo) {
+    const computedCollege = goal === 'university' ? [] : computeCollegeRecommendations(profile, language);
+    const requestedIds = requestedRecommendationIds(context.recommendations);
+    const selectedCollege = requestedIds.length
+      ? computedCollege.filter(item => requestedIds.includes(item.pathway.id)).slice(0, 8)
+      : computedCollege.slice(0, 8);
+    const diagnostics = isShortenedTipo
+      ? generateTipoDiagnostics(profile, language)
+      : goal === 'decide_after_grade_9'
+        ? generateGrade9DecisionDiagnostics(profile, language)
+        : generateCollegeDiagnostics(profile, computedCollege, language);
+    const generated = generatePersonalRoadmap(profile, [], [], language, selectedCollege.map(item => item.pathway.id))
+      .map(task => ({ ...task, origin: task.dateKind === 'source_deadline' ? 'official' as const : 'system' as const, isCompleted: roadmapState.completedTaskIds.has(task.id) }));
+    const trustedRoadmap = [...generated, ...roadmapState.userTasks.map(task => ({ ...task, isCompleted: roadmapState.completedTaskIds.has(task.id) }))];
+    return buildAdmissionsAiContext(profile, diagnostics, [], trustedRoadmap, language, personalization(context.profile), selectedCollege);
   }
 
   const computed = computeRecommendations(profile, UNIVERSITIES, language);
@@ -188,14 +257,14 @@ export function buildTrustedAdmissionsContext(context: SafeContext, language: Ap
   const selected = (requested.length ? requested.map(id => byId.get(id)).filter(Boolean) : computed.slice(0, 8))
     .slice(0, 8) as typeof computed;
   const diagnostics = generateDiagnostics(profile, computed, language);
-  const roadmapState = requestedRoadmapState(context.roadmap);
   const roadmapUniversityIds = roadmapState.universityIds.filter(id => byId.has(id)).slice(0, 8);
-  const trustedRoadmap = generatePersonalRoadmap(
+  const generatedRoadmap = generatePersonalRoadmap(
     profile,
     computed,
     roadmapUniversityIds.length ? roadmapUniversityIds : selected.map(item => item.university.id),
     language,
-  ).map(task => ({ ...task, isCompleted: roadmapState.completedTaskIds.has(task.id) }));
+  ).map(task => ({ ...task, origin: task.dateKind === 'source_deadline' ? 'official' as const : 'system' as const, isCompleted: roadmapState.completedTaskIds.has(task.id) }));
+  const trustedRoadmap = [...generatedRoadmap, ...roadmapState.userTasks.map(task => ({ ...task, isCompleted: roadmapState.completedTaskIds.has(task.id) }))];
   const trusted = buildAdmissionsAiContext(profile, diagnostics, selected, trustedRoadmap, language, personalization(context.profile));
   const focusUniversity = context.focusUniversityId
     ? UNIVERSITIES.find(university => university.id === context.focusUniversityId)
