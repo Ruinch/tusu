@@ -14,6 +14,15 @@ type CampusInstitution = {
   city?: string;
   country?: string;
   country_name?: string;
+  official_domain?: string;
+  match_kind?: 'exact' | 'best_wikidata' | 'name' | 'similar';
+  matched_alias?: string;
+};
+
+type CampusSearchResult = {
+  items: CampusInstitution[];
+  ambiguous: boolean;
+  warning: boolean;
 };
 
 type CampusAsset = {
@@ -61,6 +70,11 @@ type CampusAnswer = {
 // required.
 const API_BASE = '';
 const CATEGORY_ORDER = ['all', 'campus', 'dormitory', 'classroom', 'library', 'sports', 'laboratories', 'student_life', 'city', 'unknown'];
+const POPULAR_SEARCHES: Record<AppLanguage, string[]> = {
+  ru: ['КазНУ', 'NU', 'AITU', 'MIT'],
+  kk: ['ҚазҰУ', 'NU', 'AITU', 'MIT'],
+  en: ['KazNU', 'NU', 'AITU', 'MIT'],
+};
 
 const TRUST_STYLE = {
   high: { className: 'border-emerald-900 bg-emerald-950/70 text-emerald-200', Icon: CheckCircle2 },
@@ -76,7 +90,7 @@ const CAMPUS_COPY = {
     noMaterialsTitle: 'Проверенных фотографий пока нет', noMaterialsText: 'Это не оценка университета. Atlas нашёл его в реестре, но не нашёл фотографий одновременно с открытой лицензией и достаточными основаниями. Можно открыть сайт вуза, повторить проверку позже или выбрать другой вариант.', sourceIncompleteTitle: 'Проверка источников не завершена', sourceIncompleteText: 'Atlas подтвердил университет в открытом реестре, но часть источников не ответила, поэтому безопасно показать фотографии пока нельзя. Откройте сайт из реестра или повторите проверку позже.', openWebsite: 'Открыть сайт вуза', openRegistry: 'Запись в открытом реестре', chooseAnother: 'Выбрать другой вуз', partialTitle: 'Показаны доступные проверенные материалы', partialText: 'Часть открытых источников временно не ответила. Мы не заполняем пропуски неподтверждёнными фото.',
     assetAlt: 'Материал кампуса', material: 'Материал', openMaterial: 'Материал из открытого источника', authorUnknown: 'Автор не указан', licensePending: 'Лицензия уточняется', checkSource: 'Проверить источник',
     searchError: 'Не удалось выполнить поиск. Попробуйте ещё раз.', profileError: 'Не удалось собрать профиль университета. Попробуйте ещё раз.', registryError: 'Не удалось найти университет в открытом реестре.', noAnswer: 'В собранных источниках ответа нет.', answerError: 'Не удалось получить ответ из собранных источников.', compareError: 'Сравнение сейчас недоступно. Попробуйте ещё раз.',
-    back: 'К маршруту поступления', kicker: '// TYSU ATLAS · КАМПУСЫ', hero: 'Университет — не только требования. Посмотрите, где вы будете учиться.', intro: 'TYSU Atlas собирает проверяемый визуальный профиль: кампус, общежития и студенческая жизнь — с первоисточником и лицензией у каждого кадра.', openLicenses: 'Открытые лицензии', evidenceVisible: 'Основания видны', search: 'НАЙТИ УНИВЕРСИТЕТ', searchHint: 'Выберите вуз вручную: у организаций могут совпадать названия.',
+    back: 'К маршруту поступления', kicker: '// TYSU ATLAS · КАМПУСЫ', hero: 'Университет — не только требования. Посмотрите, где вы будете учиться.', intro: 'TYSU Atlas собирает проверяемый визуальный профиль: кампус, общежития и студенческая жизнь — с первоисточником и лицензией у каждого кадра.', openLicenses: 'Открытые лицензии', evidenceVisible: 'Основания видны', search: 'НАЙТИ УНИВЕРСИТЕТ', searchHint: 'Ищите по полному названию, сокращению, русскому или казахскому варианту.', popularSearches: 'Быстрый поиск', searching: 'Ищем по ROR и Wikidata…', noSearchResults: 'Ничего не найдено. Введите полное официальное название вуза или добавьте город.', refineSearch: 'Найдено несколько организаций — выберите нужную по городу и домену.', registryWarning: 'Реестр ответил не полностью. Показаны найденные совпадения; поиск можно повторить.', bestMatch: 'Лучшее совпадение', exactMatch: 'Точное совпадение', matchedAs: 'Совпало с названием',
     loading: 'Собираем проверяемый профиль', loadingText: 'Ищем лицензированные материалы и не подменяем отсутствующие данные догадками.', previewAlt: 'Предпросмотр кампуса', visualProfile: '// ВИЗУАЛЬНЫЙ ПРОФИЛЬ', partial: 'Профиль собран частично', complete: 'Профиль собран', refresh: 'Обновить', sections: 'РАЗДЕЛЫ ПРОФИЛЯ', sectionHint: 'Городские кадры не считаются фотографиями кампуса. Пустой раздел и недоступный источник — разные состояния.', frames: '// КАДРЫ И КОНТЕКСТ', hideWeak: 'Скрыть слабые основания', showWeak: (count: number) => `Показать слабые (${count})`, materials: (count: number) => `${count} материалов`, hiddenWeak: 'Слабые кадры скрыты по умолчанию: у них недостаточно независимых оснований. Их можно открыть вручную.', emptySection: 'В этом разделе нет подтверждённых кадров', emptySectionText: 'Можно включить материалы со слабыми основаниями или выбрать другой раздел.', showWeakAction: 'Показать слабые основания →',
     coverage: '// ПОЛНОТА ИСТОЧНИКОВ', found: 'Что удалось найти', funnel: '// КАК ОТОБРАНЫ КАДРЫ', funnelTitle: 'Воронка проверки', funnelLabels: ['Кандидаты', 'С лицензией', 'Повторы исключены', 'Требуют проверки'], transparency: '// ПРОЗРАЧНОСТЬ ОТБОРА', notShown: (count: number) => `Не показано в галерее: ${count}`, notShownText: 'Фото без лицензии, повторы и нерелевантные кадры не попадают в подборку.', rejectedLabels: ['Без открытой лицензии', 'Повторы', 'Сняты визуальной проверкой'], untitled: 'Кадр без названия', source: 'Источник',
     askKicker: '// СПРОСИТЕ О ВУЗЕ', askTitle: 'Ответ только из собранных источников', askPlaceholder: 'Например: есть ли общежитие?', ask: 'Спросить', answerSources: 'Источники ответа', compareKicker: '// СРАВНЕНИЕ ПОКРЫТИЯ', compareTitle: 'Сравнить ещё один вуз', comparePlaceholder: 'Введите другой университет', compareCaution: 'Сравнивайте осторожно: один из профилей собран неполностью.', compareSame: 'Оба профиля собраны одной методикой.', section: 'Раздел',
@@ -89,7 +103,7 @@ const CAMPUS_COPY = {
     noMaterialsTitle: 'Расталған фотосуреттер әзірге жоқ', noMaterialsText: 'Бұл университетке берілген баға емес. Atlas университетті тізілімнен тапты, бірақ ашық лицензиясы және жеткілікті негізі бар фотосурет таба алмады. Университет сайтын ашуға, тексеруді кейін қайталауға немесе басқа нұсқаны таңдауға болады.', sourceIncompleteTitle: 'Дереккөздерді тексеру аяқталмады', sourceIncompleteText: 'Atlas университетті ашық тізілімнен растады, бірақ кейбір дереккөздер жауап бермеді. Сондықтан фотосуреттерді қауіпсіз көрсету әзірге мүмкін емес. Тізілімдегі сайтты ашыңыз немесе тексеруді кейін қайталаңыз.', openWebsite: 'Университет сайтын ашу', openRegistry: 'Ашық тізілімдегі жазба', chooseAnother: 'Басқа университетті таңдау', partialTitle: 'Қолжетімді тексерілген материалдар көрсетілді', partialText: 'Кейбір ашық дереккөздер уақытша жауап бермеді. Бос орынды расталмаған фотомен толтырмаймыз.',
     assetAlt: 'Кампус материалы', material: 'Материал', openMaterial: 'Ашық дереккөз материалы', authorUnknown: 'Автор көрсетілмеген', licensePending: 'Лицензия нақтылануда', checkSource: 'Дереккөзді тексеру',
     searchError: 'Іздеу орындалмады. Қайта көріңіз.', profileError: 'Университет профилін жинау мүмкін болмады. Қайта көріңіз.', registryError: 'Университет ашық тізілімнен табылмады.', noAnswer: 'Жиналған дереккөздерде жауап жоқ.', answerError: 'Жиналған дереккөздерден жауап алу мүмкін болмады.', compareError: 'Салыстыру қазір қолжетімсіз. Қайта көріңіз.',
-    back: 'Оқуға түсу бағытына оралу', kicker: '// TYSU ATLAS · КАМПУСТАР', hero: 'Университет — тек талаптар емес. Қайда оқитыныңызды көріңіз.', intro: 'TYSU Atlas тексерілетін визуалды профильді жинайды: кампус, жатақхана және студенттік өмір — әр кадрдың бастапқы дереккөзі мен лицензиясы бар.', openLicenses: 'Ашық лицензиялар', evidenceVisible: 'Негіздер көрінеді', search: 'УНИВЕРСИТЕТТІ ТАБУ', searchHint: 'Университетті қолмен таңдаңыз: ұйым атаулары сәйкес келуі мүмкін.',
+    back: 'Оқуға түсу бағытына оралу', kicker: '// TYSU ATLAS · КАМПУСТАР', hero: 'Университет — тек талаптар емес. Қайда оқитыныңызды көріңіз.', intro: 'TYSU Atlas тексерілетін визуалды профильді жинайды: кампус, жатақхана және студенттік өмір — әр кадрдың бастапқы дереккөзі мен лицензиясы бар.', openLicenses: 'Ашық лицензиялар', evidenceVisible: 'Негіздер көрінеді', search: 'УНИВЕРСИТЕТТІ ТАБУ', searchHint: 'Толық атауы, қысқартуы, қазақша немесе орысша нұсқасы бойынша іздеңіз.', popularSearches: 'Жылдам іздеу', searching: 'ROR және Wikidata ішінен іздеп жатырмыз…', noSearchResults: 'Ештеңе табылмады. ЖОО-ның толық ресми атауын немесе қаланы енгізіңіз.', refineSearch: 'Бірнеше ұйым табылды — қала мен домен бойынша керегін таңдаңыз.', registryWarning: 'Тізілім толық жауап бермеді. Табылған сәйкестіктер көрсетілді; іздеуді қайталауға болады.', bestMatch: 'Үздік сәйкестік', exactMatch: 'Дәл сәйкестік', matchedAs: 'Осы атаумен сәйкес келді',
     loading: 'Тексерілетін профиль жиналуда', loadingText: 'Лицензияланған материалдарды іздейміз және жоқ деректі болжаммен толтырмаймыз.', previewAlt: 'Кампус алдын ала көрінісі', visualProfile: '// ВИЗУАЛДЫ ПРОФИЛЬ', partial: 'Профиль ішінара жиналды', complete: 'Профиль жиналды', refresh: 'Жаңарту', sections: 'ПРОФИЛЬ БӨЛІМДЕРІ', sectionHint: 'Қала кадрлары кампус фотосы болып саналмайды. Бос бөлім мен қолжетімсіз дереккөз — екі бөлек жағдай.', frames: '// КАДРЛАР ЖӘНЕ КОНТЕКСТ', hideWeak: 'Әлсіз негіздерді жасыру', showWeak: (count: number) => `Әлсіздерін көрсету (${count})`, materials: (count: number) => `${count} материал`, hiddenWeak: 'Негізі жеткіліксіз кадрлар әдепкіде жасырылған. Оларды қолмен ашуға болады.', emptySection: 'Бұл бөлімде расталған кадр жоқ', emptySectionText: 'Негізі әлсіз материалдарды қосыңыз немесе басқа бөлімді таңдаңыз.', showWeakAction: 'Әлсіз негіздерді көрсету →',
     coverage: '// ДЕРЕККӨЗДЕР ТОЛЫҚТЫҒЫ', found: 'Не табылды', funnel: '// КАДРЛАР ҚАЛАЙ ТАҢДАЛДЫ', funnelTitle: 'Тексеру сүзгісі', funnelLabels: ['Кандидаттар', 'Лицензиясы бар', 'Қайталанғаны алынды', 'Тексеру қажет'], transparency: '// ІРІКТЕУ АШЫҚТЫҒЫ', notShown: (count: number) => `Галереяда көрсетілмеді: ${count}`, notShownText: 'Лицензиясыз фото, қайталау және қатысы жоқ кадрлар іріктеуге кірмейді.', rejectedLabels: ['Ашық лицензиясыз', 'Қайталаулар', 'Визуалды тексеруден өтпеді'], untitled: 'Атаусыз кадр', source: 'Дереккөз',
     askKicker: '// УНИВЕРСИТЕТ ТУРАЛЫ СҰРАҢЫЗ', askTitle: 'Жауап тек жиналған дереккөздерден', askPlaceholder: 'Мысалы: жатақхана бар ма?', ask: 'Сұрау', answerSources: 'Жауап дереккөздері', compareKicker: '// ҚАМТУДЫ САЛЫСТЫРУ', compareTitle: 'Тағы бір университетті салыстыру', comparePlaceholder: 'Басқа университетті енгізіңіз', compareCaution: 'Абайлап салыстырыңыз: профильдердің бірі толық жиналмаған.', compareSame: 'Екі профиль де бір әдіспен жиналды.', section: 'Бөлім',
@@ -102,7 +116,7 @@ const CAMPUS_COPY = {
     noMaterialsTitle: 'No verified campus photos yet', noMaterialsText: 'This is not a rating of the university. Atlas found the institution in the registry, but found no photos with both an open licence and sufficient evidence. Open the university website, try again later, or choose another option.', sourceIncompleteTitle: 'Source check is incomplete', sourceIncompleteText: 'Atlas verified the institution’s open-registry record, but some sources did not respond, so no photos can be shown safely yet. Open the registered website or try the check again later.', openWebsite: 'Open university website', openRegistry: 'Open-registry record', chooseAnother: 'Choose another university', partialTitle: 'Available verified material is shown', partialText: 'Some open sources did not respond. We do not fill gaps with unverified images.',
     assetAlt: 'Campus material', material: 'Material', openMaterial: 'Material from an open source', authorUnknown: 'Author not stated', licensePending: 'Licence pending review', checkSource: 'Check source',
     searchError: 'Search failed. Please try again.', profileError: 'The university profile could not be built. Please try again.', registryError: 'The university could not be found in the open registry.', noAnswer: 'The collected sources do not contain an answer.', answerError: 'An answer could not be produced from the collected sources.', compareError: 'Comparison is unavailable right now. Please try again.',
-    back: 'Back to admissions route', kicker: '// TYSU ATLAS · CAMPUSES', hero: 'A university is more than requirements. See where you may study.', intro: 'TYSU Atlas builds a verifiable visual profile of the campus, dorms and student life, with an original source and licence for every image.', openLicenses: 'Open licences', evidenceVisible: 'Evidence is visible', search: 'FIND A UNIVERSITY', searchHint: 'Choose the university manually because organisations may share similar names.',
+    back: 'Back to admissions route', kicker: '// TYSU ATLAS · CAMPUSES', hero: 'A university is more than requirements. See where you may study.', intro: 'TYSU Atlas builds a verifiable visual profile of the campus, dorms and student life, with an original source and licence for every image.', openLicenses: 'Open licences', evidenceVisible: 'Evidence is visible', search: 'FIND A UNIVERSITY', searchHint: 'Search by full name, acronym, or a Russian or Kazakh name variant.', popularSearches: 'Quick search', searching: 'Searching ROR and Wikidata…', noSearchResults: 'No matches found. Try the institution’s full official name or add its city.', refineSearch: 'Several organisations matched — choose the right city and domain.', registryWarning: 'The registry returned a partial response. Showing available matches; you can retry the search.', bestMatch: 'Best match', exactMatch: 'Exact match', matchedAs: 'Matched name',
     loading: 'Building a verifiable profile', loadingText: 'We look for licensed material and never replace missing data with guesses.', previewAlt: 'Campus preview', visualProfile: '// VISUAL PROFILE', partial: 'Profile partially complete', complete: 'Profile complete', refresh: 'Refresh', sections: 'PROFILE SECTIONS', sectionHint: 'City images are not counted as campus images. An empty section and an unavailable source are different states.', frames: '// IMAGES AND CONTEXT', hideWeak: 'Hide weak evidence', showWeak: (count: number) => `Show weak (${count})`, materials: (count: number) => `${count} materials`, hiddenWeak: 'Images with insufficient independent evidence are hidden by default. You can reveal them manually.', emptySection: 'No verified images in this section', emptySectionText: 'Show material with weak evidence or choose another section.', showWeakAction: 'Show weak evidence →',
     coverage: '// SOURCE COVERAGE', found: 'What was found', funnel: '// HOW IMAGES WERE SELECTED', funnelTitle: 'Verification funnel', funnelLabels: ['Candidates', 'Licensed', 'Duplicates removed', 'Needs review'], transparency: '// SELECTION TRANSPARENCY', notShown: (count: number) => `Not shown in the gallery: ${count}`, notShownText: 'Unlicensed, duplicate and irrelevant images are excluded.', rejectedLabels: ['No open licence', 'Duplicates', 'Rejected by visual review'], untitled: 'Untitled image', source: 'Source',
     askKicker: '// ASK ABOUT THE UNIVERSITY', askTitle: 'Answers only from collected sources', askPlaceholder: 'For example: are dormitories available?', ask: 'Ask', answerSources: 'Answer sources', compareKicker: '// COVERAGE COMPARISON', compareTitle: 'Compare another university', comparePlaceholder: 'Enter another university', compareCaution: 'Compare carefully: one profile is incomplete.', compareSame: 'Both profiles were built with the same method.', section: 'Section',
@@ -110,22 +124,31 @@ const CAMPUS_COPY = {
   },
 } satisfies Record<AppLanguage, Record<string, unknown>>;
 
-async function campusApi<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`);
+async function campusApi<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, { signal });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.detail || payload.error || 'CAMPUS_SERVICE_UNAVAILABLE');
   return payload as T;
 }
 
-function getInstitutions(data: unknown, fallbackName: string): CampusInstitution[] {
+function getInstitutionSearch(data: unknown, fallbackName: string): CampusSearchResult {
   const record = data as Record<string, unknown>;
   const items = (record.items || record.results || record.institutions || []) as Array<Record<string, unknown>>;
-  return items.map(item => ({
+  return {
+    items: items.map(item => ({
     ror_id: String(item.ror_id || item.id || ''), name: String(item.name || item.title || fallbackName),
     city: typeof item.city === 'string' ? item.city : undefined,
     country: typeof item.country === 'string' ? item.country : undefined,
-    country_name: typeof item.country_name === 'string' ? item.country_name : undefined
-  })).filter(item => item.ror_id);
+    country_name: typeof item.country_name === 'string' ? item.country_name : undefined,
+    official_domain: typeof item.official_domain === 'string' ? item.official_domain : undefined,
+    match_kind: ['exact', 'best_wikidata', 'name', 'similar'].includes(String(item.match_kind))
+      ? item.match_kind as CampusInstitution['match_kind']
+      : undefined,
+    matched_alias: typeof item.matched_alias === 'string' ? item.matched_alias : undefined,
+    })).filter(item => item.ror_id),
+    ambiguous: record.ambiguous === true,
+    warning: typeof record.warning === 'string' && record.warning.length > 0,
+  };
 }
 
 function safeHttpsSourceUrl(value: unknown) {
@@ -213,67 +236,124 @@ export const CampusExplorer: React.FC = () => {
   const [compareResults, setCompareResults] = useState<CampusInstitution[]>([]);
   const [comparison, setComparison] = useState<Record<string, unknown> | null>(null);
   const [showLowConfidence, setShowLowConfidence] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchAmbiguous, setSearchAmbiguous] = useState(false);
+  const [searchWarning, setSearchWarning] = useState(false);
+  const [activeResultIndex, setActiveResultIndex] = useState(-1);
   useModalAccessibility(Boolean(selectedAsset), () => setSelectedAsset(null));
-  const busyRef = useRef(busy);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const profileAbortRef = useRef<AbortController | null>(null);
+  const profileRequestRef = useRef(0);
+  const selectedQueryRef = useRef<string | null>(null);
 
   useEffect(() => {
-    busyRef.current = busy;
-  }, [busy]);
-
-  useEffect(() => {
+    const trimmed = query.trim();
+    if (selectedQueryRef.current === trimmed) {
+      selectedQueryRef.current = null;
+      setSearching(false);
+      return;
+    }
+    if (trimmed.length < 2) {
+      setResults([]);
+      setSearchAmbiguous(false);
+      setSearchWarning(false);
+      setSearching(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearching(true);
     const timer = window.setTimeout(async () => {
-      if (busyRef.current) return;
-      if (query.trim().length < 2) { setResults([]); return; }
-      try { setResults(getInstitutions(await campusApi(`/api/search/suggest?q=${encodeURIComponent(query.trim())}`), copy.university)); setError(''); }
-      catch (reason) { setError(userFacingError(reason, copy.searchError, copy)); }
+      try {
+        const search = getInstitutionSearch(
+          await campusApi(`/api/search/suggest?q=${encodeURIComponent(trimmed)}`, controller.signal),
+          copy.university,
+        );
+        if (controller.signal.aborted) return;
+        setResults(search.items);
+        setSearchAmbiguous(search.ambiguous);
+        setSearchWarning(search.warning);
+        setActiveResultIndex(search.items.length ? 0 : -1);
+        setError('');
+      } catch (reason) {
+        if (!controller.signal.aborted) setError(userFacingError(reason, copy.searchError, copy));
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
     }, 260);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, copy]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       if (compareQuery.trim().length < 2) { setCompareResults([]); return; }
-      try { setCompareResults(getInstitutions(await campusApi(`/api/search/suggest?q=${encodeURIComponent(compareQuery.trim())}`), copy.university)); }
-      catch { setCompareResults([]); }
+      try {
+        const search = getInstitutionSearch(
+          await campusApi(`/api/search/suggest?q=${encodeURIComponent(compareQuery.trim())}`, controller.signal),
+          copy.university,
+        );
+        if (!controller.signal.aborted) setCompareResults(search.items);
+      } catch { if (!controller.signal.aborted) setCompareResults([]); }
     }, 260);
-    return () => window.clearTimeout(timer);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [compareQuery, copy]);
 
-  const allFilteredAssets = useMemo(() => (profile?.assets || preview).filter(asset => filter === 'all' || (asset.category || 'unknown') === filter), [profile, preview, filter]);
+  const allFilteredAssets = useMemo(() => (profile?.assets?.length ? profile.assets : preview).filter(asset => filter === 'all' || (asset.category || 'unknown') === filter), [profile, preview, filter]);
   const visibleAssets = useMemo(() => allFilteredAssets.filter(asset => showLowConfidence || getTrust(asset) !== 'low'), [allFilteredAssets, showLowConfidence]);
   const hiddenLowConfidenceCount = allFilteredAssets.length - visibleAssets.length;
   const coverage = profile?.coverage || {};
 
   const chooseInstitution = async (institution: CampusInstitution, refresh = false) => {
-    setBusy(true); setError(''); setProfile(null); setPreview([]); setResults([]); setQuery(institution.name); setFilter('all'); setComparison(null); setAnswer(null);
+    profileAbortRef.current?.abort();
+    const controller = new AbortController();
+    profileAbortRef.current = controller;
+    const requestId = ++profileRequestRef.current;
+    selectedQueryRef.current = institution.name;
+    setBusy(true); setSearching(false); setError(''); setProfile(null); setPreview([]); setResults([]); setQuery(institution.name); setFilter('all'); setComparison(null); setAnswer(null);
+    setSearchAmbiguous(false); setSearchWarning(false); setActiveResultIndex(-1);
     const profilePath = `/api/profiles/${encodeURIComponent(institution.ror_id)}${refresh ? '?refresh=true' : ''}`;
-    const previewRequest = campusApi<{ assets?: CampusAsset[] }>(`/api/profiles/${encodeURIComponent(institution.ror_id)}/preview`)
-      .then(data => setPreview(data.assets || [])).catch(() => undefined);
     try {
-      const data = await campusApi<CampusProfile>(profilePath);
-      setProfile(data);
+      // One cold research job is more reliable than racing preview and full
+      // pipelines against the same public Wikimedia/ROR limits.
+      const data = await campusApi<CampusProfile>(profilePath, controller.signal);
+      if (requestId === profileRequestRef.current && !controller.signal.aborted) setProfile(data);
     } catch (reason) {
-      setError(userFacingError(reason, copy.profileError, copy));
-    } finally { await previewRequest; setBusy(false); }
+      if (!controller.signal.aborted && requestId === profileRequestRef.current) {
+        setError(userFacingError(reason, copy.profileError, copy));
+      }
+    } finally {
+      if (requestId === profileRequestRef.current) setBusy(false);
+    }
   };
 
   useEffect(() => {
     if (!campusTarget?.name) return;
-    let cancelled = false;
+    const controller = new AbortController();
     setBusy(true);
+    selectedQueryRef.current = campusTarget.name;
     setQuery(campusTarget.name);
-    campusApi(`/api/search/suggest?q=${encodeURIComponent(campusTarget.name)}`)
+    campusApi(`/api/search/suggest?q=${encodeURIComponent(campusTarget.name)}`, controller.signal)
       .then(data => {
-        if (cancelled) return;
-        const candidates = getInstitutions(data, copy.university);
+        if (controller.signal.aborted) return;
+        const search = getInstitutionSearch(data, copy.university);
+        const candidates = search.items;
         const normalizedName = campusTarget.name.trim().toLocaleLowerCase();
-        const matching = candidates.find(item => item.name.trim().toLocaleLowerCase() === normalizedName && (!campusTarget.city || item.city?.toLocaleLowerCase() === campusTarget.city.toLocaleLowerCase())) || candidates[0];
+        const matching = candidates.find(item => item.name.trim().toLocaleLowerCase() === normalizedName
+          && (!campusTarget.city || item.city?.toLocaleLowerCase() === campusTarget.city.toLocaleLowerCase()));
         if (matching) void chooseInstitution(matching);
-        else { setResults(candidates); setBusy(false); }
+        else {
+          setResults(candidates);
+          setSearchAmbiguous(search.ambiguous || candidates.length > 1);
+          setSearchWarning(search.warning);
+          setActiveResultIndex(candidates.length ? 0 : -1);
+          setBusy(false);
+        }
       })
-      .catch(reason => { if (!cancelled) { setError(userFacingError(reason, copy.registryError, copy)); setBusy(false); } });
-    return () => { cancelled = true; };
+      .catch(reason => { if (!controller.signal.aborted) { setError(userFacingError(reason, copy.registryError, copy)); setBusy(false); } });
+    return () => controller.abort();
   // The target changes only when navigation explicitly opens TYSU Atlas for a programme.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campusTarget?.name, campusTarget?.city, copy]);
@@ -306,7 +386,6 @@ export const CampusExplorer: React.FC = () => {
     if (!profile) return;
     setBusy(true); setError(''); setCompareQuery(''); setCompareResults([]);
     try {
-      await campusApi(`/api/profiles/${encodeURIComponent(institution.ror_id)}`);
       setComparison(await campusApi<Record<string, unknown>>(`/api/compare?left=${encodeURIComponent(profile.institution.ror_id)}&right=${encodeURIComponent(institution.ror_id)}`));
     } catch (reason) { setError(userFacingError(reason, copy.compareError, copy)); }
     finally { setBusy(false); }
@@ -325,12 +404,19 @@ export const CampusExplorer: React.FC = () => {
   const selectedTrust = selectedTrustKey ? TRUST_STYLE[selectedTrustKey] : null;
   const SelectedTrustIcon = selectedTrust?.Icon;
   const changeSearchQuery = (value: string) => {
+    profileAbortRef.current?.abort();
+    profileRequestRef.current += 1;
+    selectedQueryRef.current = null;
+    setBusy(false);
     setQuery(value);
     setProfile(null);
     setPreview([]);
     setResults([]);
     setError('');
     setComparison(null);
+    setSearchAmbiguous(false);
+    setSearchWarning(false);
+    setActiveResultIndex(-1);
   };
   const chooseAnotherInstitution = () => {
     changeSearchQuery('');
@@ -339,13 +425,80 @@ export const CampusExplorer: React.FC = () => {
       searchInputRef.current?.focus({ preventScroll: true });
     });
   };
+  const searchResultsOpen = results.length > 0 && !busy;
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!searchResultsOpen) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveResultIndex(index => Math.min(results.length - 1, index + 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveResultIndex(index => Math.max(0, index - 1));
+    } else if (event.key === 'Enter' && activeResultIndex >= 0) {
+      event.preventDefault();
+      void chooseInstitution(results[activeResultIndex]);
+    } else if (event.key === 'Escape') {
+      setResults([]);
+      setActiveResultIndex(-1);
+    }
+  };
 
   return <div className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
     <section className="punch-card overflow-visible rounded-3xl border border-zinc-800 bg-zinc-900/50">
       <div className="border-b border-zinc-800 px-3 py-2 sm:px-7 sm:py-4"><button type="button" onClick={() => setCampusExplorerOpen(false)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-semibold text-zinc-400 hover:bg-zinc-950/50 hover:text-zinc-100"><ArrowLeft className="h-4 w-4" />{copy.back}</button></div>
       <div className="grid gap-8 px-5 py-9 sm:px-8 lg:grid-cols-[1.08fr_.92fr] lg:py-12">
         <div><p className="punch-kicker">{copy.kicker}</p><h1 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-zinc-100 sm:text-5xl">{copy.hero}</h1><p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400">{copy.intro}</p><div className="mt-7 flex flex-wrap gap-3 text-xs text-zinc-400"><span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" />{copy.openLicenses}</span><span className="inline-flex items-center gap-2"><FileSearch className="h-4 w-4 text-emerald-400" />{copy.evidenceVisible}</span></div></div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 sm:p-5"><label htmlFor="campus-search" className="text-xs font-mono text-zinc-400">{copy.search}</label><div className="relative mt-3"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-500" /><input ref={searchInputRef} id="campus-search" value={query} onChange={event => changeSearchQuery(event.target.value)} placeholder="NU, MIT, KazNU, Kyoto University…" className="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-3 pl-10 pr-4 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-emerald-500" />{results.length > 0 && !busy && <div className="absolute z-20 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-zinc-700 bg-zinc-950 p-1 shadow-2xl">{results.map(item => <button type="button" key={item.ror_id} onClick={() => chooseInstitution(item)} className="block w-full rounded-lg px-3 py-3 text-left hover:bg-zinc-900"><span className="block text-sm font-semibold text-zinc-100">{item.name}</span><span className="mt-0.5 block text-xs text-zinc-500">{[item.city, item.country_name || item.country].filter(Boolean).join(' · ')}</span></button>)}</div>}</div><p className="mt-3 text-xs leading-relaxed text-zinc-500">{copy.searchHint}</p></div>
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 sm:p-5">
+          <label htmlFor="campus-search" className="text-xs font-mono text-zinc-400">{copy.search}</label>
+          <div className="relative mt-3">
+            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-zinc-500" />
+            <input
+              ref={searchInputRef}
+              id="campus-search"
+              value={query}
+              onChange={event => changeSearchQuery(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="NU, MIT, ҚазҰУ, Kyoto University…"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={searchResultsOpen}
+              aria-controls="campus-search-results"
+              aria-activedescendant={activeResultIndex >= 0 ? `campus-result-${activeResultIndex}` : undefined}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-3 pl-10 pr-10 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-emerald-500"
+            />
+            {searching && <LoaderCircle className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 animate-spin text-emerald-400" />}
+            {searchResultsOpen && <div id="campus-search-results" role="listbox" className="absolute z-20 mt-2 max-h-[min(18rem,40dvh)] w-full overscroll-contain overflow-auto rounded-xl border border-zinc-700 bg-zinc-950 p-1 shadow-2xl">
+              {results.map((item, index) => {
+                const matchLabel = item.match_kind === 'best_wikidata'
+                  ? copy.bestMatch
+                  : item.match_kind === 'exact'
+                    ? copy.exactMatch
+                    : null;
+                return <button
+                  type="button"
+                  id={`campus-result-${index}`}
+                  role="option"
+                  aria-selected={index === activeResultIndex}
+                  key={item.ror_id}
+                  onMouseEnter={() => setActiveResultIndex(index)}
+                  onClick={() => chooseInstitution(item)}
+                  className={`block w-full rounded-lg px-3 py-3 text-left transition ${index === activeResultIndex ? 'bg-zinc-900' : 'hover:bg-zinc-900'}`}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-semibold text-zinc-100">{item.name}</span>
+                    {matchLabel && <span className="shrink-0 rounded-full border border-emerald-900 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">{matchLabel}</span>}
+                  </span>
+                  <span className="mt-1 block text-xs text-zinc-500">{[item.city, item.country_name || item.country, item.official_domain].filter(Boolean).join(' · ')}</span>
+                  {item.matched_alias && <span className="mt-1 block text-[11px] text-zinc-600">{copy.matchedAs}: {item.matched_alias}</span>}
+                </button>;
+              })}
+            </div>}
+          </div>
+          {!query && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[11px] text-zinc-600">{copy.popularSearches}</span>{POPULAR_SEARCHES[language].map(term => <button type="button" key={term} onClick={() => changeSearchQuery(term)} className="min-h-9 rounded-full border border-zinc-800 px-3 text-xs font-semibold text-zinc-300 transition hover:border-emerald-700 hover:text-emerald-300">{term}</button>)}</div>}
+          <div aria-live="polite" className="mt-3 min-h-5 text-xs leading-relaxed text-zinc-500">
+            {searching ? copy.searching : searchWarning ? copy.registryWarning : searchAmbiguous && results.length > 1 ? copy.refineSearch : query.trim().length >= 2 && !busy && results.length === 0 && !error ? copy.noSearchResults : copy.searchHint}
+          </div>
+        </div>
       </div>
     </section>
 

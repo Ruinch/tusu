@@ -1078,7 +1078,7 @@ async def build_profile(
         "кандидатов хешировано (perceptual hash)."
     )
     # Multilingual reading of the words that accompany each photo (one batched
-    # OpenAI gpt-6-luna call). It fills "unknown" categories and demotes
+    # OpenAI gpt-6-luna (reasoning disabled) call. It fills "unknown" categories and demotes
     # captions that are about another organisation or a person; it adds no
     # independent evidence.
     triage_started = time.monotonic()

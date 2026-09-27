@@ -155,7 +155,7 @@ async function invoke(
   }
 }
 
-test('keeps the fixed low-cost Responses API contract', async () => {
+test('keeps the fixed Luna-none Responses API contract', async () => {
   const result = await invoke('contextual_chat', () => Response.json({
     status: 'completed',
     output: [{
@@ -178,7 +178,7 @@ test('keeps the fixed low-cost Responses API contract', async () => {
   assert.equal(result.warnings.length, 0);
 });
 
-test('researches comparison gaps with Luna web search and returns only provider-backed links', async () => {
+test('researches comparison gaps with Luna-none web search and returns only provider-backed links', async () => {
   const sourceUrl = 'https://nu.edu.kz/admissions/fees';
   const fields = {
     tuition: { basis: 'web_source', value: 'Published fee reference for the latest cycle', sourceUrl, sourceYear: 2026 },

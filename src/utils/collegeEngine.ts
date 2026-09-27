@@ -1,6 +1,6 @@
-import { COLLEGE_PATHWAYS } from '../data/collegePathways';
-import type { AppLanguage } from '../i18n/messages';
-import type { CollegeAdmissionRule, DiagnosticReport, ScoredCollegePathway, UserProfile } from '../types';
+import { COLLEGE_PATHWAYS } from '../data/collegePathways.js';
+import type { AppLanguage } from '../i18n/messages.js';
+import type { CollegeAdmissionRule, DiagnosticReport, ScoredCollegePathway, UserProfile } from '../types/index.js';
 
 const copy = {
   ru: {

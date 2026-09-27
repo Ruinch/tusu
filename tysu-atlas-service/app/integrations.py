@@ -112,9 +112,9 @@ class Sources:
             self.events.append({"provider": provider, "outcome": "error", "detail": detail, "elapsed_ms": int((time.monotonic()-start)*1000)})
             raise SourceError(provider, detail) from exc
 
-    async def ror_search_page(self, query: str, page: int = 1) -> dict[str, Any]:
+    async def ror_search_page(self, query: str, page: int = 1, *, exact_phrase: bool = True) -> dict[str, Any]:
         escaped = re.sub(r'([+\-=!(){}\[\]^"~*?:\\/|&<>])', r'\\\1', query.strip())
-        term = f'"{escaped}"' if ' ' in escaped else escaped
+        term = f'"{escaped}"' if exact_phrase and ' ' in escaped else escaped
         return await self.json("ror", "https://api.ror.org/v2/organizations", params={"query": term, "filter": "types:education", "page": page})
 
     async def ror_search(self, query: str) -> list[dict[str, Any]]:

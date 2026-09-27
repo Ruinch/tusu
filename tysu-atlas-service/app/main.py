@@ -149,7 +149,7 @@ async def integrations() -> dict[str, Any]:
             "Brave Search": bool(os.getenv("BRAVE_API_KEY")),
             "YouTube Data API": bool(os.getenv("YOUTUBE_API_KEY")),
             "openrouteservice": bool(os.getenv("OPENROUTESERVICE_API_KEY")),
-            "OpenAI AI (gpt-6-luna)": llm.configured(),
+            "OpenAI AI (gpt-6-luna, none)": llm.configured(),
             "Vision check (OpenAI)": vision.provider() and f"{vision.provider()}:{vision.model_name()}",
             "AI caption triage (text)": triage.configured() and triage.model_name(),
             "Text AI model": llm.MODEL if llm.configured() else False,
@@ -272,7 +272,11 @@ async def _build(ror_id: str, cached: dict[str, Any] | None) -> dict[str, Any]:
             build_profile(sources, record, started=started, deadline=deadline),
             timeout=max(1.0, deadline + 3 - time.monotonic()),
         )
-        if not result["assets"] and result["warnings"]:
+        # Do not cache a zero-result profile caused by unavailable providers,
+        # so the next visit can retry. A complete, genuinely empty result is
+        # still useful and may be cached instead of hammering public sources on
+        # every open merely because it carries an informational warning.
+        if not result["assets"] and result.get("incomplete_sources"):
             if cached and cached["assets"]:
                 cached["from_cache"] = True
                 cached.setdefault("warnings", []).append("Новые источники временно недоступны; показана сохранённая версия")

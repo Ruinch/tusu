@@ -1,9 +1,10 @@
 """Single, low-cost text-model path for TYSU Atlas.
 
 All generated text goes through the OpenAI Responses API and the fixed
-``gpt-6-luna`` model. There are deliberately no model or provider environment
+``gpt-6-luna`` model with reasoning disabled. There are deliberately no model
+or provider environment
 overrides: deployment configuration can enable the feature with a server-side
-``OPENAI_API_KEY``, but cannot silently switch Atlas to a more expensive model.
+``OPENAI_API_KEY``, but cannot silently switch Atlas to another model.
 """
 
 from __future__ import annotations
