@@ -2,6 +2,7 @@
 from __future__ import annotations
 import os
 import json
+import re
 from pathlib import Path
 import httpx
 from typing import Any
@@ -13,7 +14,14 @@ POINTS = {
  '05jnvbc31': {'name':'Astana IT University, EXPO','lat':51.0908607,'lon':71.4184149,'precision':'osm_named_point','source_url':'https://www.openstreetmap.org/node/10575843769','source_label':'OpenStreetMap: точка с названием Astana IT University, блок C1','official_map':'https://astanait.edu.kz/ru/contacts','address':'55/11 Mangilik El Avenue, EXPO Business Center, C1','address_source':'https://astanait.edu.kz/ru/contacts'},
  '00b30xv10': {'name':'University of Pennsylvania','lat':39.951944,'lon':-75.193611,'precision':'institution_point','source_url':'https://www.wikidata.org/wiki/Q49117','source_label':'Wikidata: координата университета','official_map':'https://facilities.upenn.edu/maps/printable-maps','address':'Philadelphia, Pennsylvania','address_source':'https://facilities.upenn.edu/maps/locations'},
 }
-PRECISION_TEXT = {'institution_point':'Точка университета по Wikidata; не граница участка и не координата каждого корпуса.','osm_named_point':'Именованная точка OSM рядом с официальным адресом; не граница здания и не подтверждённый вход.','city_centroid':'Центр города из ROR/GeoNames; расположение кампуса неизвестно.'}
+PRECISION_TEXT = {
+ 'institution_point':'Точка организации по Wikidata; не граница участка и не координата каждого корпуса.',
+ 'headquarters_point':'Точка штаб-квартиры по Wikidata; не граница участка и не подтверждённый вход.',
+ 'buildings_point':'Расчётная точка по зданиям Wikidata; не официальный вход.',
+ 'official_registry_point':'Точка опубликована в официальной карте организаций ТиПО; не граница участка и не подтверждённый вход.',
+ 'osm_named_point':'Именованная точка OSM рядом с официальным адресом; не граница здания и не подтверждённый вход.',
+ 'city_centroid':'Центр города из открытого реестра; расположение учебного корпуса неизвестно.',
+}
 
 
 async def enrich_osm(atlas: dict[str,Any], institution: dict[str,Any]) -> dict[str,Any]:
@@ -56,18 +64,27 @@ async def enrich_osm(atlas: dict[str,Any], institution: dict[str,Any]) -> dict[s
     return atlas
 
 def build_atlas(institution: dict[str,Any], assets: list[dict[str,Any]]) -> dict[str,Any]:
-    ror = institution['ror_id']; seed = POINTS.get(ror)
-    if seed: campus = {**seed, 'id':ror+'-main'}
+    ror = institution.get('ror_id')
+    institution_id = institution.get('institution_id') or (f"ror:{ror}" if ror else '')
+    point_id = re.sub(r'[^a-zA-Z0-9_-]+', '-', institution_id or 'institution')
+    seed = POINTS.get(ror) if ror else None
+    if seed: campus = {**seed, 'id':point_id+'-main'}
     elif institution.get('campus_coordinates'):
         point = institution['campus_coordinates']
-        campus = {'id':ror+'-main','name':institution['name'],'lat':point['lat'],'lon':point['lon'],'precision':'institution_point','source_url':point['source'],'source_label':'Wikidata: координата университета','official_map':None,'address':None,'address_source':None}
+        campus = {'id':point_id+'-main','name':institution['name'],'lat':point['lat'],'lon':point['lon'],
+                  'precision':point.get('precision') or 'institution_point','source_url':point['source'],
+                  'source_label':point.get('source_label') or 'Открытый источник: координата организации',
+                  'official_map':institution.get('registry_url'),'address':institution.get('address'),'address_source':institution.get('registry_url')}
     else:
         city = institution.get('city_coordinates')
-        campus = {'id':ror+'-city','name':institution.get('city') or 'Город','lat':city['lat'],'lon':city['lon'],'precision':'city_centroid','source_url':'https://ror.org/'+ror,'source_label':'ROR / GeoNames','official_map':None,'address':None,'address_source':None} if city else None
-    if campus: campus['precision_text'] = PRECISION_TEXT[campus['precision']]
+        campus = {'id':point_id+'-city','name':institution.get('city') or 'Город','lat':city['lat'],'lon':city['lon'],
+                  'precision':'city_centroid','source_url':institution.get('registry_url'),
+                  'source_label':institution.get('registry_source') or 'Открытый реестр','official_map':None,
+                  'address':None,'address_source':None} if city else None
+    if campus: campus['precision_text'] = PRECISION_TEXT.get(campus['precision'], PRECISION_TEXT['institution_point'])
     places = []
     if campus and campus['precision'] != 'city_centroid':
-        places.append({'id':campus['id'],'name':campus['name'],'kind':'university','lat':campus['lat'],'lon':campus['lon'],'precision':campus['precision'],'source_url':campus['source_url'],'evidence':campus['source_label'],'verified':campus['precision'] in ('institution_point','osm_named_point'),'address':campus['address'],'official_map':campus['official_map']})
+        places.append({'id':campus['id'],'name':campus['name'],'kind':institution.get('institution_type') or 'university','lat':campus['lat'],'lon':campus['lon'],'precision':campus['precision'],'source_url':campus['source_url'],'evidence':campus['source_label'],'verified':campus['precision'] in ('institution_point','official_registry_point','osm_named_point'),'address':campus['address'],'official_map':campus['official_map']})
     geotagged = []
     for asset in assets:
         coord = asset.get('coordinates')
@@ -92,7 +109,8 @@ def build_atlas(institution: dict[str,Any], assets: list[dict[str,Any]]) -> dict
                 nearby.append({"id": photo["id"], "distance_m": round(metres)})
         if nearby:
             building["nearby_photos"] = nearby
-    return {'institution':institution['name'],'ror_id':ror,'campuses':[campus] if campus else [],'places':places,
+    return {'institution':institution['name'],'institution_id':institution_id,
+            **({'ror_id':ror} if ror else {}),'campuses':[campus] if campus else [],'places':places,
             'boundary':mapped['boundary'],'buildings':mapped['buildings'],'dormitories':mapped['dormitories'],
             'walk_stops':mapped['walk_stops'],'attribution':mapped['attribution'],'scope_note':mapped.get('scope_note'),
             'photos':geotagged,'unverified':[],

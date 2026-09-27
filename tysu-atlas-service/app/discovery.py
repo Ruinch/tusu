@@ -126,28 +126,57 @@ def match_details(query: str, item: dict[str, Any]) -> tuple[float, str | None]:
 def score(query: str, item: dict[str, Any]) -> float:
     return match_details(query, item)[0]
 
+
+def _seed_summary(item: dict[str, Any]) -> dict[str, Any]:
+    country_code = {
+        "Kazakhstan": "KZ",
+        "United States": "US",
+    }.get(str(item.get("country") or ""))
+    ror_id = str(item["ror_id"])
+    return {
+        **item,
+        "institution_id": f"ror:{ror_id}",
+        "institution_type": "university",
+        "country_code": country_code,
+        "registry_source": "ror",
+        "registry_id": ror_id,
+        "registry_url": f"https://ror.org/{ror_id}",
+    }
+
+
+def _in_country(item: dict[str, Any], country_code: str | None) -> bool:
+    if not country_code:
+        return True
+    return str(item.get("country_code") or "").upper() == country_code
+
 async def suggest(
     query: str,
     page: int = 1,
     before_live_search: Callable[[], Awaitable[None]] | None = None,
+    country_code: str | None = None,
 ) -> dict[str, Any]:
     q = normalized(query)
+    country_code = country_code.strip().upper() if country_code else None
+    if country_code and not re.fullmatch(r"[A-Z]{2}", country_code):
+        raise ValueError("country_code must be an ISO 3166-1 alpha-2 code")
     if len(q) < 2: return {"query":query,"results":[],"ambiguous":False,"source":"local"}
     now = time.monotonic()
     _prune_state(now)
-    local = [dict(item) for item in SEEDS]
+    local = [_seed_summary(dict(item)) for item in SEEDS]
+    local = [item for item in local if _in_country(item, country_code)]
     exact = [item for item in local if score(query, item) == 100
              and q in {normalized(alias) for alias in item["aliases"]}]
     # Long exact names are unambiguous and can return instantly. Short
     # acronyms still go through ROR/Wikidata because NU, MIT and KBTU may name
     # more than one organisation.
     if exact and page == 1 and len(q) > 4:
-        return {"query":query,"results":[{**item,"match":"точное совпадение","match_kind":"exact","matched_alias":query} for item in exact],
+        return {"query":query,"kind":"university","country":country_code,
+                "results":[{**item,"match":"точное совпадение","match_kind":"exact","matched_alias":query} for item in exact],
                 "ambiguous":len(exact)>1,"source":"локальные синонимы ROR","has_more":False}
     # ROR is not used for every keystroke: shared 10-minute query cache.
     live: list[dict[str, Any]] = []
     wikidata_order: list[str] = []
-    cache_key = f"{q}:{page}"
+    cache_key = f"{country_code or '*'}:{q}:{page}"
     stale = _cache.get(cache_key)
     total = 0
     warning = None
@@ -170,8 +199,9 @@ async def suggest(
                     # the one in Cambridge and that "МГУ" is Lomonosov MSU.
                     wiki_task = asyncio.ensure_future(source.wikidata_ror_candidates(query)) if page == 1 else None
                     try:
-                        data = await source.ror_search_page(query, page)
+                        data = await source.ror_search_page(query, page, country_code=country_code)
                         live = [institution_summary(x) for x in data.get('items', [])]
+                        live = [item for item in live if _in_country(item, country_code)]
                         total = data.get('number_of_results', len(live))
                     except SourceError as exc:
                         warning = f"ROR временно недоступен ({exc.detail}). Повторите поиск."
@@ -182,8 +212,11 @@ async def suggest(
                     if page == 1 and not live:
                         loose_query = re.sub(r"\s*\([^)]{1,32}\)\s*", " ", query).strip() or query.strip()
                         try:
-                            data = await source.ror_search_page(loose_query, 1, exact_phrase=False)
+                            data = await source.ror_search_page(
+                                loose_query, 1, exact_phrase=False, country_code=country_code,
+                            )
                             live = [institution_summary(x) for x in data.get('items', [])]
+                            live = [item for item in live if _in_country(item, country_code)]
                             total = data.get('number_of_results', len(live))
                             if live:
                                 warning = None
@@ -199,8 +232,11 @@ async def suggest(
                     # for the university rather than the person it is named after.
                     if page == 1 and not live and _CYRILLIC.search(query):
                         try:
-                            data = await source.ror_search_page(normalized(query), 1)
+                            data = await source.ror_search_page(
+                                normalized(query), 1, country_code=country_code,
+                            )
                             live = [institution_summary(x) for x in data.get('items', [])]
+                            live = [item for item in live if _in_country(item, country_code)]
                             total = data.get('number_of_results', len(live))
                             if live: warning = None
                         except SourceError:
@@ -223,6 +259,7 @@ async def suggest(
                         # a ROR ID; only education organisations are injected.
                         added = [institution_summary(r) for r in fetched if isinstance(r, dict) and r.get('id')
                                  and 'education' in (r.get('types') or [])]
+                        added = [item for item in added if _in_country(item, country_code)]
                         wikidata_order = [rid for rid in wikidata_order if rid in known or rid in {x['ror_id'] for x in added}]
                         live = added + live
                         if warning and live: warning = None
@@ -274,4 +311,8 @@ async def suggest(
         public_item = {key: value for key, value in item.items() if not key.startswith('_')}
         results.append({**public_item, "match": match, "match_kind": match_kind,
                         "matched_alias": matched_alias if matched_alias and normalized(matched_alias) != normalized(item['name']) else None})
-    return {"query":query,"results":results,"ambiguous":len(results)>1,"source":"ROR + Wikidata (ранжирование) + локальные синонимы", "page":page, "total":max(total, len(results)), "has_more":page * 20 < min(total, 10000), "warning":warning}
+    return {"query":query,"kind":"university","country":country_code,
+            "results":results,"ambiguous":len(results)>1,
+            "source":"ROR + Wikidata (ранжирование) + локальные синонимы",
+            "page":page, "total":max(total, len(results)),
+            "has_more":page * 20 < min(total, 10000), "warning":warning}

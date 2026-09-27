@@ -353,7 +353,8 @@ async def _summarise_with_openai(name: str, posts: list[dict[str, str]]) -> dict
 
 
 def voices_cache_key(institution: dict[str, Any]) -> str:
-    return f"voices:v11:{institution['ror_id']}:{llm.MODEL}:{bool(os.getenv('TAVILY_API_KEY'))}:{bool(os.getenv('BRAVE_API_KEY'))}:{llm.configured()}:{reddit_configured()}"
+    institution_key = institution.get("institution_id") or institution.get("ror_id")
+    return f"voices:v12:{institution_key}:{llm.MODEL}:{bool(os.getenv('TAVILY_API_KEY'))}:{bool(os.getenv('BRAVE_API_KEY'))}:{llm.configured()}:{reddit_configured()}"
 
 
 def cached_voices(institution: dict[str, Any]) -> dict[str, Any] | None:

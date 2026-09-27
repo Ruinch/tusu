@@ -72,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
         >
           <div className="brand-lockup h-[3.25rem] w-[3.25rem] sm:h-14 sm:w-14">
             <img
-              src="/brand/tysu-mark-dark.png"
+              src={`/brand/tysu-mark-${theme}.png`}
               alt=""
               aria-hidden="true"
               className="brand-lockup__image"

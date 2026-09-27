@@ -146,10 +146,19 @@ def get_asset(asset_id: str, ror_id: str | None = None) -> dict[str, Any] | None
     if not row:
         return None
     if profile_row:
-        complete = next((a for a in json.loads(profile_row["payload_json"]).get("assets", []) if a["id"] == asset_id), None)
+        profile = json.loads(profile_row["payload_json"])
+        complete = next((a for a in profile.get("assets", []) if a["id"] == asset_id), None)
         if complete:
-            return {**complete, "ror_id": row["ror_id"], "retrieved_at": row["retrieved_at"]}
+            institution = profile.get("institution") or {}
+            identity = {"institution_id": institution.get("institution_id") or f"ror:{row['ror_id']}"}
+            if institution.get("ror_id"):
+                identity["ror_id"] = institution["ror_id"]
+            return {**complete, **identity, "retrieved_at": row["retrieved_at"]}
     asset = dict(row)
+    storage_key = str(asset.pop("ror_id"))
+    asset["institution_id"] = storage_key if storage_key.startswith("kz-tvet:") else f"ror:{storage_key}"
+    if not storage_key.startswith("kz-tvet:"):
+        asset["ror_id"] = storage_key
     asset["reasons"] = json.loads(asset.pop("reasons_json"))
     return asset
 
@@ -161,6 +170,9 @@ def save_profile(
 ) -> None:
     now = generated_at if generated_at is not None else int(time.time())
     inst = profile["institution"]
+    storage_key = str(inst.get("ror_id") or inst.get("institution_id") or "")
+    if not storage_key:
+        raise ValueError("Profile institution has no stable identifier")
     with connection() as con:
         con.execute(
             """INSERT INTO institutions
@@ -171,7 +183,7 @@ def save_profile(
                  official_domain=excluded.official_domain,
                  record_json=excluded.record_json, updated_at=excluded.updated_at""",
             (
-                inst["ror_id"], inst["name"], inst.get("city"), inst.get("country"),
+                storage_key, inst["name"], inst.get("city"), inst.get("country"),
                 inst.get("official_domain"), json.dumps(institution_record), now,
             ),
         )
@@ -180,9 +192,9 @@ def save_profile(
                  VALUES (?, ?, ?, ?) ON CONFLICT(ror_id) DO UPDATE SET
                  payload_json=excluded.payload_json, generated_at=excluded.generated_at,
                  pipeline_version=excluded.pipeline_version""",
-            (inst["ror_id"], json.dumps(profile, ensure_ascii=False), now, profile["pipeline_version"]),
+            (storage_key, json.dumps(profile, ensure_ascii=False), now, profile["pipeline_version"]),
         )
-        con.execute("DELETE FROM assets WHERE ror_id = ?", (inst["ror_id"],))
+        con.execute("DELETE FROM assets WHERE ror_id = ?", (storage_key,))
         for a in profile["assets"]:
             con.execute(
                 """INSERT INTO assets
@@ -190,7 +202,7 @@ def save_profile(
                     published_at,captured_at,sha1,dhash,status,reasons_json,retrieved_at)
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
-                    a["id"], inst["ror_id"], a["title"], a["category"], a["source_url"],
+                    a["id"], storage_key, a["title"], a["category"], a["source_url"],
                     a.get("image_url"), a.get("license"), a.get("author"),
                     a.get("published_at"), a.get("captured_at"), a.get("sha1"),
                     a.get("dhash"), a["status"], json.dumps(a["reasons"], ensure_ascii=False), now,
@@ -199,5 +211,5 @@ def save_profile(
         for event in profile.get("source_events", []):
             con.execute(
                 "INSERT INTO source_events (ror_id,provider,outcome,detail,elapsed_ms,observed_at) VALUES (?,?,?,?,?,?)",
-                (inst["ror_id"], event["provider"], event["outcome"], event.get("detail"), event.get("elapsed_ms"), now),
+                (storage_key, event["provider"], event["outcome"], event.get("detail"), event.get("elapsed_ms"), now),
             )

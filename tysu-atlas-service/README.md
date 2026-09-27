@@ -1,6 +1,6 @@
 # TYSU Atlas module
 
-TYSU Atlas is the first-party research and evidence module of TYSU.AI. It provides institution disambiguation, licensed Wikimedia collection, evidence levels, duplicate filtering, category coverage, source-grounded questions, student voices, news, map data and comparisons.
+TYSU Atlas is the first-party research and evidence module of TYSU.AI. It searches universities through ROR/Wikidata and Kazakhstan colleges through the official Talap TVET map, including college specialty-code filtering. It also provides institution disambiguation, licensed Wikimedia collection, multilingual Wikipedia discovery, federated Openverse search and optional direct Flickr/Europeana adapters, evidence levels, duplicate filtering, category coverage, source-grounded questions, student voices, news, map data and comparisons.
 
 The TYSU.AI React interface calls Atlas through relative `/api/...` routes. The repository-level `api/index.py` embeds the FastAPI application in the same Vercel project and domain as the Vite frontend; there is no second Atlas deployment or public service URL to configure.
 
@@ -15,7 +15,9 @@ Copy-Item .env.example .env
 uvicorn app.main:app --host 127.0.0.1 --port 8765
 ```
 
-Set a real contact in `TYSU_ATLAS_USER_AGENT` in `.env` before collecting from public services. API keys are optional; without them the core search, open-license collection, source metadata, coverage and comparison stay available. Do not commit `.env` or the generated SQLite database.
+Set a real contact in `TYSU_ATLAS_USER_AGENT` in `.env` before collecting from public services. API keys are optional; without them the core Wikimedia/Wikipedia search, anonymous Openverse search, open-license collection, source metadata, coverage and comparison stay available. A server-side Openverse client raises its shared quota; `FLICKR_API_KEY` and `EUROPEANA_API_KEY` enable their direct indexes. Do not commit `.env` or the generated SQLite database.
+
+Every media adapter is independent: a failed query keeps successful sibling results, and a failed provider never removes already verified assets from another provider. Atlas publishes a photo only when the record carries an allowed reusable licence and a source landing page. A public university page without an explicit licence is linked as a source but is not republished as open media.
 
 ## One production deployment
 

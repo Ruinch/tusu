@@ -41,6 +41,8 @@ export interface CampusTarget {
   name: string;
   city?: string;
   country?: string;
+  kind?: 'university' | 'college';
+  specialtyCode?: string;
 }
 
 interface AppContextType {

@@ -42,7 +42,8 @@ def keep(articles: list[dict[str, Any]], names: list[str]) -> list[dict[str, Any
 
 async def university_news(institution: dict[str, Any]) -> dict[str, Any]:
     global _last
-    key = f"news:v1:{institution['ror_id']}"
+    institution_key = institution.get("institution_id") or institution.get("ror_id")
+    key = f"news:v2:{institution_key}"
     cached = db.get_cached(key)
     if cached is not None:
         return {**cached, "from_cache": True}

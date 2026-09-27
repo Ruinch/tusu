@@ -20,7 +20,7 @@ from . import db
 
 USER_AGENT = os.getenv(
     "TYSU_ATLAS_USER_AGENT",
-    "TYSUAtlas/1.0 (educational service; operator must set contact)",
+    "TYSUAtlas/1.0 (https://tysu-ai.vercel.app; educational research service)",
 )
 _nominatim_lock = asyncio.Lock()
 _nominatim_last = 0.0
@@ -52,8 +52,22 @@ class Sources:
         )
         self.events: list[dict[str, Any]] = []
         self.rate_limited: set[str] = set()
+        self._background_tasks: set[asyncio.Task[Any]] = set()
+
+    def create_task(self, coroutine: Any) -> asyncio.Task[Any]:
+        """Track profile-scoped work so closing a request cannot orphan it."""
+        task = asyncio.create_task(coroutine)
+        self._background_tasks.add(task)
+        return task
 
     async def close(self) -> None:
+        tasks = list(self._background_tasks)
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._background_tasks.clear()
         await self.client.aclose()
 
     async def json(
@@ -62,7 +76,7 @@ class Sources:
     ) -> Any:
         start = time.monotonic()
         cache_key = None
-        if provider in {"commons", "wikidata", "ror", "wdqs", "openverse"}:
+        if provider in {"commons", "wikidata", "wikipedia", "ror", "wdqs", "openverse", "flickr", "europeana"}:
             cache_key = provider + ':' + hashlib.sha256(json.dumps([url, params], sort_keys=True).encode()).hexdigest()
             cached = db.get_cached(cache_key)
             if cached is not None:
@@ -112,10 +126,24 @@ class Sources:
             self.events.append({"provider": provider, "outcome": "error", "detail": detail, "elapsed_ms": int((time.monotonic()-start)*1000)})
             raise SourceError(provider, detail) from exc
 
-    async def ror_search_page(self, query: str, page: int = 1, *, exact_phrase: bool = True) -> dict[str, Any]:
+    async def ror_search_page(
+        self,
+        query: str,
+        page: int = 1,
+        *,
+        exact_phrase: bool = True,
+        country_code: str | None = None,
+    ) -> dict[str, Any]:
         escaped = re.sub(r'([+\-=!(){}\[\]^"~*?:\\/|&<>])', r'\\\1', query.strip())
         term = f'"{escaped}"' if exact_phrase and ' ' in escaped else escaped
-        return await self.json("ror", "https://api.ror.org/v2/organizations", params={"query": term, "filter": "types:education", "page": page})
+        filters = ["types:education"]
+        if country_code:
+            filters.append(f"country.country_code:{country_code.upper()}")
+        return await self.json(
+            "ror",
+            "https://api.ror.org/v2/organizations",
+            params={"query": term, "filter": ",".join(filters), "page": page},
+        )
 
     async def ror_search(self, query: str) -> list[dict[str, Any]]:
         data = await self.ror_search_page(query)
@@ -287,22 +315,40 @@ class Sources:
         if os.getenv("OPENVERSE_CLIENT_ID") and os.getenv("OPENVERSE_CLIENT_SECRET"):
             # Registered (free) client: ~100 requests/min and 10 000/day instead of 20/min and 200/day.
             if time.time() > _openverse_token["expires"] - 60:
-                reply = await self.client.post(
-                    "https://api.openverse.org/v1/auth_tokens/token/",
-                    data={"grant_type": "client_credentials", "client_id": os.environ["OPENVERSE_CLIENT_ID"],
-                          "client_secret": os.environ["OPENVERSE_CLIENT_SECRET"]})
-                if reply.status_code == 200:
-                    body = reply.json()
-                    _openverse_token.update(value=body.get("access_token"), expires=time.time() + float(body.get("expires_in", 3600)))
+                auth_started = time.monotonic()
+                # Never send a known-expired bearer token if refresh fails;
+                # the anonymous endpoint is a safer graceful fallback.
+                _openverse_token.update(value=None, expires=0.0)
+                try:
+                    reply = await self.client.post(
+                        "https://api.openverse.org/v1/auth_tokens/token/",
+                        data={"grant_type": "client_credentials", "client_id": os.environ["OPENVERSE_CLIENT_ID"],
+                              "client_secret": os.environ["OPENVERSE_CLIENT_SECRET"]})
+                    if reply.status_code == 200:
+                        body = reply.json()
+                        _openverse_token.update(value=body.get("access_token"), expires=time.time() + float(body.get("expires_in", 3600)))
+                    else:
+                        self.events.append({"provider": "openverse", "outcome": "error",
+                                            "detail": f"OAuth HTTP {reply.status_code}",
+                                            "elapsed_ms": int((time.monotonic() - auth_started) * 1000)})
+                except (httpx.HTTPError, ValueError, TypeError) as exc:
+                    # Public search is still a valid fallback. A token outage
+                    # must not turn the whole Atlas profile into HTTP 500.
+                    self.events.append({"provider": "openverse", "outcome": "error",
+                                        "detail": f"OAuth {type(exc).__name__}",
+                                        "elapsed_ms": int((time.monotonic() - auth_started) * 1000)})
             if _openverse_token["value"]:
                 headers = {"Authorization": f"Bearer {_openverse_token['value']}"}
         data = await self.json(
             "openverse", "https://api.openverse.org/v1/images/",
-            params={"q": query, "license": "by,by-sa,cc0,pdm", "page_size": str(limit),
+            params={"q": query, "license": "by,by-sa,cc0,pdm", "category": "photograph",
+                    "filter_dead": "true", "page_size": str(min(80, max(1, limit))),
                     "mature": "false"}, headers=headers,
         )
-        return [x for x in (data.get("results", []) if isinstance(data, dict) else [])
-                if x.get("source") not in ("wikimedia", "wikimedia_commons")]
+        # Keep Wikimedia records as an independent fallback. They are normally
+        # deduplicated against direct Commons results later, but remain useful
+        # when the Commons metadata endpoint is rate-limited or unavailable.
+        return list(data.get("results", [])) if isinstance(data, dict) else []
 
     async def commons_imageinfo(self, titles: list[str]) -> list[dict[str, Any]]:
         if not titles:
@@ -321,7 +367,8 @@ class Sources:
         return await self.json("openalex", f"https://api.openalex.org/institutions/ror:{ror_id}")
 
     async def nominatim(self, name: str, city: str) -> list[dict[str, Any]]:
-        if not os.getenv("TYSU_ATLAS_USER_AGENT") or "your-email@example.com" in USER_AGENT:
+        has_contact = bool(re.search(r"https?://[^\s;)]+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", USER_AGENT))
+        if not has_contact or "your-email@example.com" in USER_AGENT:
             raise SourceError("nominatim", "укажите контакт оператора в TYSU_ATLAS_USER_AGENT")
         global _nominatim_last
         async with _nominatim_lock:
@@ -359,18 +406,47 @@ class Sources:
         )
         return data.get("items", [])
 
-    async def flickr_search(self, name: str) -> list[dict[str, Any]]:
+    async def flickr_search(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
         key = os.getenv("FLICKR_API_KEY")
         if not key:
             return []
         data = await self.json(
             "flickr", "https://www.flickr.com/services/rest/",
             params={"method": "flickr.photos.search", "api_key": key, "format": "json",
-                    "nojsoncallback": "1", "text": name, "media": "photos", "safe_search": "1",
-                    "license": "4,5,9,11,12", "extras": "license,date_taken,date_upload,owner_name,url_m,geo",
-                    "per_page": "20"},
+                    "nojsoncallback": "1", "text": query, "media": "photos", "safe_search": "1",
+                    "content_types": "0", "sort": "relevance",
+                    "license": "4,5,9,10,11,12",
+                    "extras": "license,date_taken,date_upload,owner_name,url_m,geo,tags,description",
+                    "per_page": str(min(100, max(1, limit)))},
         )
         return data.get("photos", {}).get("photo", [])
+
+    async def europeana_images(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
+        """Openly reusable image records from the Europeana Search API.
+
+        Europeana requires a free project key sent through ``X-Api-Key``.
+        ``reusability=open`` is still
+        followed by a record-level rights check in the pipeline: the search
+        filter narrows candidates, it never grants a licence by itself.
+        """
+        key = os.getenv("EUROPEANA_API_KEY")
+        if not key:
+            return []
+        data = await self.json(
+            "europeana", "https://api.europeana.eu/record/v2/search.json",
+            params={
+                "query": query,
+                "media": "true",
+                "thumbnail": "true",
+                "landingpage": "true",
+                "reusability": "open",
+                "qf": "TYPE:IMAGE",
+                "profile": "rich",
+                "rows": str(min(100, max(1, limit))),
+            },
+            headers={"X-Api-Key": key},
+        )
+        return data.get("items", []) if isinstance(data, dict) else []
 
     async def mapbox_geocode(self, name: str, city: str | None, country_code: str | None) -> list[dict[str, Any]]:
         """Second, independent geocoder used to cross-check the campus point.

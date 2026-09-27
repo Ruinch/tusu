@@ -10,12 +10,13 @@ import asyncio
 import hashlib
 import html
 import io
+import ipaddress
 import os
 import re
 import time
 from math import radians, sin, cos, asin, sqrt
 from datetime import datetime, timezone
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -25,7 +26,7 @@ from . import triage, vision
 from .integrations import SourceError, Sources
 
 
-VERSION = "0.9.0"
+VERSION = "1.2.0"
 PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 EXCLUDED = (
     "logo", "logotype", "emblem", "coat of arms", "seal", "flag", "badge", "icon",
@@ -78,7 +79,19 @@ SCENE_TERMS = (
     "hoone", "maja", "chemicum",
     "physicum", "golden autumn", "aula", "корпус", "здани", "университеті",
 )
-FLICKR_LICENSES = {"4": "CC BY 2.0", "5": "CC BY-SA 2.0", "9": "CC0", "11": "CC BY 4.0", "12": "CC BY-SA 4.0"}
+FLICKR_LICENSES = {
+    "4": "CC BY 2.0", "5": "CC BY-SA 2.0",
+    "9": "CC0", "10": "Public Domain Mark",
+    "11": "CC BY 4.0", "12": "CC BY-SA 4.0",
+}
+FLICKR_LICENSE_URLS = {
+    "4": "https://creativecommons.org/licenses/by/2.0/",
+    "5": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "9": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "10": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "11": "https://creativecommons.org/licenses/by/4.0/",
+    "12": "https://creativecommons.org/licenses/by-sa/4.0/",
+}
 # Wikidata P31 labels of an item that belongs to the university → our taxonomy.
 # Order matters: a "residence hall" is also a "building". Anything that does not
 # match (a faculty, a satellite, a publishing house) is not a place and is skipped.
@@ -93,6 +106,7 @@ BUILDING_TYPE_CATEGORY: tuple[tuple[str, tuple[str, ...]], ...] = (
 # Open licences only. Anything else is dropped before it can be shown.
 OPEN_LICENSE = re.compile(r"^(cc0|cc[ -]by(-sa)?[ -]?\d(\.\d)?.*|cc[ -]by(-sa)?|public domain|pd.*|attribution.*|gfdl.*|fal|free art license.*)$", re.I)
 GEO_NEAR_METRES = 1500
+HASH_CANDIDATE_LIMIT = 72
 # Wikipedia editions to read besides English, by country (the local article is
 # usually where campus buildings, dormitories and libraries are illustrated).
 WIKI_LANGS = {
@@ -104,6 +118,124 @@ WIKI_LANGS = {
     "IR": ("fa",), "IL": ("he",), "EG": ("ar",), "SA": ("ar",), "AE": ("ar",), "IN": ("hi",), "VN": ("vi",),
     "TH": ("th",), "ID": ("id",), "GR": ("el",), "HU": ("hu",), "RO": ("ro",), "BG": ("bg",), "RS": ("sr",),
 }
+
+SOURCE_LABELS = {
+    "ror": "ROR",
+    "talap": "Карта организаций ТиПО Talap",
+    "wikidata": "Wikidata",
+    "wdqs": "Wikidata Query Service",
+    "wikipedia": "Wikipedia",
+    "commons": "Wikimedia Commons",
+    "openverse": "Openverse",
+    "flickr": "Flickr",
+    "europeana": "Europeana",
+}
+
+
+def discovery_queries(institution: dict[str, Any], limit: int = 7) -> list[str]:
+    """Build a compact multilingual query portfolio for open-media indexes.
+
+    One giant query tends to return only a university's logo or its most
+    famous facade. A small portfolio deliberately covers housing, study
+    spaces, research and student life while staying inside public API quotas.
+    Known local names and an unambiguous acronym are used as additional entry
+    points; every returned photo still has to pass the record-level name and
+    licence checks below.
+    """
+    official = clean(institution.get("name"))
+    aliases = [clean(value) for value in institution.get("aliases", [])]
+    aliases = [value for value in dict.fromkeys(aliases) if value and norm(value) != norm(official)]
+    acronym = next((value for value in aliases
+                    if 3 <= len(value) <= 8 and value.isupper() and " " not in value), None)
+    local = next((value for value in aliases
+                  if len(value) >= 5 and not value.isupper() and norm(value) != norm(official)), None)
+    city = clean(institution.get("city"))
+    base = f'"{official}"' if official else ""
+    if institution.get("institution_type") == "college":
+        raw = [
+            base,
+            f"{base} колледж здание",
+            f"{base} общежитие библиотека",
+            f"{base} мастерская лаборатория аудитория",
+            f"{base} студенты практика спорт",
+            f'"{local}" колледж' if local else "",
+            f'"{acronym}" {city} колледж' if acronym and city else "",
+        ]
+    else:
+        raw = [
+            base,
+            f"{base} campus building",
+            f"{base} library dormitory residence hall",
+            f"{base} laboratory classroom auditorium",
+            f"{base} sport students student life",
+            f'"{local}" campus' if local else "",
+            f'"{acronym}" {city} campus' if acronym and city else "",
+        ]
+    return [value.strip() for value in dict.fromkeys(raw) if value.strip()][:max(1, limit)]
+
+
+def source_summary(events: list[dict[str, Any]], assets: list[dict[str, Any]],
+                   enabled: set[str], provider_failures: dict[str, list[str]] | None = None,
+                   incomplete_sources: list[str] | None = None) -> list[dict[str, Any]]:
+    """Collapse request-level telemetry into a safe user-facing source report."""
+    by_provider: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for event in events:
+        provider = str(event.get("provider") or "")
+        if provider:
+            by_provider[provider].append(event)
+
+    asset_hosts: Counter[str] = Counter()
+    for asset in assets:
+        provider = str(asset.get("provider") or "")
+        if provider.startswith("Wikimedia Commons"):
+            asset_hosts["commons"] += 1
+        elif provider.startswith("Openverse"):
+            asset_hosts["openverse"] += 1
+        elif provider.startswith("Flickr"):
+            asset_hosts["flickr"] += 1
+        elif provider.startswith("Europeana"):
+            asset_hosts["europeana"] += 1
+
+    result: list[dict[str, Any]] = []
+    incomplete_providers: set[str] = set()
+    for item in incomplete_sources or []:
+        if item.startswith("commons"):
+            incomplete_providers.add("commons")
+        elif item == "wikipedia":
+            incomplete_providers.add("wikipedia")
+        elif item == "wikidata_buildings":
+            incomplete_providers.add("wdqs")
+        elif item == "wikidata":
+            incomplete_providers.add("wikidata")
+        elif item in {"openverse", "flickr", "europeana"}:
+            incomplete_providers.add(item)
+    for provider in SOURCE_LABELS:
+        provider_events = by_provider.get(provider, [])
+        if provider not in enabled and not provider_events:
+            continue
+        successes = sum(event.get("outcome") in ("ok", "cache") for event in provider_events)
+        failures = sum(event.get("outcome") == "error" for event in provider_events)
+        portfolio_failed = bool((provider_failures or {}).get(provider))
+        provider_incomplete = provider in incomplete_providers
+        if successes and (failures or portfolio_failed or provider_incomplete):
+            status = "partial"
+        elif successes:
+            status = "ok"
+        elif failures or portfolio_failed or provider_incomplete:
+            status = "failed"
+        else:
+            status = "skipped"
+        result.append({
+            "id": provider,
+            "label": SOURCE_LABELS[provider],
+            "status": status,
+            "requests": len(provider_events) + (1 if (portfolio_failed or provider_incomplete) and not failures else 0),
+            "successful_requests": successes,
+            "failed_requests": failures + (1 if (portfolio_failed or provider_incomplete) and not failures else 0),
+            "elapsed_ms": sum(int(event.get("elapsed_ms") or 0) for event in provider_events),
+            "assets": asset_hosts[provider],
+        })
+    return result
 
 
 def city_center_distance(institution: dict[str, Any]) -> dict[str, Any] | None:
@@ -210,6 +342,31 @@ def clean(value: Any) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", str(value or ""))).strip()
 
 
+def public_https_url(value: Any) -> str:
+    """Return a credential-free public HTTPS URL, upgrading plain HTTP."""
+    raw = clean(value)
+    if not raw:
+        return ""
+    try:
+        parsed = urlparse(raw)
+        hostname = parsed.hostname
+    except ValueError:
+        return ""
+    if parsed.scheme not in ("http", "https") or not hostname:
+        return ""
+    if parsed.username or parsed.password:
+        return ""
+    if hostname.casefold() == "localhost":
+        return ""
+    try:
+        address = ipaddress.ip_address(hostname)
+        if not address.is_global:
+            return ""
+    except ValueError:
+        pass
+    return parsed._replace(scheme="https").geturl()
+
+
 def norm(value: str) -> str:
     return re.sub(r"[^\w]+", " ", value.casefold()).strip()
 
@@ -223,11 +380,22 @@ def display_name(record: dict[str, Any]) -> str:
 
 
 def institution_summary(record: dict[str, Any]) -> dict[str, Any]:
+    # Talap records already use Atlas' provider-neutral institution contract.
+    # Do not manufacture a ROR ID for a college merely to reuse the media
+    # pipeline: ROR and Talap remain distinct registries in the public payload.
+    if record.get("institution_type") == "college" and record.get("institution_id"):
+        return dict(record)
     geo = (record.get("locations") or [{}])[0].get("geonames_details") or {}
     domains = record.get("domains") or []
     website = next((x.get("value") for x in record.get("links", []) if x.get("type") == "website"), None)
+    ror_id = record["id"].rsplit("/", 1)[-1]
     return {
-        "ror_id": record["id"].rsplit("/", 1)[-1],
+        "institution_id": f"ror:{ror_id}",
+        "institution_type": "university",
+        "ror_id": ror_id,
+        "registry_source": "ror",
+        "registry_id": ror_id,
+        "registry_url": f"https://ror.org/{ror_id}",
         "name": display_name(record),
         "aliases": list(dict.fromkeys(x.get("value", "") for x in record.get("names", []) if x.get("value"))),
         "city": geo.get("name"), "country": geo.get("country_name"),
@@ -358,7 +526,9 @@ def _hashable_host(host: str) -> bool:
     # edges (observed: thumb.wikimedia.org, not just upload.wikimedia.org).
     # A too-narrow allowlist silently skipped hashing for ~100% of Commons
     # candidates, which meant visual near-duplicates were never detected.
-    return host.endswith("wikimedia.org") or host.endswith(".staticflickr.com") or host == "api.openverse.org"
+    return (host.endswith("wikimedia.org") or host.endswith(".staticflickr.com")
+            or host in {"api.openverse.org", "thumbnails.openverse.org", "api.europeana.eu"}
+            or host.endswith(".europeana.eu"))
 
 
 async def thumbnail_hashes(sources: Sources, assets: list[dict[str, Any]]) -> dict[str, int]:
@@ -368,7 +538,7 @@ async def thumbnail_hashes(sources: Sources, assets: list[dict[str, Any]]) -> di
     semaphore = asyncio.Semaphore(10)
     stats = {"hash_attempted": 0, "hash_succeeded": 0}
 
-    async def one(asset: dict[str, Any]) -> None:
+    async def one(index: int, asset: dict[str, Any]) -> None:
         url = asset.get("image_url") or ""
         # A 330 px rendition is plenty for a 9x8 hash and for the vision check,
         # and it downloads several times faster than the 960 px display thumb.
@@ -383,13 +553,16 @@ async def thumbnail_hashes(sources: Sources, assets: list[dict[str, Any]]) -> di
                 response.raise_for_status()
             if len(response.content) <= 3_000_000:
                 asset["dhash"] = dhash(response.content)
-                asset["_thumb"] = response.content  # reused by the vision check, never serialised
+                # Keep bytes only for the small pool the vision stage may use;
+                # hashes for the wider pool do not need to retain image data.
+                if index < max(12, vision.max_images() * 2):
+                    asset["_thumb"] = response.content
                 if asset["dhash"]:
                     stats["hash_succeeded"] += 1
         except (Exception):  # Thumbnail failure must not discard source metadata.
             asset["reasons"].append("Миниатюра недоступна: визуальный дубль не проверен")
 
-    await asyncio.gather(*(one(a) for a in assets[:40]))
+    await asyncio.gather(*(one(index, asset) for index, asset in enumerate(assets[:HASH_CANDIDATE_LIMIT])))
     return stats
 
 
@@ -420,7 +593,9 @@ def commons_asset(page: dict[str, Any], institution: dict[str, Any], scope: str,
     building = extra.get("building")
     title = page.get("title", "")
     info = (page.get("imageinfo") or [{}])[0]
-    if not valid_title(title) or not info.get("thumburl") or not info.get("descriptionurl"):
+    image_url = public_https_url(info.get("thumburl"))
+    source_url = public_https_url(info.get("descriptionurl"))
+    if not valid_title(title) or not image_url or not source_url:
         return None
     meta = info.get("extmetadata") or {}
     license_name = clean(meta.get("LicenseShortName"))
@@ -503,7 +678,7 @@ def commons_asset(page: dict[str, Any], institution: dict[str, Any], scope: str,
         evidence.append({"kind": "wikidata_type", "detail": f"{building.get('label') or building['qid']}: {', '.join(building.get('types') or [])}",
                          "url": f"https://www.wikidata.org/wiki/{building['qid']}"})
     if scope == "depicts" or extra.get("depicts"):
-        evidence.append({"kind": "depicts", "detail": "отмечено в структурированных данных файла", "url": info["descriptionurl"]})
+        evidence.append({"kind": "depicts", "detail": "отмечено в структурированных данных файла", "url": source_url})
     if scope == "wikipedia" or extra.get("wikipedia"):
         lang = extra.get("wikipedia") or "?"
         evidence.append({"kind": "wikipedia", "detail": f"иллюстрация статьи о вузе ({lang}.wikipedia)",
@@ -525,9 +700,9 @@ def commons_asset(page: dict[str, Any], institution: dict[str, Any], scope: str,
         "id": "commons-" + hashlib.sha256(raw_id).hexdigest()[:20],
         "provider": "Wikimedia Commons", "title": title.removeprefix("File:"),
         "category": category, "tags": tags, "status": status,
-        "source_url": info["descriptionurl"], "image_url": info["thumburl"],
+        "source_url": source_url, "image_url": image_url,
         "author": author or "Не указан", "license": license_name, "description": description[:200],
-        "license_url": clean(meta.get("LicenseUrl")),
+        "license_url": public_https_url(meta.get("LicenseUrl")) or None,
         "published_at": info.get("timestamp"),
         "captured_at": clean(meta.get("DateTimeOriginal")) or None,
         "sha1": info.get("sha1"), "dhash": None, "reasons": reasons,
@@ -540,18 +715,25 @@ def commons_asset(page: dict[str, Any], institution: dict[str, Any], scope: str,
 
 def flickr_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[str, Any] | None:
     title = item.get("title") or ""
-    license_name = FLICKR_LICENSES.get(str(item.get("license")))
-    if not license_name or not item.get("url_m") or not known_name_in_text(title, institution["aliases"]):
+    license_code = str(item.get("license"))
+    license_name = FLICKR_LICENSES.get(license_code)
+    description = clean((item.get("description") or {}).get("_content") if isinstance(item.get("description"), dict) else item.get("description"))
+    record_text = f"{title} {item.get('tags') or ''} {description}"
+    image_url = public_https_url(item.get("url_m"))
+    if not license_name or not image_url or not names_institution_exactly(record_text, institution["aliases"]):
         return None
     category, tags, text_evidence = classify(title)
+    owner = str(item.get("owner") or "")
     return {
         "text_evidence": text_evidence,
         "id": "flickr-" + str(item["id"]), "provider": "Flickr", "title": title,
         "category": category, "tags": tags,
         "status": "unknown" if category == "unknown" else "probable",
-        "source_url": f"https://www.flickr.com/photos/{quote(str(item['owner']))}/{item['id']}/",
-        "image_url": item["url_m"], "author": item.get("ownername") or item["owner"],
-        "license": license_name, "license_url": None,
+        "source_url": f"https://www.flickr.com/photos/{quote(owner)}/{item['id']}/",
+        "image_url": image_url, "author": item.get("ownername") or owner,
+        "creator_url": f"https://www.flickr.com/photos/{quote(owner)}/" if owner else None,
+        "license": license_name, "license_url": FLICKR_LICENSE_URLS.get(license_code),
+        "description": description[:200],
         "published_at": item.get("dateupload"), "captured_at": item.get("datetaken"),
         "sha1": None, "dhash": None,
         "reasons": ["Название файла содержит название университета", f"Лицензия Flickr: {license_name}", "Принадлежность конкретному объекту пока не подтверждена"],
@@ -560,6 +742,21 @@ def flickr_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[str,
 
 
 OPENVERSE_LICENSES = {"by": "CC BY", "by-sa": "CC BY-SA", "cc0": "CC0", "pdm": "Public Domain Mark"}
+OPENVERSE_LICENSE_PATHS = {
+    "by": "/licenses/by/",
+    "by-sa": "/licenses/by-sa/",
+    "cc0": "/publicdomain/zero/",
+    "pdm": "/publicdomain/mark/",
+}
+
+
+def openverse_license_url(code: str, value: Any) -> str:
+    """Accept only a matching Creative Commons deed, never an arbitrary URL."""
+    url = public_https_url(value)
+    parsed = urlparse(url)
+    if (parsed.hostname or "").casefold() not in {"creativecommons.org", "www.creativecommons.org"}:
+        return ""
+    return url if OPENVERSE_LICENSE_PATHS.get(code, "") in parsed.path.casefold() else ""
 
 
 def openverse_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[str, Any] | None:
@@ -573,8 +770,10 @@ def openverse_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[s
     if license_code not in OPENVERSE_LICENSES:
         return None
     title = clean(item.get("title"))
-    landing, thumb = item.get("foreign_landing_url"), item.get("thumbnail")
-    if not title or not landing or not thumb or urlparse(str(landing)).scheme not in ("http", "https"):
+    landing = public_https_url(item.get("foreign_landing_url"))
+    thumb = public_https_url(item.get("thumbnail"))
+    license_url = openverse_license_url(license_code, item.get("license_url"))
+    if not title or not landing or not thumb or not license_url:
         return None
     if any(word in title.casefold() for word in EXCLUDED) or DOCUMENT_WORDS.search(title):
         return None
@@ -594,15 +793,108 @@ def openverse_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[s
         "id": "openverse-" + hashlib.sha256(str(item.get("id") or landing).encode()).hexdigest()[:20],
         "provider": f"Openverse / {source}", "title": title, "category": category, "tags": tags_found,
         "status": "unknown" if category == "unknown" else "probable",
-        "source_url": str(landing), "image_url": str(thumb),
+        "source_url": landing, "image_url": thumb,
         "author": clean(item.get("creator")) or "Не указан", "license": license_name,
-        "license_url": clean(item.get("license_url")) or None,
+        "license_url": license_url,
+        "license_verified": False,
+        "license_source": "openverse_metadata",
+        "creator_url": public_https_url(item.get("creator_url")) or None,
+        "attribution": clean(item.get("attribution")) or None,
         "published_at": None, "captured_at": None, "sha1": None, "dhash": None,
-        "reasons": [f"Открытая лицензия: {license_name} (Openverse)", "Название вуза есть в названии или тегах снимка",
+        "reasons": [f"Метаданные Openverse указывают лицензию {license_name}; сверьте её в первоисточнике", "Название вуза есть в названии или тегах снимка",
                     "Принадлежность конкретному объекту не подтверждена — только текст автора"],
         "scope": "openverse", "text_evidence": text_evidence,
         "evidence": [{"kind": "name_in_text", "detail": "название вуза в названии/тегах, указанных автором"}],
         "distance_m": None, "coordinates": None,
+    }
+
+
+def _first_text(value: Any) -> str:
+    if isinstance(value, list):
+        return next((clean(item) for item in value if clean(item)), "")
+    return clean(value)
+
+
+def _https_if_possible(value: Any) -> str:
+    return public_https_url(_first_text(value))
+
+
+def _provider_flag(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_provider_flag(item) for item in value)
+    if isinstance(value, bool):
+        return value
+    return clean(value).casefold() in {"1", "true", "yes"}
+
+
+def europeana_asset(item: dict[str, Any], institution: dict[str, Any]) -> dict[str, Any] | None:
+    """A Europeana record with an explicitly reusable rights statement."""
+    if _provider_flag(item.get("previewNoDistribute")):
+        return None
+    title = _first_text(item.get("dcTitle")) or _first_text(item.get("title"))
+    description = _first_text(item.get("dcDescription"))
+    rights_url = _https_if_possible(item.get("rights") or item.get("edmRights"))
+    preview = _https_if_possible(item.get("edmPreview"))
+    landing = _https_if_possible(item.get("guid") or item.get("edmIsShownAt"))
+    if not title or not preview or not landing or not rights_url:
+        return None
+    rights_parsed = urlparse(rights_url)
+    rights_path = rights_parsed.path.casefold()
+    allowed_paths = (
+        "/licenses/by/",
+        "/licenses/by-sa/",
+        "/publicdomain/zero/",
+        "/publicdomain/mark/",
+    )
+    if ((rights_parsed.hostname or "").casefold() not in {"creativecommons.org", "www.creativecommons.org"}
+            or not any(rights_path.startswith(path) for path in allowed_paths)):
+        return None
+    rights = rights_url.casefold()
+    if any(word in title.casefold() for word in EXCLUDED) or DOCUMENT_WORDS.search(title):
+        return None
+    aliases = [alias for alias in institution["aliases"] if len(norm(alias)) >= 3]
+    subjects = " ".join(_first_text(value) for value in (
+        item.get("dcSubject"), item.get("edmConceptLabel"), item.get("edmPlaceLabel")))
+    if not names_institution_exactly(f"{title} {description} {subjects}", aliases):
+        return None
+    category, tags, text_evidence = classify(title)
+    if "publicdomain/zero" in rights:
+        licence = "CC0"
+    elif "publicdomain/mark" in rights:
+        licence = "Public Domain Mark"
+    elif "/by-sa/" in rights:
+        licence = "CC BY-SA"
+    else:
+        licence = "CC BY"
+    data_provider = _first_text(item.get("dataProvider")) or _first_text(item.get("provider"))
+    creator = _first_text(item.get("dcCreator")) or "Не указан"
+    return {
+        "id": "europeana-" + hashlib.sha256(str(item.get("id") or landing).encode()).hexdigest()[:20],
+        "provider": f"Europeana / {data_provider}" if data_provider else "Europeana",
+        "title": title,
+        "category": category,
+        "tags": tags,
+        "status": "unknown" if category == "unknown" else "probable",
+        "source_url": landing,
+        "image_url": preview,
+        "author": creator,
+        "license": licence,
+        "license_url": rights_url,
+        "description": description[:200],
+        "published_at": None,
+        "captured_at": None,
+        "sha1": None,
+        "dhash": None,
+        "reasons": [
+            f"Europeana помечает запись как пригодную для повторного использования: {licence}",
+            "Название университета найдено в метаданных культурного учреждения",
+            "Принадлежность конкретному объекту требует проверки по первоисточнику",
+        ],
+        "scope": "europeana",
+        "text_evidence": text_evidence,
+        "evidence": [{"kind": "name_in_text", "detail": "название вуза в метаданных Europeana"}],
+        "distance_m": None,
+        "coordinates": None,
     }
 
 
@@ -766,7 +1058,7 @@ async def build_profile(
 
         async def one(lang: str, article: str) -> list[tuple[str, str]]:
             try:
-                data = await sources.json("wikidata", f"https://{lang}.wikipedia.org/w/api.php", params={
+                data = await sources.json("wikipedia", f"https://{lang}.wikipedia.org/w/api.php", params={
                     "action": "query", "prop": "images", "titles": article, "imlimit": "40", "format": "json"})
             except SourceError:
                 return []
@@ -777,7 +1069,7 @@ async def build_profile(
                     if image.get("ns") == 6 and ":" in image.get("title", "")]
         batches = await asyncio.gather(*(one(lang, article) for lang, article in jobs))
         return [pair for batch in batches for pair in batch]
-    wikipedia_task = asyncio.ensure_future(wikipedia_images()) if details else None
+    wikipedia_task = sources.create_task(wikipedia_images()) if details else None
 
     async def wikipedia_about() -> dict[str, Any] | None:
         # A short, attributed description from the encyclopedia (CC BY-SA),
@@ -788,7 +1080,7 @@ async def build_profile(
             if not title:
                 continue
             try:
-                data = await sources.json("wikidata", f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title.replace(' ', '_'), safe='')}")
+                data = await sources.json("wikipedia", f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title.replace(' ', '_'), safe='')}")
             except SourceError:
                 continue
             text = clean(data.get("extract"))
@@ -797,48 +1089,88 @@ async def build_profile(
                         "url": (data.get("content_urls", {}).get("desktop", {}) or {}).get("page") or f"https://{lang}.wikipedia.org/wiki/{quote(title)}",
                         "license": "CC BY-SA 4.0"}
         return None
-    about_task = asyncio.ensure_future(wikipedia_about()) if details else None
+    about_task = sources.create_task(wikipedia_about()) if details else None
 
     # Structured sources first. SPARQL runs on a different host than the
     # rate-limited Commons API, so it overlaps with the Commons chain below.
-    buildings_task = (asyncio.ensure_future(sources.wikidata_buildings(institution["wikidata_id"]))
+    buildings_task = (sources.create_task(sources.wikidata_buildings(institution["wikidata_id"]))
                       if institution["wikidata_id"] else None)
     building_by_file: dict[str, dict[str, Any]] = {}
     depicts_titles: set[str] = set()
-    # Openverse is another host with its own limits: it overlaps with the serial
-    # Commons chain instead of adding to it.
-    # A three-letter-plus acronym ("MIT") is how Flickr users tag; the full name
-    # is the fallback when there is none.
-    short = next((a for a in institution["aliases"] if 3 <= len(a) <= 6 and a.isupper() and " " not in a), None)
-    ov_name = short or institution["name"]
+    # Independent media indexes run while the serial Commons chain works. Each
+    # query writes successful results into its sink immediately, so a timeout,
+    # rate limit or one malformed response never erases the neighbouring hits.
+    media_queries = discovery_queries(institution)
+    provider_failures: dict[str, list[str]] = defaultdict(list)
+    provider_queries: Counter[str] = Counter()
 
-    async def openverse_all() -> list[dict[str, Any]]:
-        found: list[dict[str, Any]] = []
-        # The bare name finds the most; the two extra words target the
-        # categories that stay empty on Commons for most universities.
-        for query, size in ((ov_name, 30), (f"{ov_name} dormitory", 15), (f"{ov_name} library", 15)):
-            found.extend(await sources.openverse_images(query, limit=size))
-        return found
-    openverse_task = asyncio.ensure_future(openverse_all()) if os.getenv("OPENVERSE", "1") != "0" else None
+    async def collect_query_portfolio(
+        provider: str,
+        queries: list[str],
+        fetcher: Any,
+        sink: list[dict[str, Any]],
+        *,
+        per_query: int,
+        concurrency: int = 2,
+    ) -> None:
+        semaphore = asyncio.Semaphore(concurrency)
+
+        async def one(query: str) -> None:
+            provider_queries[provider] += 1
+            try:
+                async with semaphore:
+                    batch = await fetcher(query, limit=per_query)
+                for item in batch:
+                    if isinstance(item, dict):
+                        item.setdefault("_atlas_query", query)
+                        sink.append(item)
+            except SourceError as exc:
+                provider_failures[provider].append(exc.detail)
+            except Exception as exc:
+                # An optional index must degrade to a source-level diagnostic,
+                # never abort a profile that other providers can complete.
+                provider_failures[provider].append(type(exc).__name__)
+
+        await asyncio.gather(*(one(query) for query in queries), return_exceptions=False)
+
+    openverse_items: list[dict[str, Any]] = []
+    openverse_enabled = os.getenv("OPENVERSE", "1") != "0"
+    openverse_task = sources.create_task(collect_query_portfolio(
+        "openverse", media_queries[:5], sources.openverse_images, openverse_items,
+        per_query=32,
+        concurrency=2 if os.getenv("OPENVERSE_CLIENT_ID") else 1,
+    )) if openverse_enabled else None
+
+    flickr_items: list[dict[str, Any]] = []
+    flickr_enabled = bool(os.getenv("FLICKR_API_KEY"))
+    flickr_task = sources.create_task(collect_query_portfolio(
+        "flickr", media_queries[:4], sources.flickr_search, flickr_items,
+        per_query=35,
+    )) if flickr_enabled else None
+
+    europeana_items: list[dict[str, Any]] = []
+    europeana_enabled = bool(os.getenv("EUROPEANA_API_KEY"))
+    europeana_task = sources.create_task(collect_query_portfolio(
+        "europeana", media_queries[:4], sources.europeana_images, europeana_items,
+        per_query=35,
+    )) if europeana_enabled else None
 
     if not category_name:
         category_name = institution['name']
     if category_name:
         try:
-            # Two pages of the main category whenever the budget allows: the
-            # first page alone is alphabetical and routinely stops before the
-            # dormitory/library files (P1.5).
-            # One page (up to 500 members): Commons requests are serial by
-            # Wikimedia etiquette, so request count is what the user waits for.
-            members = await sources.commons_category(category_name, limit=500, pages=2 if budget_left() > 20.5 else 1)
+            # A second alphabetical page is useful on unusually generous
+            # budgets, but the normal route reserves time for intent searches
+            # and licence metadata instead of spending it all in one category.
+            members = await sources.commons_category(category_name, limit=500, pages=2 if budget_left() > 34 else 1)
             for item in members:
                 if item.get("ns") == 6:
                     candidates[item["title"]] = "category"
             subcats = [x["title"].removeprefix("Category:") for x in members
                        if x.get("ns") == 14 and any(t in x["title"].casefold() for t in SUBCATEGORY_TERMS)
                        and usable_subcategory(x["title"])]
-            for subcat in subcats[:4]:
-                if budget_left() < 14:
+            for subcat in subcats[:3]:
+                if budget_left() < 18:
                     incomplete_sources.append("commons_subcategories")
                     warnings.append("Часть подкатегорий Commons пропущена: не хватило времени в бюджете")
                     break
@@ -851,7 +1183,7 @@ async def build_profile(
                         nested = [x["title"].removeprefix("Category:") for x in members_of_subcat
                                   if x.get("ns") == 14 and usable_subcategory(x["title"])]
                         for child in nested[:1]:
-                            if budget_left() < 15:
+                            if budget_left() < 19:
                                 break
                             for item in await sources.commons_category(child, limit=60):
                                 if item.get("ns") == 6:
@@ -903,7 +1235,7 @@ async def build_profile(
             if row["category"] == wanted and row.get("commons_category") and row["commons_category"] not in seen_cat:
                 building_categories.append((row["commons_category"], row)); seen_cat.add(row["commons_category"]); break
     for cat, row in building_categories[:3]:
-        if budget_left() < 13:
+        if budget_left() < 16:
             incomplete_sources.append("commons_building_categories"); break
         try:
             for member in await sources.commons_category(cat, limit=40):
@@ -914,7 +1246,7 @@ async def build_profile(
             warnings.append(f"Commons {cat}: {exc.detail}"); incomplete_sources.append("commons_building_categories"); break
 
     depicts_qids = [institution["wikidata_id"]] + [b["qid"] for b in typed_buildings] if institution["wikidata_id"] else []
-    if depicts_qids and budget_left() > 8:
+    if depicts_qids and budget_left() > 13:
         try:
             for hit in await sources.commons_depicts(depicts_qids, limit=40):
                 depicts_titles.add(hit["title"])
@@ -923,40 +1255,30 @@ async def build_profile(
             warnings.append(f"Commons depicts: {exc.detail}"); incomplete_sources.append("commons_depicts")
 
     campus_point = institution.get("campus_coordinates")
-    if campus_point and budget_left() > 8:
+    if campus_point and budget_left() > 12:
         try:
             for hit in await sources.commons_geosearch(campus_point["lat"], campus_point["lon"], radius_m=800, limit=60):
                 candidates.setdefault(hit["title"], "geo")
         except SourceError as exc:
             warnings.append(f"Commons geosearch: {exc.detail}"); incomplete_sources.append("commons_geosearch")
 
-    # One category is rarely enough. Search several visual intents while retaining
-    # the same conservative title/license filter below.
-    if len(candidates) < 90:
-        # Three focused searches preserve useful variety while keeping below
-        # Wikimedia's public API burst limits for a fresh university profile.
-        visual_queries = [
-            f'"{institution["name"]}"',
-            f'"{institution["name"]}" (library OR dormitory OR interior)',
-            f'"{institution["name"]}" (campus OR library OR students)',
-        ][:1 if len(candidates) > 20 else 3]
-        # Local-language names ("Tartu Ülikool", "京都大学") find files that
-        # English queries never reach; one OR-query keeps it to one request.
-        local_names = [a for a in institution.get("aliases", [])
-                       if a != institution["name"] and len(a) >= 4 and not a.isupper() and '"' not in a][:3]
-        if local_names:
-            visual_queries.append(" OR ".join(f'"{a}"' for a in local_names))
-        for query in visual_queries:
-            if budget_left() < 6:
-                incomplete_sources.append("commons_search")
-                warnings.append("Часть поисковых запросов Commons пропущена: не хватило времени в бюджете 30 секунд")
+    # A large category can still consist mostly of ceremonies and portraits,
+    # so its size must not suppress targeted search. Always run identity + one
+    # place query; add the remaining intents while the profile is sparse.
+    visual_queries = media_queries[:2] + (media_queries[2:] if len(candidates) < 90 else [])
+    for query in dict.fromkeys(visual_queries):
+        if budget_left() < 8:
+            incomplete_sources.append("commons_search")
+            warnings.append("Часть поисковых запросов Commons пропущена: не хватило времени в бюджете")
+            break
+        try:
+            hits = await sources.commons_search(query, limit=40)
+            for hit in hits:
+                candidates.setdefault(hit["title"], "search")
+        except SourceError as exc:
+            warnings.append(f"Commons search: {exc.detail}"); incomplete_sources.append("commons_search")
+            if "429" in exc.detail:
                 break
-            try:
-                hits = await sources.commons_search(query, limit=30)
-                for hit in hits:
-                    candidates.setdefault(hit["title"], "search")
-            except SourceError as exc:
-                warnings.append(f"Commons search: {exc.detail}"); incomplete_sources.append("commons_search")
 
     # Use the institution's linked encyclopedia article when Commons search has
     # sparse coverage. Only files that also have Commons licence metadata survive.
@@ -992,16 +1314,41 @@ async def build_profile(
     selected = (groups["wikidata_image"][:8] + groups["wikidata_building"][:24] + groups["wikipedia"][:16] + groups["depicts"][:30] + groups["category_sub"][:24] +
                 groups["category"][:40] + groups["geo"][:24] + groups["search"][:24] + groups["city"][:8])[:150]
     pages: list[dict[str, Any]] = []
-    for start in range(0, len(selected), 50):
-        if start and budget_left() < 7:
+    metadata_failed = False
+    metadata_batch_size = 30
+    for start in range(0, len(selected), metadata_batch_size):
+        remaining = budget_left()
+        if remaining <= 2.5:
             incomplete_sources.append("commons_metadata")
             warnings.append("Метаданные части кандидатов не запрошены: не хватило времени в бюджете")
             break
         try:
-            pages.extend(await sources.commons_imageinfo([t for t, _ in selected[start:start+50]]))
-        except SourceError as exc:
-            warnings.append(f"Commons metadata: {exc.detail}"); incomplete_sources.append("commons_metadata")
+            batch = sources.commons_imageinfo([t for t, _ in selected[start:start+metadata_batch_size]])
+            pages.extend(await asyncio.wait_for(batch, timeout=max(0.2, min(6.0, remaining - 2.0))))
+        except TimeoutError:
+            metadata_failed = True
+            warnings.append("Commons metadata batch: таймаут общего бюджета")
+            incomplete_sources.append("commons_metadata")
             break
+        except SourceError as exc:
+            metadata_failed = True
+            warnings.append(f"Commons metadata batch: {exc.detail}")
+            incomplete_sources.append("commons_metadata")
+            # A provider-wide 429 cannot be healed by sending more requests.
+            # Other failures may be batch-specific, so later independent
+            # batches still get their chance instead of losing every photo.
+            if "429" in exc.detail:
+                break
+    if not pages and selected and metadata_failed and budget_left() > 4 and "commons" not in sources.rate_limited:
+        try:
+            # Small structured rescue batch: P18/building/Wikipedia candidates
+            # are the most strongly tied to the university.
+            rescue = sources.commons_imageinfo([title for title, _ in selected[:10]])
+            pages.extend(await asyncio.wait_for(rescue, timeout=max(0.2, min(4.0, budget_left() - 2.0))))
+        except TimeoutError:
+            warnings.append("Commons metadata rescue: таймаут общего бюджета")
+        except SourceError as exc:
+            warnings.append(f"Commons metadata rescue: {exc.detail}")
     scope_by_title = dict(selected)
     assets = []
     rejected_license = 0
@@ -1014,42 +1361,79 @@ async def build_profile(
             assets.append(asset)
         elif page.get("imageinfo") and not open_license(clean(((page["imageinfo"][0].get("extmetadata") or {}).get("LicenseShortName")))):
             rejected_license += 1
+    async def finish_provider(task: asyncio.Task | None, provider: str) -> None:
+        if task is None:
+            return
+        remaining = max(0.0, budget_left() - 2.0)
+        if remaining <= 0:
+            task.cancel()
+            provider_failures[provider].append("таймаут общего бюджета")
+            return
+        try:
+            await asyncio.wait_for(task, timeout=min(5.0, remaining))
+        except TimeoutError:
+            task.cancel()
+            provider_failures[provider].append("таймаут общего бюджета")
+        except Exception as exc:
+            provider_failures[provider].append(type(exc).__name__)
+
+    await finish_provider(openverse_task, "openverse")
+    await finish_provider(flickr_task, "flickr")
+    await finish_provider(europeana_task, "europeana")
+
+    openverse_candidates = len(openverse_items)
+    seen_landing: set[str] = set()
+    for item in openverse_items:
+        landing = str(item.get("foreign_landing_url") or item.get("id") or "")
+        if not landing or landing in seen_landing:
+            continue
+        seen_landing.add(landing)
+        if asset := openverse_asset(item, institution):
+            asset["reliability"] = None
+            assets.append(asset)
+
+    flickr_candidates = len(flickr_items)
+    seen_flickr: set[str] = set()
+    accepted_flickr = 0
+    for item in flickr_items:
+        item_id = str(item.get("id") or "")
+        if not item_id or item_id in seen_flickr:
+            continue
+        seen_flickr.add(item_id)
+        if asset := flickr_asset(item, institution):
+            if accepted_flickr < 30:
+                assets.append(asset)
+                accepted_flickr += 1
+
+    europeana_candidates = len(europeana_items)
+    seen_europeana: set[str] = set()
+    for item in europeana_items:
+        item_id = str(item.get("id") or item.get("guid") or "")
+        if not item_id or item_id in seen_europeana:
+            continue
+        seen_europeana.add(item_id)
+        if asset := europeana_asset(item, institution):
+            assets.append(asset)
+
+    for provider, failures in provider_failures.items():
+        if not failures:
+            continue
+        unique_failures = list(dict.fromkeys(failures))
+        auth_only = provider == "openverse" and all(
+            detail in ("HTTP 401", "HTTP 403") or detail.startswith("OAuth")
+            for detail in unique_failures
+        )
+        if auth_only and not openverse_items:
+            incomplete_sources.append(provider)
+            warnings.append("Openverse не принял анонимный запрос; подключите бесплатный серверный client ID для полного покрытия")
+            continue
+        incomplete_sources.append(provider)
+        warnings.append(
+            f"{SOURCE_LABELS.get(provider, provider)}: часть запросов не завершена "
+            f"({len(unique_failures)} вида ошибок); успешные результаты сохранены"
+        )
+
     first_asset_ms = int((time.monotonic() - started) * 1000) if assets else None
-
-    openverse_candidates = 0
-    if openverse_task is not None:
-        try:
-            items = await asyncio.wait_for(openverse_task, timeout=max(0.5, min(6.0, budget_left() - 6)))
-            openverse_candidates = len(items)
-            seen_landing: set[str] = set()
-            for item in items:
-                if item.get("foreign_landing_url") in seen_landing:
-                    continue
-                seen_landing.add(item.get("foreign_landing_url"))
-                if asset := openverse_asset(item, institution):
-                    asset["reliability"] = None
-                    assets.append(asset)
-        except (SourceError, TimeoutError) as exc:
-            openverse_task.cancel()
-            detail = getattr(exc, 'detail', 'таймаут')
-            if detail in ("HTTP 401", "HTTP 403"):
-                # Openverse refuses anonymous datacenter traffic; this is a
-                # configuration limit (no client id), not a transient outage, so
-                # it must not label every profile "partial".
-                warnings.append("Openverse не подключён на этом хосте (нужен бесплатный OPENVERSE_CLIENT_ID/SECRET): фото оттуда не искались")
-            else:
-                warnings.append(f"Openverse: {detail}"); incomplete_sources.append("openverse")
-
-    flickr_candidates = 0
-    if os.getenv("FLICKR_API_KEY"):
-        try:
-            flickr_items = await sources.flickr_search(institution["name"])
-            flickr_candidates = len(flickr_items)
-            for item in flickr_items:
-                if asset := flickr_asset(item, institution):
-                    assets.append(asset)
-        except SourceError as exc:
-            warnings.append(f"Flickr: {exc.detail}"); incomplete_sources.append("flickr")
 
     stage("discovery", discovery_started)
 
@@ -1061,18 +1445,47 @@ async def build_profile(
         not known_name_in_text(a["title"], institution["aliases"]),
     ))
     hash_started = time.monotonic()
+    hash_timeout = max(0.0, min(8.0, budget_left() - 3.0))
     try:
-        hash_stats = await asyncio.wait_for(thumbnail_hashes(sources, assets), timeout=max(1.0, min(8.0, budget_left() - 4)))
+        if hash_timeout <= 0:
+            raise TimeoutError
+        hash_stats = await asyncio.wait_for(thumbnail_hashes(sources, assets), timeout=hash_timeout)
     except TimeoutError:
         # Hashing is cut, not the profile: unhashed candidates keep a reason
         # saying their visual duplicate check did not run.
-        hash_stats = {"hash_attempted": sum(1 for a in assets[:40] if a.get("image_url")),
+        hash_stats = {"hash_attempted": sum(
+                          1 for a in assets[:HASH_CANDIDATE_LIMIT]
+                          if _hashable_host(urlparse(a.get("image_url") or "").hostname or "")
+                      ),
                       "hash_succeeded": sum(1 for a in assets if a.get("dhash"))}
         warnings.append("Проверка визуальных дублей прервана по бюджету времени")
     stage("visual_hash", hash_started)
     license_eligible_count = len(assets)
     assets, duplicate_count = deduplicate(assets)
+    # Flickr's API terms cap the complete page, including Flickr records that
+    # arrive through an aggregator rather than the direct Flickr collector.
+    flickr_count = 0
+    provider_limit_count = 0
+    within_provider_limits: list[dict[str, Any]] = []
+    for asset in assets:
+        hosts = {
+            (urlparse(str(asset.get(field) or "")).hostname or "").casefold()
+            for field in ("source_url", "image_url")
+        }
+        flickr_hosted = "flickr" in str(asset.get("provider") or "").casefold() or any(
+            host == "flickr.com" or host.endswith(".flickr.com") or host.endswith(".staticflickr.com")
+            for host in hosts
+        )
+        if flickr_hosted:
+            flickr_count += 1
+            if flickr_count > 30:
+                provider_limit_count += 1
+                continue
+        within_provider_limits.append(asset)
+    assets = within_provider_limits
     unique_count = len(assets)
+    if provider_limit_count:
+        warnings.append(f"Не показано Flickr-кадров сверх лимита страницы: {provider_limit_count}")
     warnings.append(
         f"Визуальная проверка дублей: {hash_stats['hash_succeeded']}/{hash_stats['hash_attempted']} "
         "кандидатов хешировано (perceptual hash)."
@@ -1136,17 +1549,41 @@ async def build_profile(
             counts[asset["category"]] += 1
         else:
             unclassified_count += 1
+    incomplete_sources = list(dict.fromkeys(incomplete_sources))
     profile_status = "partial" if incomplete_sources else "complete"
     # A zero-count category is only "confirmed empty" if nothing that feeds it
     # failed mid-run; otherwise we honestly say we couldn't finish checking.
+    broad_media_failures = {
+        "commons_category", "commons_subcategories", "commons_building_categories",
+        "commons_depicts", "commons_geosearch", "commons_search", "commons_metadata",
+        "openverse", "flickr", "europeana",
+    }
+    broad_incomplete = bool(broad_media_failures.intersection(incomplete_sources)) or any(
+        item.startswith("commons_subcat:") for item in incomplete_sources
+    )
+
+    def category_incomplete(category: str) -> bool:
+        if broad_incomplete:
+            return True
+        if category == "city":
+            return "commons_city" in incomplete_sources
+        if category == "campus":
+            return "wikipedia" in incomplete_sources or "wikidata" in incomplete_sources
+        if category in {"dormitory", "classroom", "library", "sports", "laboratories"}:
+            return "wikidata_buildings" in incomplete_sources
+        return False
+
     category_status = {
-        category: ("has_results" if count > 0 else ("source_failed" if incomplete_sources else "empty_confirmed"))
+        category: ("has_results" if count > 0 else ("source_failed" if category_incomplete(category) else "empty_confirmed"))
         for category, count in counts.items()
     }
     institution["city_center_distance"] = city_center_distance(institution)
     if about_task is not None:
+        about_timeout = max(0.0, min(2.0, budget_left() - 0.5))
         try:
-            institution["about"] = await asyncio.wait_for(about_task, timeout=max(0.2, min(2.0, budget_left() - 1)))
+            if about_timeout <= 0:
+                raise TimeoutError
+            institution["about"] = await asyncio.wait_for(about_task, timeout=about_timeout)
         except (TimeoutError, SourceError):
             about_task.cancel()
     inception = next((c.get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("time") for c in
@@ -1155,6 +1592,18 @@ async def build_profile(
         institution["founded"] = {"year": int(inception[1:5]), "source": f"https://www.wikidata.org/wiki/{institution['wikidata_id']}#P571"}
     description = describe_campus(institution, assets, counts, category_status)
     stage_times["total"] = int((time.monotonic() - started) * 1000)
+    enabled_sources = {"wikidata", "wikipedia", "commons"}
+    enabled_sources.add("talap" if institution.get("institution_type") == "college" else "ror")
+    if institution.get("wikidata_id"):
+        enabled_sources.add("wdqs")
+    if openverse_enabled:
+        enabled_sources.add("openverse")
+    if flickr_enabled:
+        enabled_sources.add("flickr")
+    if europeana_enabled:
+        enabled_sources.add("europeana")
+    sources_report = source_summary(sources.events, assets, enabled_sources, provider_failures, incomplete_sources)
+    source_sites = sorted({str(asset.get("provider")) for asset in assets if asset.get("provider")})
 
     return {
         "pipeline_version": VERSION, "generated_at": int(time.time()),
@@ -1164,10 +1613,12 @@ async def build_profile(
         "institution": institution, "summary": description["text"],
         "campus_facts": description["facts"], "assets": assets,
         "coverage": counts, "unclassified_count": unclassified_count,
-        "candidate_count": len(candidates) + flickr_candidates + openverse_candidates,
+        "candidate_count": len(candidates) + flickr_candidates + openverse_candidates + europeana_candidates,
+        "query_count": sum(provider_queries.values()),
         "license_eligible_count": license_eligible_count,
         "unique_count": unique_count,
         "duplicate_count": duplicate_count, "warnings": warnings,
+        "provider_limit_count": provider_limit_count,
         "rejected_license_count": rejected_license,
         "evidence_labels": EVIDENCE_LABELS,
         "profile_status": profile_status,
@@ -1178,8 +1629,11 @@ async def build_profile(
                                 "scene": (a.get("vision") or {}).get("scene_label")}
                                for a in rejected_by_vision],
         "source_events": sources.events.copy(),
+        "source_summary": sources_report,
+        "source_sites": source_sites,
         "methodology": (
-            "Автоматический поиск в Wikimedia Commons и подключённых источниках; карточки без "
+            "Автоматический поиск в Wikimedia Commons, Wikipedia, Wikidata, Openverse и подключённых "
+            "Flickr/Europeana; карточки без "
             "подтверждённой лицензии не публикуются. Категория проверяется двумя независимыми "
             "слоями — текстом источника и визуальным классификатором; при расхождении уверенность "
             "понижается. Статус «вероятно» не означает доказанное местоположение."
@@ -1200,8 +1654,8 @@ async def build_preview(sources: Sources, record: dict[str, Any], *, started: fl
     if not qid:
         return {"institution": institution, "assets": [], "elapsed_ms": int((time.monotonic() - started) * 1000),
                 "note": "У организации нет Wikidata ID — быстрый предпросмотр невозможен"}
-    details_task = asyncio.ensure_future(sources.wikidata_details(qid))
-    buildings_task = asyncio.ensure_future(sources.wikidata_buildings(qid))
+    details_task = sources.create_task(sources.wikidata_details(qid))
+    buildings_task = sources.create_task(sources.wikidata_buildings(qid))
     titles: dict[str, dict[str, Any] | None] = {}
     try:
         details = await details_task

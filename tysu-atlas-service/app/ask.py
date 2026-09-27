@@ -56,13 +56,13 @@ COPY = {
 
 EVIDENCE_COPY: dict[str, dict[str, Any]] = {
     "ru": {
-        "ror": "реестр ROR",
+        "ror": "открытый реестр",
         "coordinates": "расчёт по координатам",
         "atlas": "профиль TYSU Atlas",
         "photo": "фото",
         "discussion": "обсуждение",
         "wikipedia": "Википедия",
-        "official_site": "Сайт в записи ROR",
+        "official_site": "Официальный сайт в записи реестра",
         "not_specified": "не указан",
         "founded": "Год основания",
         "distance": "Расстояние от точки кампуса до центра города по прямой: {km} км (точка кампуса: {campus}; центр: {center}).",
@@ -74,13 +74,13 @@ EVIDENCE_COPY: dict[str, dict[str, Any]] = {
         },
     },
     "kk": {
-        "ror": "ROR тізілімі",
+        "ror": "ашық тізілім",
         "coordinates": "координаттар бойынша есеп",
         "atlas": "TYSU Atlas профилі",
         "photo": "фото",
         "discussion": "талқылау",
         "wikipedia": "Уикипедия",
-        "official_site": "ROR жазбасындағы сайт",
+        "official_site": "Тізілімдегі ресми сайт",
         "not_specified": "көрсетілмеген",
         "founded": "Құрылған жылы",
         "distance": "Кампус нүктесінен қала орталығына дейінгі түзу қашықтық: {km} км (кампус нүктесі: {campus}; орталық: {center}).",
@@ -92,13 +92,13 @@ EVIDENCE_COPY: dict[str, dict[str, Any]] = {
         },
     },
     "en": {
-        "ror": "ROR registry",
+        "ror": "open registry",
         "coordinates": "coordinate calculation",
         "atlas": "TYSU Atlas profile",
         "photo": "photo",
         "discussion": "discussion",
         "wikipedia": "Wikipedia",
-        "official_site": "Website in the ROR record",
+        "official_site": "Official website in the registry record",
         "not_specified": "not specified",
         "founded": "Year founded",
         "distance": "Straight-line distance from the campus point to the city centre: {km} km (campus point: {campus}; centre: {center}).",
@@ -167,8 +167,14 @@ def evidence(
             })
 
     place = ", ".join(x for x in (inst.get("city"), inst.get("country")) if x)
-    add(copy["ror"], f"{inst.get('name')} — {place}. {copy['official_site']}: {inst.get('official_website') or copy['not_specified']}.",
-        f"https://ror.org/{inst.get('ror_id')}", authority="registry", evidence_kind="institution_registry")
+    registry_url = inst.get("registry_url") or (
+        f"https://ror.org/{inst.get('ror_id')}" if inst.get("ror_id") else None
+    )
+    registry_label = (
+        "карта организаций ТиПО Talap" if inst.get("registry_source") == "talap" else copy["ror"]
+    )
+    add(registry_label, f"{inst.get('name')} — {place}. {copy['official_site']}: {inst.get('official_website') or copy['not_specified']}.",
+        registry_url, authority="registry", evidence_kind="institution_registry")
     if inst.get("founded"):
         add("Wikidata", f"{copy['founded']}: {inst['founded']['year']}.", inst["founded"]["source"],
             authority="knowledge_graph", evidence_kind="institution_fact")
@@ -176,7 +182,7 @@ def evidence(
         d = inst["city_center_distance"]
         add(copy["coordinates"], copy["distance"].format(
             km=d["km"], campus=d["from"]["source"], center=d["to"]["source"]),
-            d["from"]["source"] if str(d["from"]["source"]).startswith("http") else f"https://ror.org/{inst.get('ror_id')}",
+            d["from"]["source"] if str(d["from"]["source"]).startswith("http") else registry_url,
             authority="derived", evidence_kind="coordinate_calculation")
     if inst.get("about"):
         add(f"{copy['wikipedia']} ({inst['about']['lang']})", inst["about"]["text"], inst["about"]["url"], 600,
@@ -186,7 +192,7 @@ def evidence(
         category_copy = copy["categories"]
         coverage_items = ", ".join(f"{category_copy.get(k, k)} — {v}" for k, v in coverage.items())
         add(copy["atlas"], copy["coverage"].format(items=coverage_items),
-            f"https://ror.org/{inst.get('ror_id')}", authority="tysu_atlas", evidence_kind="photo_coverage",
+            registry_url, authority="tysu_atlas", evidence_kind="photo_coverage",
             coverage_summary=coverage_items)
     # One example photo per category is enough to answer "is there a photo of…".
     seen_categories: set[str] = set()
@@ -317,8 +323,9 @@ async def answer(
         return {"answer": copy["not_configured"],
                 "sources": [], "found": False, "available": False}
     items = evidence(profile, voices, language)
-    ror = profile.get("institution", {}).get("ror_id")
-    cache_key = f"ask:v5:{language}:{ror}:{len(items)}:{question.casefold()}"
+    institution = profile.get("institution", {})
+    institution_key = institution.get("institution_id") or institution.get("ror_id")
+    cache_key = f"ask:v6:{language}:{institution_key}:{len(items)}:{question.casefold()}"
     cached = db.get_cached(cache_key)
     if cached is not None:
         return {**cached, "from_cache": True}

@@ -1,6 +1,6 @@
 """Cross-instance profile cache for the embedded Vercel deployment.
 
-SQLite remains a fast per-process cache. On Vercel, complete public university
+SQLite remains a fast per-process cache. On Vercel, complete public institution
 profiles are also mirrored into Runtime Cache so `/ask`, `/compare` and asset
 requests do not depend on landing on the same serverless instance.
 """
@@ -47,25 +47,28 @@ def _cache(version: str) -> Any | None:
     return _runtime_cache
 
 
-def _key(ror_id: str) -> str:
-    return f"profile:{ror_id}"
+def _key(institution_key: str) -> str:
+    return f"profile:{institution_key}"
 
 
-async def get_profile(ror_id: str, version: str) -> dict[str, Any] | None:
+async def get_profile(institution_key: str, version: str) -> dict[str, Any] | None:
     try:
-        local = db.get_profile(ror_id)
-    except (OSError, sqlite3.Error) as exc:
+        local = db.get_profile(institution_key)
+    except (OSError, ValueError, sqlite3.Error) as exc:
         print(f"[tysu-atlas] SQLite L1 read failed: {type(exc).__name__}")
         local = None
     if local and local.get("pipeline_version") == version:
         return local
+    # An older pipeline may have accepted URLs or licence metadata that the
+    # current version deliberately rejects. It is not a safe fallback.
+    local = None
 
     cache = _cache(version)
     if cache is None:
         return local
     try:
         stored = await asyncio.wait_for(
-            cache.get(_key(ror_id)),
+            cache.get(_key(institution_key)),
             timeout=_CACHE_IO_TIMEOUT_SECONDS,
         )
     except TimeoutError:
@@ -107,7 +110,7 @@ async def save_profile(
 ) -> None:
     try:
         db.save_profile(profile, institution_record)
-    except (OSError, sqlite3.Error) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
         print(f"[tysu-atlas] SQLite L1 write failed: {type(exc).__name__}")
     version = str(profile.get("pipeline_version") or "unknown")
     cache = _cache(version)
@@ -120,19 +123,22 @@ async def save_profile(
     }
     encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
     if encoded_size > _MAX_CACHE_BYTES:
-        print(f"[tysu-atlas] Profile {profile.get('institution', {}).get('ror_id', '')} is too large for Runtime Cache")
+        print(f"[tysu-atlas] Profile {profile.get('institution', {}).get('institution_id', '')} is too large for Runtime Cache")
         return
     ttl = max(300, int(os.getenv("CACHE_TTL_SECONDS", "86400")))
-    ror_id = str(profile.get("institution", {}).get("ror_id") or "")
+    institution = profile.get("institution", {})
+    institution_key = str(institution.get("ror_id") or institution.get("institution_id") or "")
+    if not institution_key:
+        return
     try:
         await asyncio.wait_for(
             cache.set(
-                _key(ror_id),
+                _key(institution_key),
                 value,
                 {
                     "ttl": ttl,
-                    "tags": [f"tysu-atlas:{ror_id}"],
-                    "name": "TYSU Atlas university profile",
+                    "tags": [f"tysu-atlas:{institution_key}"],
+                    "name": "TYSU Atlas institution profile",
                 },
             ),
             timeout=_CACHE_IO_TIMEOUT_SECONDS,
