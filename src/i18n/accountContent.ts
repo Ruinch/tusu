@@ -17,6 +17,7 @@ export type AccountContent = {
   workspaceTitle: string;
   workspaceDescription: string;
   overview: string;
+  botSection: string;
   thinkingStyle: string;
   careerGuidance: string;
   portfolio: string;
@@ -125,6 +126,7 @@ const ru: AccountContent = {
   workspaceTitle: 'Твоя рабочая зона',
   workspaceDescription: 'Здесь собраны помощник Chach, расширенные тесты и портфолио для поступления — без мелких плавающих кнопок поверх страницы.',
   overview: 'Обзор',
+  botSection: 'Бот',
   thinkingStyle: 'Стиль мышления',
   careerGuidance: 'Профориентация',
   portfolio: 'Портфолио',
@@ -246,6 +248,7 @@ const kk: AccountContent = {
   workspaceTitle: 'Сіздің жұмыс кеңістігіңіз',
   workspaceDescription: 'Мұнда Chach көмекшісі, кеңейтілген тесттер және оқуға түсу портфолиосы бір жерде жинақталған.',
   overview: 'Шолу',
+  botSection: 'Бот',
   thinkingStyle: 'Ойлау стилі',
   careerGuidance: 'Кәсіптік бағдар',
   portfolio: 'Портфолио',
@@ -367,6 +370,7 @@ const en: AccountContent = {
   workspaceTitle: 'Your workspace',
   workspaceDescription: 'Chach, extended assessments, and your admissions portfolio are collected here in one focused workspace.',
   overview: 'Overview',
+  botSection: 'Bot',
   thinkingStyle: 'Thinking style',
   careerGuidance: 'Career guidance',
   portfolio: 'Portfolio',

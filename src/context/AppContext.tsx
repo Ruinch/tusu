@@ -82,6 +82,7 @@ interface AppContextType {
 const DEFAULT_PROFILE: UserProfile = {
   // Стартовое состояние не содержит демо-данных: пользователь заполняет анкету с нуля.
   name: '',
+  age: undefined,
   level: 'grade_11',
   educationGoal: 'university',
   universityRouteVariant: 'full',

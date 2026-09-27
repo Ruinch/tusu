@@ -50,6 +50,8 @@ export type AdmissionScope = 'kz' | 'international' | 'both';
 
 export interface UserProfile {
   name: string;
+  /** Applicant-reported age. Used as route context, never as an admission score. */
+  age?: number;
   level: EducationLevel;
   educationGoal?: EducationGoal;
   /** Used for applicants coming from technical/vocational or post-secondary education. */

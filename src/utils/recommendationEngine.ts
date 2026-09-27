@@ -32,6 +32,16 @@ export function getBestLanguageTest(profile: UserProfile): { label: string; ielt
  * admission probability.
  */
 export function calculateReadinessScore(profile: UserProfile): number {
+  // A readiness score is meaningful only after the learner has started a real
+  // route. The default profile contains technical placeholder values (such as
+  // GPA 3.0), which must not make a brand-new account look partly prepared.
+  const isShortenedTipoRoute = (profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full';
+  const needsUniversityTarget = (profile.educationGoal ?? 'university') === 'university' && !isShortenedTipoRoute;
+  if (!profile.name.trim()
+    || profile.fields.length === 0
+    || (needsUniversityTarget && profile.targetCountries.length === 0)) return 0;
+
   const normGpa = normalizeGpa(profile.gpa, profile.gpaScale);
   const languageTest = getBestLanguageTest(profile);
   let readiness = 45;
@@ -54,6 +64,11 @@ export function computeRecommendations(
   universities: UniversityProgram[] = UNIVERSITIES,
   language: AppLanguage = 'ru',
 ): ScoredRecommendation[] {
+  // Direction and geography are the minimum inputs needed to call catalogue
+  // rows recommendations. Without them, showing the entire catalogue is
+  // misleading and also pollutes the context sent to the assistant.
+  if (profile.fields.length === 0 || profile.targetCountries.length === 0) return [];
+
   const normGpa = normalizeGpa(profile.gpa, profile.gpaScale);
   const languageTest = getBestLanguageTest(profile);
   const extraExams = profile.additionalExams ?? {};

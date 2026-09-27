@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedUniversityData } from '../../i18n/localizedData';
 import { getPublishedComparisonEvidence } from '../../data/publishedComparisonEvidence';
 import {
-  requestChach,
+  requestComparisonVerdict,
   requestComparisonResearch,
   type ComparisonResearchField,
   type ComparisonResearchUniversity,
@@ -109,6 +109,7 @@ export const Stage5Compare: React.FC = () => {
     webNotice: 'Бұл жарияланған дерек, бірақ мақсатты қабылдау циклі үшін кепілдік емес.',
     forecastBadge: 'AI болжамы',
     forecastNotice: 'Дереккөзден нақты мән табылмады; бұл ресми талап немесе баға емес.',
+    partial: 'Толық AI жауабы аяқталмады. Төменде тек салыстырудағы расталған деректерден жиналған қысқа қорытынды көрсетілді.',
   } : language === 'en' ? {
     safety: 'The match index is not an admission probability. Official data, past-cycle references and forecasts are labelled separately.',
     sources: 'Sources to verify',
@@ -122,6 +123,7 @@ export const Stage5Compare: React.FC = () => {
     webNotice: 'This is published reference data, not a guarantee for the target admission cycle.',
     forecastBadge: 'AI forecast',
     forecastNotice: 'No directly supporting source was found; this is not an official requirement or price.',
+    partial: 'The full AI response did not finish. The shorter verdict below was assembled only from verified comparison data.',
   } : {
     safety: 'Индекс соответствия — не вероятность поступления. Официальные данные, ориентиры прошлых циклов и прогнозы помечаются отдельно.',
     sources: 'Источники для проверки',
@@ -135,6 +137,7 @@ export const Stage5Compare: React.FC = () => {
     webNotice: 'Это опубликованные данные, но не гарантия условий целевого цикла поступления.',
     forecastBadge: 'AI-прогноз',
     forecastNotice: 'Прямой подтверждающий источник не найден; это не официальное требование и не цена.',
+    partial: 'Полный AI-ответ не завершился. Ниже показан сокращённый вывод, собранный только из подтверждённых данных сравнения.',
   };
 
   const comparedRecommendations = useMemo(
@@ -148,7 +151,7 @@ export const Stage5Compare: React.FC = () => {
     [comparedRecommendations],
   );
   const [comparisonPriority, setComparisonPriority] = useState<ComparisonPriority>('funding');
-  const [aiVerdict, setAiVerdict] = useState<{ key: string; text: string; sources: Array<{ title: string; url: string }> } | null>(null);
+  const [aiVerdict, setAiVerdict] = useState<{ key: string; text: string; sources: Array<{ title: string; url: string }>; groundingFallback?: boolean } | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<{ key: string; text: string } | null>(null);
   const [researchResult, setResearchResult] = useState<{ key: string; values: ComparisonResearchUniversity[] } | null>(null);
@@ -158,6 +161,7 @@ export const Stage5Compare: React.FC = () => {
   const aiRequestKey = `${comparisonSignature}|${comparisonPriority}`;
   const visibleAiVerdict = aiVerdict?.key === aiRequestKey ? aiVerdict.text : '';
   const visibleAiSources = aiVerdict?.key === aiRequestKey ? aiVerdict.sources : [];
+  const visibleAiFallback = aiVerdict?.key === aiRequestKey && aiVerdict.groundingFallback;
   const visibleAiError = aiError?.key === aiRequestKey ? aiError.text : '';
   const aiContext = useMemo(
     () => buildAdmissionsAiContext(profile, diagnostics, comparedRecommendations, roadmapTasks, language),
@@ -303,8 +307,8 @@ export const Stage5Compare: React.FC = () => {
       en: `Compare only these options: ${comparedList}. Selected priority: ${copy.priorities[comparisonPriority]}. Give a concise personalised verdict and a practical choice order. List every option in unnumbered bullets, starting with the strongest option for the selected priority; label unverified factors “verify separately”. Use only the supplied facts and verification sources; explicitly state when evidence is missing. If you use planningFitIndex, call it the “internal profile-fit index” in the answer and explain that it is only a planning aid, not an admission probability, programme requirement, or official ranking.`,
     };
     try {
-      const result = await requestChach([{ role: 'user', text: prompts[language] }], language, undefined, aiContext);
-      setAiVerdict({ key: requestKey, text: result.text, sources: result.sources });
+      const result = await requestComparisonVerdict([{ role: 'user', text: prompts[language] }], language, aiContext);
+      setAiVerdict({ key: requestKey, text: result.text, sources: result.sources, groundingFallback: result.groundingFallback });
     } catch (error) {
       setAiError({ key: requestKey, text: describeChachError(error, language).message });
     } finally {
@@ -403,6 +407,7 @@ export const Stage5Compare: React.FC = () => {
             {visibleAiError && <p role="alert" className="mt-4 rounded-xl border border-amber-900/60 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-200">{visibleAiError}</p>}
             {visibleAiVerdict && (
               <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/65 p-4 text-sm leading-relaxed text-zinc-200">
+                {visibleAiFallback && <p className="mb-4 rounded-lg border border-amber-900/60 bg-amber-950/25 p-3 text-xs leading-relaxed text-amber-200">{evidenceCopy.partial}</p>}
                 <AiRichText text={visibleAiVerdict} allowedUrls={visibleAiSources.map(source => source.url)} />
                 {visibleAiSources.length > 0 && <div className="mt-4 border-t border-zinc-800 pt-3">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">{evidenceCopy.sources}</div>

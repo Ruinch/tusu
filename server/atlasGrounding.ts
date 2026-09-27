@@ -253,7 +253,7 @@ function groundingQuestion(
   messages: ChatMessage[] | null,
   language: AppLanguage,
 ) {
-  if (action === 'contextual_chat') {
+  if (action === 'contextual_chat' || action === 'comparison_verdict') {
     const question = redactQuestion(messages?.at(-1)?.text || '');
     return question.length >= 3 ? question : diagnosticQuestions[language];
   }

@@ -27,7 +27,33 @@ test('extracts directly supported Russian details without inventing fields', () 
     name: 'Алина', level: 'grade_11', fields: ['cs_it'], gpa: 4.5, gpaScale: '5.0',
     targetCountries: ['kz'], budget: 'low_5k', ielts: 7, sat: null, hasVolunteeringOrProjects: false,
   });
-  assert.match(result?.summary ?? '', /^AI извлёк/u);
+  assert.match(result?.summary ?? '', /^Распознано:/u);
+});
+
+test('extracts a grade-nine medical route decision from natural Russian text', () => {
+  const applicantText = 'Я наргиза мне 17 лет я хочу поступить на медика но не знаю куда именно уйти с 9 или остаться на 10-11 потому что пока не уверена потяну ли универ или лучше в мед колледж';
+  const result = validateProfileIntake(modelResult({
+    name: 'Наргиза', age: 17, level: 'grade_9', educationGoal: 'decide_after_grade_9',
+    fields: ['medicine_bio'], targetCountries: ['kz'], admissionScope: 'kz',
+  }), applicantText, 'ru');
+
+  assert.deepEqual(result?.profile, {
+    name: 'Наргиза', age: 17, level: 'grade_9', educationGoal: 'decide_after_grade_9',
+    fields: ['medicine_bio'],
+  });
+  assert.equal(result?.missingQuestions.some(question => /классе|направления|странах|Казахстан|зарубеж/iu.test(question)), false);
+  assert.match(result?.summary ?? '', /Наргиза.*17.*колледж.*10–11.*медицин/iu);
+});
+
+test('does not mistake a future after-grade-nine plan for the current grade', () => {
+  const applicantText = 'Я учусь в 8 классе и хочу поступить в медицинский колледж после 9 класса.';
+  const result = validateProfileIntake(modelResult({
+    level: 'grade_9', educationGoal: 'college', fields: ['medicine_bio'],
+  }), applicantText, 'ru');
+
+  assert.equal(Object.hasOwn(result?.profile ?? {}, 'level'), false);
+  assert.equal(result?.profile.educationGoal, 'college');
+  assert.deepEqual(result?.profile.fields, ['medicine_bio']);
 });
 
 test('extracts directly supported Kazakh details', () => {
@@ -41,7 +67,7 @@ test('extracts directly supported Kazakh details', () => {
     name: 'Аян', level: 'grade_10', fields: ['cs_it'], gpa: 4.2, gpaScale: '5.0',
     targetCountries: ['kz'], ielts: 6.5, hasVolunteeringOrProjects: false,
   });
-  assert.match(result?.summary ?? '', /^AI тек/u);
+  assert.match(result?.summary ?? '', /^Танылды:/u);
 });
 
 test('does not reuse a class number as an exam score', () => {

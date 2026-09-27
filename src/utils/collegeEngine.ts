@@ -78,8 +78,9 @@ export function generateGrade9DecisionDiagnostics(profile: UserProfile, language
       strategy: 'Over 7–14 days, run one practical and one academic trial, then compare two to four college specialties with Grade 10–11 profile subjects.',
     },
   }[language];
-  const normalizedGpa = profile.gpaScale === '4.0' ? profile.gpa / 4 : profile.gpa / 5;
-  return { summary: localized.summary, educationalGoal: localized.goal, strengths: localized.strengths, limitations: localized.limits, readinessScore: Math.round(45 + Math.min(30, profile.fields.length * 6) + normalizedGpa * 15), recommendedStrategy: localized.strategy };
+  // This is readiness to make the route decision, not academic admission
+  // readiness. GPA and budget can still be untouched form defaults here.
+  return { summary: localized.summary, educationalGoal: localized.goal, strengths: localized.strengths, limitations: localized.limits, readinessScore: Math.round(45 + Math.min(30, profile.fields.length * 6)), recommendedStrategy: localized.strategy };
 }
 
 export function generateTipoDiagnostics(profile: UserProfile, language: AppLanguage): DiagnosticReport {

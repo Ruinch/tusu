@@ -60,6 +60,7 @@ function parseProfile(value: unknown): UserProfile | null {
   const exams = isRecord(value.exams) ? value.exams : value;
   if (
     typeof value.name !== 'string' || value.name.length > 100
+    || (value.age !== undefined && (!Number.isInteger(value.age) || !isBoundedNumber(value.age, 10, 100)))
     || !isEnum(levels, value.level)
     || !Number.isInteger(value.targetYear) || !isBoundedNumber(value.targetYear, 2020, 2045)
     || !isEnumList(fields, value.fields, 6) || value.fields.length === 0
@@ -87,6 +88,7 @@ function parseProfile(value: unknown): UserProfile | null {
 
   return {
     name: value.name,
+    age: value.age as number | undefined,
     level: value.level as UserProfile['level'],
     educationGoal: value.educationGoal as UserProfile['educationGoal'],
     universityRouteVariant: value.universityRouteVariant as UserProfile['universityRouteVariant'],
@@ -172,8 +174,8 @@ function requestedRoadmapState(value: unknown) {
 function personalization(value: unknown) {
   if (!isRecord(value) || !isRecord(value.personalization)) return undefined;
   const mbti = typeof value.personalization.mbti === 'string' ? value.personalization.mbti.slice(0, 120) : undefined;
-  const personality = typeof value.personalization.personality === 'string' ? value.personalization.personality.slice(0, 320) : undefined;
-  const career = typeof value.personalization.career === 'string' ? value.personalization.career.slice(0, 160) : undefined;
+  const personality = typeof value.personalization.personality === 'string' ? value.personalization.personality.slice(0, 800) : undefined;
+  const career = typeof value.personalization.career === 'string' ? value.personalization.career.slice(0, 800) : undefined;
   return personality || mbti || career ? { personality, mbti, career } : undefined;
 }
 

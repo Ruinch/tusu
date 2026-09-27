@@ -45,14 +45,17 @@ export const Stage3Diagnostic: React.FC = () => {
     description: 'Ережелерге негізделген есепті, бағдарлама тәуекелдерін және тексеру деректерін бір түсінікті стратегияға біріктіреді.',
     sources: 'Тексеру дереккөздері',
     safety: 'AI баллдар мен мерзімдерді ойдан шығармайды: сандық фактілер серверде тексеріледі, ал дерек жетіспесе, жауап тоқтатылады.',
+    partial: 'Толық AI жауабы аяқталмады. Төменде тек профильдің расталған деректерінен жиналған қысқа ережелік талдау көрсетілді.',
   } : language === 'en' ? {
     description: 'Combines the rules-based assessment, programme risks and cited evidence into one clear application strategy.',
     sources: 'Sources to verify',
     safety: 'AI cannot introduce unsupported scores or deadlines: numeric facts are checked server-side and an unsafe answer is rejected.',
+    partial: 'The full AI response did not finish. The shorter rules-based review below was assembled only from verified profile data.',
   } : {
     description: 'Объединяет расчёт по правилам, риски программ и данные для проверки в одну понятную стратегию поступления.',
     sources: 'Источники для проверки',
     safety: 'AI не может добавить неподтверждённые баллы или дедлайны: числовые факты проверяются сервером, небезопасный ответ отклоняется.',
+    partial: 'Полный AI-ответ не завершился. Ниже показан сокращённый разбор по правилам, собранный только из подтверждённых данных профиля.',
   };
   const generateAiExplanation = async () => {
     if (aiLoading) return;
@@ -233,6 +236,7 @@ export const Stage3Diagnostic: React.FC = () => {
         {aiError && <p role="alert" className="mt-4 rounded-xl border border-amber-900/60 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-200">{aiError}</p>}
         {aiResult && (
           <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/65 p-4 text-sm leading-relaxed text-zinc-200">
+            {aiResult.groundingFallback && <p className="mb-4 rounded-lg border border-amber-900/60 bg-amber-950/25 p-3 text-xs leading-relaxed text-amber-200">{evidenceCopy.partial}</p>}
             <AiRichText text={aiResult.text} allowedUrls={aiResult.sources.map(source => source.url)} />
             {aiResult.sources.length > 0 && (
               <div className="mt-4 border-t border-zinc-800 pt-3">

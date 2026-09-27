@@ -110,12 +110,13 @@ export function buildAdmissionsAiContext(
   const contextualOfficialSources = [...collegeSources, ...officialSources].slice(0, 12) as typeof officialSources;
 
   const mbti = compactText(personalization?.mbti ?? undefined, 120);
-  const personality = compactText(personalization?.personality ?? undefined, 320);
-  const career = compactText(personalization?.career ?? undefined, 160);
+  const personality = compactText(personalization?.personality ?? undefined, 800);
+  const career = compactText(personalization?.career ?? undefined, 800);
 
   return {
     profile: {
       name: compactText(profile.name, 100),
+      age: profile.age,
       level: profile.level,
       educationGoal: profile.educationGoal,
       universityRouteVariant: profile.universityRouteVariant,

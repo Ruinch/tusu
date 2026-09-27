@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Bot,
   Brain,
   BriefcaseBusiness,
@@ -14,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { useApp } from '../../context/AppContext';
+import { isEducationRouteComplete, useApp } from '../../context/AppContext';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { AiRichText } from '../ai/AiRichText';
 import {
@@ -47,6 +48,7 @@ import {
 } from '../../utils/discoveryProfile';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { assessmentDimensionCopy, BIG_FIVE_DIMENSIONS } from '../../data/discoveryAssessments';
+import { buildBigFiveInsights, buildCombinedInsights, buildRiasecInsights } from '../../utils/discoveryInterpretation';
 
 type Account = {
   firstName: string;
@@ -159,6 +161,9 @@ const commandCenterCopy = {
     nextKicker: 'ГЛАВНЫЙ СИГНАЛ',
     nextTitle: 'Следующий шаг',
     nextEmpty: 'Все задачи маршрута закрыты. Проверь статусы заявок и решения приёмных комиссий.',
+    routeNotStartedTitle: 'Сначала собери маршрут',
+    routeNotStartedText: 'Заполни анкету — после этого появятся честный индекс готовности, подходящие программы и задачи.',
+    startRoute: 'Заполнить анкету',
     planningDate: 'Плановая дата',
     sourceDeadline: 'Проверенный дедлайн',
     openFocus: 'Открыть фокус-действие',
@@ -182,6 +187,7 @@ const commandCenterCopy = {
     openPortfolio: 'Продолжить портфолио',
     upcomingTitle: 'Ближайшие задачи',
     upcomingEmpty: 'Очередь пуста — маршрут закрыт.',
+    upcomingNotStarted: 'Сначала заполни анкету — ближайшие задачи появятся автоматически.',
     openRoadmap: 'Весь roadmap',
     chachTitle: 'Разобрать маршрут с Chach',
     chachText: 'Получить короткий разбор главного препятствия и план действий на сегодня.',
@@ -203,6 +209,9 @@ const commandCenterCopy = {
     nextKicker: 'БАСТЫ СИГНАЛ',
     nextTitle: 'Келесі қадам',
     nextEmpty: 'Маршруттың барлық міндеті жабылды. Өтінімдер мен қабылдау комиссияларының шешімдерін тексеріңіз.',
+    routeNotStartedTitle: 'Алдымен маршрутыңызды құрыңыз',
+    routeNotStartedText: 'Сауалнаманы толтырыңыз — содан кейін дайындық индексі, сәйкес бағдарламалар мен міндеттер пайда болады.',
+    startRoute: 'Сауалнаманы толтыру',
     planningDate: 'Жоспарлы күн',
     sourceDeadline: 'Тексерілген дедлайн',
     openFocus: 'Негізгі әрекетті ашу',
@@ -226,6 +235,7 @@ const commandCenterCopy = {
     openPortfolio: 'Портфолионы жалғастыру',
     upcomingTitle: 'Жақын міндеттер',
     upcomingEmpty: 'Кезек бос — маршрут жабылды.',
+    upcomingNotStarted: 'Алдымен сауалнаманы толтырыңыз — жақын міндеттер автоматты түрде пайда болады.',
     openRoadmap: 'Толық roadmap',
     chachTitle: 'Маршрутты Chach-пен талдау',
     chachText: 'Негізгі кедергіні қысқа талдап, бүгінгі әрекет жоспарын алу.',
@@ -247,6 +257,9 @@ const commandCenterCopy = {
     nextKicker: 'PRIMARY SIGNAL',
     nextTitle: 'Next action',
     nextEmpty: 'Every route task is complete. Check application statuses and admission decisions.',
+    routeNotStartedTitle: 'Build your route first',
+    routeNotStartedText: 'Complete the profile to calculate readiness, match programmes and create your task plan.',
+    startRoute: 'Complete profile',
     planningDate: 'Planning date',
     sourceDeadline: 'Source-checked deadline',
     openFocus: 'Open action focus',
@@ -270,6 +283,7 @@ const commandCenterCopy = {
     openPortfolio: 'Continue portfolio',
     upcomingTitle: 'Upcoming tasks',
     upcomingEmpty: 'The queue is clear — your route is complete.',
+    upcomingNotStarted: 'Complete the profile first — your upcoming tasks will appear automatically.',
     openRoadmap: 'Full roadmap',
     chachTitle: 'Review the route with Chach',
     chachText: 'Get a concise review of the main obstacle and an action plan for today.',
@@ -398,11 +412,20 @@ export const AccountHub: React.FC = () => {
 
   const primaryCareer = careerSignal?.primary ?? career;
   const dimensionCopy = assessmentDimensionCopy[language];
+  const personalityInsights = thinkingProfile
+    ? buildBigFiveInsights(thinkingProfile, language).slice(0, 4).map(item => `${item.title}: ${item.text}`).join(' ')
+    : undefined;
+  const interestInsights = riasecProfile
+    ? buildRiasecInsights(riasecProfile, language).slice(0, 4).map(item => `${item.title}: ${item.text}`).join(' ')
+    : undefined;
+  const combinedInsights = thinkingProfile && riasecProfile
+    ? buildCombinedInsights(thinkingProfile, riasecProfile, language).slice(0, 3).map(item => `${item.title}: ${item.text}`).join(' ')
+    : undefined;
   const personalityContext = thinkingProfile
-    ? `Big Five: ${BIG_FIVE_DIMENSIONS.map(dimension => `${({ openness: 'O', conscientiousness: 'C', extraversion: 'E', agreeableness: 'A', emotionalStability: 'ES' })[dimension]} ${thinkingProfile.scores[dimension]}`).join(', ')}. Self-report guidance profile; not a diagnosis or ability score.`
+    ? `Big Five: ${BIG_FIVE_DIMENSIONS.map(dimension => `${({ openness: 'O', conscientiousness: 'C', extraversion: 'E', agreeableness: 'A', emotionalStability: 'ES' })[dimension]} ${thinkingProfile.scores[dimension]}`).join(', ')}. ${personalityInsights ?? ''}${combinedInsights ? ` Combined reading: ${combinedInsights}` : ''} Self-report guidance profile; not a diagnosis or ability score.`
     : undefined;
   const careerContext = riasecProfile
-    ? `RIASEC${riasecProfile.code ? ` ${riasecProfile.code}` : ' (no unambiguous three-letter code)'}: ${riasecProfile.ranking.map(dimension => `${dimensionCopy.riasec[dimension].code} ${riasecProfile.scores[dimension]}`).join(', ')}. Interest profile; not an ability score.`
+    ? `RIASEC${riasecProfile.code ? ` ${riasecProfile.code}` : ' (balanced cluster without an unambiguous three-letter code)'}: ${riasecProfile.ranking.map(dimension => `${dimensionCopy.riasec[dimension].code} ${riasecProfile.scores[dimension]}`).join(', ')}. ${interestInsights ?? ''} Interest profile; not an ability score.`
     : primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined;
 
   const admissionsAiContext = useMemo(
@@ -426,6 +449,7 @@ export const AccountHub: React.FC = () => {
   const registrationErrorText = registrationError
     ? ('key' in registrationError ? copy[registrationError.key] : registrationError.message)
     : null;
+  const hasEducationRoute = isEducationRouteComplete(profile);
   const nextAction = getImmediateNextAction(roadmapTasks);
   const completedTasksCount = roadmapTasks.filter(task => task.isCompleted).length;
   const upcomingTasks = [
@@ -436,18 +460,19 @@ export const AccountHub: React.FC = () => {
   const portfolioPercentage = Math.round((completedPortfolioFields / PORTFOLIO_TEXT_KEYS.length) * 100);
   const mbtiDetails = mbti ? copy.mbtiInfo[mbti] : null;
   const thinkingLabel = thinkingProfile
-    ? language === 'kk' ? 'Бес шкала бойынша профиль' : language === 'en' ? 'Profile across five scales' : 'Профиль по пяти шкалам'
+    ? thinkingProfile.ranking.slice(0, 2).map(dimension => dimensionCopy.bigFive[dimension].label).join(' + ')
     : mbti ? `${mbti}${mbtiDetails?.title ? ` · ${mbtiDetails.title}` : ''}` : null;
   const careerLabel = riasecProfile
     ? riasecProfile.code
       ? `${riasecProfile.code} · ${dimensionCopy.riasec[riasecProfile.ranking[0]].label}`
-      : language === 'kk' ? 'Жетекші код анықталмады' : language === 'en' ? 'No leading code emerged' : 'Ведущий код не выделился'
+      : `${language === 'kk' ? 'Теңгерімді профиль' : language === 'en' ? 'Balanced profile' : 'Сбалансированный профиль'} · ${riasecProfile.ranking.slice(0, 2).map(dimension => dimensionCopy.riasec[dimension].label).join(' + ')}`
     : primaryCareer ? copy.careerTracks[primaryCareer] : null;
   const secondaryCareerLabel = riasecProfile
-    ? riasecProfile.code ? dimensionCopy.riasec[riasecProfile.ranking[1]].label : null
+    ? dimensionCopy.riasec[riasecProfile.ranking[1]].label
     : careerSignal?.secondary && careerSignal.secondary !== primaryCareer
       ? copy.careerTracks[careerSignal.secondary]
       : null;
+  const returnToHub = () => setView(account ? 'hub' : 'auth');
 
   useEffect(() => {
     if (view === 'chat') chatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -708,7 +733,7 @@ export const AccountHub: React.FC = () => {
               <div className="grid grid-cols-3 gap-2 lg:block lg:space-y-1">
                 {[
                   [Compass, copy.overview, 'hub'],
-                  [MessageCircle, 'Chach', 'chat'],
+                  [MessageCircle, copy.botSection, 'chat'],
                   [BriefcaseBusiness, copy.portfolio, 'profile'],
                 ].map(([Icon, label, destination]) => (
                   <button key={String(destination)} type="button" onClick={() => setView(destination as AccountView)} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[11px] leading-tight transition lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
@@ -727,16 +752,16 @@ export const AccountHub: React.FC = () => {
               <div className="mt-6 grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
                 <article className="rounded-2xl border border-sky-900/60 bg-zinc-950/60 p-5">
                   <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-sky-300"><Compass className="h-4 w-4" />{commandCopy.nextKicker}</div>
-                  <h3 className="mt-3 text-xl font-bold text-white">{nextAction?.title || commandCopy.nextTitle}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">{nextAction?.description || commandCopy.nextEmpty}</p>
-                  {nextAction && <div className="mt-4 inline-flex rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-mono text-[10px] text-zinc-400">
+                  <h3 className="mt-3 text-xl font-bold text-white">{hasEducationRoute ? (nextAction?.title || commandCopy.nextTitle) : commandCopy.routeNotStartedTitle}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">{hasEducationRoute ? (nextAction?.description || commandCopy.nextEmpty) : commandCopy.routeNotStartedText}</p>
+                  {hasEducationRoute && nextAction && <div className="mt-4 inline-flex rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-mono text-[10px] text-zinc-400">
                     {nextAction.dateKind === 'source_deadline' ? commandCopy.sourceDeadline : commandCopy.planningDate}: <span className="ml-1 font-semibold text-zinc-200">{nextAction.dueLabel}</span>
                   </div>}
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                    <button type="button" onClick={() => { setView(null); setCurrentStage(7); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-bold text-zinc-950">
-                      {commandCopy.openFocus}<ChevronRight className="h-4 w-4" />
+                    <button type="button" onClick={() => { setView(null); setCurrentStage(hasEducationRoute ? 7 : 2); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-bold text-zinc-950">
+                      {hasEducationRoute ? commandCopy.openFocus : commandCopy.startRoute}<ChevronRight className="h-4 w-4" />
                     </button>
-                    {nextAction && <button type="button" onClick={() => toggleTaskCompletion(nextAction.id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-900">
+                    {hasEducationRoute && nextAction && <button type="button" onClick={() => toggleTaskCompletion(nextAction.id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-900">
                       <CheckCircle2 className="h-4 w-4 text-emerald-400" />{commandCopy.markDone}
                     </button>}
                   </div>
@@ -748,8 +773,8 @@ export const AccountHub: React.FC = () => {
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${progressPercentage}%` }} /></div>
                   <p className="mt-2 text-[11px] text-zinc-500">{commandCopy.completed(completedTasksCount, roadmapTasks.length)}</p>
                   <div className="mt-5 grid grid-cols-2 gap-2 border-t border-zinc-800 pt-4">
-                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.readiness}</div><div className="mt-1 text-lg font-bold text-zinc-100">{diagnostics.readinessScore}%</div></div>
-                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-bold text-zinc-100">{profile.educationGoal === 'university' ? recommendations.length : collegeRecommendations.length}</div></div>
+                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.readiness}</div><div className="mt-1 text-lg font-bold text-zinc-100">{hasEducationRoute ? diagnostics.readinessScore : 0}%</div></div>
+                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-bold text-zinc-100">{hasEducationRoute ? (profile.educationGoal === 'university' ? recommendations.length : collegeRecommendations.length) : 0}</div></div>
                   </div>
                 </article>
               </div>
@@ -781,10 +806,10 @@ export const AccountHub: React.FC = () => {
               <div className="mt-4 grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
                   <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><ClipboardList className="h-5 w-5 shrink-0 text-emerald-400" /><h3 className="font-semibold text-zinc-100">{commandCopy.upcomingTitle}</h3></div><button type="button" onClick={() => { setView(null); setCurrentStage(6); }} className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">{commandCopy.openRoadmap}</button></div>
-                  {upcomingTasks.length > 0 ? <div className="mt-4 space-y-2">{upcomingTasks.map(task => <div key={task.id} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
+                  {hasEducationRoute && upcomingTasks.length > 0 ? <div className="mt-4 space-y-2">{upcomingTasks.map(task => <div key={task.id} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
                     <button type="button" onClick={() => toggleTaskCompletion(task.id)} aria-label={`${commandCopy.markDone}: ${task.title}`} title={commandCopy.markDone} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-500 hover:border-emerald-500 hover:text-emerald-400"><CheckCircle2 className="h-4 w-4" /></button>
                     <div className="min-w-0 flex-1"><div className="roadmap-task-title line-clamp-2 break-words text-sm font-medium leading-snug text-zinc-200">{task.title}</div><div className="mt-1 text-[10px] text-zinc-500">{task.dueLabel}</div></div>
-                  </div>)}</div> : <p className="mt-4 text-sm text-zinc-500">{commandCopy.upcomingEmpty}</p>}
+                  </div>)}</div> : <p className="mt-4 text-sm text-zinc-500">{hasEducationRoute ? commandCopy.upcomingEmpty : commandCopy.upcomingNotStarted}</p>}
                 </article>
 
                 <div className="grid gap-3">
@@ -874,8 +899,8 @@ export const AccountHub: React.FC = () => {
           <h2 className="text-2xl font-bold">{commandCopy.tour[tourStep][0]}</h2>
           <p className="mt-3 text-zinc-300">{commandCopy.tour[tourStep][1]}</p>
           <div className="mt-7 flex justify-between">
-            <button type="button" onClick={() => setView(null)} className="text-sm text-zinc-400 hover:text-white">{copy.skipTour}</button>
-            <button type="button" onClick={() => tourStep === 2 ? setView(null) : setTourStep(tourStep + 1)} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950">
+            <button type="button" onClick={() => setView('hub')} className="text-sm text-zinc-400 hover:text-white">{copy.skipTour}</button>
+            <button type="button" onClick={() => tourStep === 2 ? setView('hub') : setTourStep(tourStep + 1)} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950">
               {tourStep === 2 ? copy.start : copy.next} <ChevronRight className="inline h-4 w-4" />
             </button>
           </div>
@@ -885,6 +910,9 @@ export const AccountHub: React.FC = () => {
       {view === 'chat' && (
         <Modal onClose={() => setView(null)}>
           <div className="flex h-full min-h-0 flex-col">
+          {account && <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 hover:text-white">
+            <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
+          </button>}
           <div className="mb-5 flex shrink-0 items-center gap-2 pr-12">
             <Bot className="h-6 w-6 text-emerald-400" />
             <div><h2 className="font-bold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
@@ -915,6 +943,9 @@ export const AccountHub: React.FC = () => {
 
       {view === 'profile' && account && (
         <Modal onClose={() => setView(null)}>
+          <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 hover:text-white">
+            <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
+          </button>
           <div className="mb-6 flex items-center gap-3">
             <BriefcaseBusiness className="h-6 w-6 text-emerald-400" />
             <div>

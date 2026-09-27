@@ -30,7 +30,7 @@ const COPY = {
     tooShort: 'Добавьте немного больше деталей — минимум 20 символов.', genericError: 'Не удалось разобрать профиль. Попробуйте ещё раз.',
     retryError: 'Сервис временно недоступен. Попробуйте ещё раз чуть позже.', yes: 'Да', no: 'Нет', empty: 'Не указано',
     fieldLabels: {
-      name: 'Имя', level: 'Текущий уровень', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'Маршрут', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', notes: 'Заметки',
+      name: 'Имя', age: 'Возраст', level: 'Текущий уровень', educationGoal: 'Маршрут обучения', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'География поступления', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', notes: 'Заметки',
     },
   },
   kk: {
@@ -44,7 +44,7 @@ const COPY = {
     tooShort: 'Көбірек мәлімет қосыңыз — кемінде 20 таңба.', genericError: 'Профильді талдау мүмкін болмады. Қайталап көріңіз.',
     retryError: 'Сервис уақытша қолжетімсіз. Сәл кейінірек қайталап көріңіз.', yes: 'Иә', no: 'Жоқ', empty: 'Көрсетілмеген',
     fieldLabels: {
-      name: 'Аты', level: 'Қазіргі деңгейі', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Бағыт', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', notes: 'Ескертпелер',
+      name: 'Аты', age: 'Жасы', level: 'Қазіргі деңгейі', educationGoal: 'Оқу бағыты', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Түсу географиясы', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', notes: 'Ескертпелер',
     },
   },
   en: {
@@ -58,7 +58,7 @@ const COPY = {
     tooShort: 'Add a little more detail — at least 20 characters.', genericError: 'We could not analyse the profile. Please try again.',
     retryError: 'The service is temporarily unavailable. Please try again shortly.', yes: 'Yes', no: 'No', empty: 'Not specified',
     fieldLabels: {
-      name: 'Name', level: 'Current level', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Route', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', notes: 'Notes',
+      name: 'Name', age: 'Age', level: 'Current level', educationGoal: 'Education route', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Admission geography', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', notes: 'Notes',
     },
   },
 } as const;
@@ -78,6 +78,11 @@ const BUDGET_LABELS: Record<AppLanguage, Record<BudgetTier, string>> = {
   kk: { grant_only: 'Тек толық грант', low_5k: 'Жылына $5,000 дейін', mid_15k: 'Жылына $15,000 дейін', high_30k_plus: 'Жылына $30,000+' },
   en: { grant_only: 'Full grant only', low_5k: 'Up to $5,000/year', mid_15k: 'Up to $15,000/year', high_30k_plus: '$30,000+/year' },
 };
+const EDUCATION_GOAL_LABELS = {
+  ru: { university: 'Университет', college: 'Колледж', decide_after_grade_9: 'Сравнить колледж и 10–11 класс' },
+  kk: { university: 'Университет', college: 'Колледж', decide_after_grade_9: 'Колледж бен 10–11 сыныпты салыстыру' },
+  en: { university: 'University', college: 'College', decide_after_grade_9: 'Compare college with Grades 10–11' },
+} as const;
 const OLYMPIAD_LABELS = {
   ru: { none: 'Нет наград', school: 'Школьный уровень', city: 'Городской / районный', republic: 'Республиканский', international: 'Международный' },
   kk: { none: 'Марапат жоқ', school: 'Мектеп деңгейі', city: 'Қалалық / аудандық', republic: 'Республикалық', international: 'Халықаралық' },
@@ -90,8 +95,9 @@ const sameValue = (left: unknown, right: unknown) => JSON.stringify(left) === JS
 function formatValue(key: ProfileKey, value: unknown, language: AppLanguage, empty: string, yes: string, no: string) {
   if (value === null || value === undefined || value === '') return empty;
   if (key === 'level') return LEVEL_LABELS[language][value as EducationLevel] ?? String(value);
-  if (key === 'fields' && Array.isArray(value)) return value.map(item => studyFieldLabels[language][item as keyof typeof studyFieldLabels.ru] ?? String(item)).join(', ');
-  if (key === 'targetCountries' && Array.isArray(value)) return value.map(item => countryLabels[language][item as keyof typeof countryLabels.ru] ?? String(item)).join(', ');
+  if (key === 'educationGoal') return EDUCATION_GOAL_LABELS[language][value as keyof typeof EDUCATION_GOAL_LABELS.ru] ?? String(value);
+  if (key === 'fields' && Array.isArray(value)) return value.map(item => studyFieldLabels[language][item as keyof typeof studyFieldLabels.ru] ?? String(item)).join(', ') || empty;
+  if (key === 'targetCountries' && Array.isArray(value)) return value.map(item => countryLabels[language][item as keyof typeof countryLabels.ru] ?? String(item)).join(', ') || empty;
   if (key === 'admissionScope') return SCOPE_LABELS[language][value as AdmissionScope] ?? String(value);
   if (key === 'entCombination') return entCombinationCopy[language][value as keyof typeof entCombinationCopy.ru]?.subjects ?? String(value);
   if (key === 'budget') return BUDGET_LABELS[language][value as BudgetTier] ?? String(value);
@@ -114,9 +120,20 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
 
   const changes = useMemo(() => {
     if (!result) return [];
-    return (Object.entries(result.profile) as Array<[ProfileKey, unknown]>)
-      .filter(([, value]) => value !== undefined)
-      .filter(([key, value]) => !sameValue(profile[key], value));
+    const proposals = (Object.entries(result.profile) as Array<[ProfileKey, unknown]>)
+      .filter(([, value]) => value !== undefined);
+    const setProposal = (key: ProfileKey, value: unknown) => {
+      const existingIndex = proposals.findIndex(([proposalKey]) => proposalKey === key);
+      if (existingIndex >= 0) proposals[existingIndex] = [key, value];
+      else proposals.push([key, value]);
+    };
+    if (result.profile.educationGoal === 'decide_after_grade_9') {
+      setProposal('level', 'grade_9');
+      setProposal('targetCountries', []);
+      setProposal('admissionScope', undefined);
+      setProposal('entCombination', undefined);
+    }
+    return proposals.filter(([key, value]) => !sameValue(profile[key], value));
   }, [profile, result]);
 
   const handleDescriptionChange = (value: string) => {
@@ -143,6 +160,13 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
     if (!result || changes.length === 0) return;
     const patch = Object.fromEntries(changes) as Partial<UserProfile>;
     if (patch.additionalExams) patch.additionalExams = { ...profile.additionalExams, ...patch.additionalExams };
+    if (patch.educationGoal === 'decide_after_grade_9') {
+      patch.level = 'grade_9';
+      patch.targetCountries = [];
+      patch.admissionScope = undefined;
+      patch.entCombination = undefined;
+      patch.universityRouteVariant = 'full';
+    }
     updateProfile(patch);
     setApplied(true);
   };

@@ -791,7 +791,6 @@ html[data-theme="dark"] body { background: #09090b; }
 .theme-light.oxide-shell .compare-matrix .sticky { background: #e8eef4 !important; }
 
 /* Every accent surface in the light theme uses the same pale blue as selected cards. */
-.theme-light.oxide-shell .punch-logo,
 .theme-light.oxide-shell .punch-primary,
 .theme-light.oxide-shell .punch-auth-action[class*="bg-zinc-100"],
 .theme-light.oxide-shell .choice-selection-mark,
@@ -901,19 +900,41 @@ html[data-theme="dark"] body { background: #09090b; }
   border: 1px solid #93c5fd !important;
   background: #dbeafe !important;
 }
-.oxide-shell .punch-logo.brand-mark {
+.oxide-shell .brand-lockup {
+  position: relative;
   overflow: hidden;
   padding: 0;
-  border: 1px solid rgba(96, 165, 250, .55);
-  background: #071426 !important;
-  box-shadow: none;
-  border-radius: .9rem;
+  flex: none;
+  border: 1px solid rgba(125, 211, 252, .26);
+  background: #071426;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04), 0 8px 24px rgba(2, 12, 27, .34);
+  border-radius: 1rem;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
-.theme-light.oxide-shell .punch-logo.brand-mark { background: #ffffff !important; }
-.oxide-shell .punch-logo.brand-mark img {
+.oxide-shell .brand-lockup::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .08), transparent 46%);
+}
+.oxide-shell .group:hover .brand-lockup {
+  transform: translateY(-1px);
+  border-color: rgba(125, 211, 252, .5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 11px 28px rgba(2, 12, 27, .42);
+}
+.oxide-shell .brand-lockup__image {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.32);
   transform-origin: 50% 51%;
   filter: saturate(1.08) contrast(1.03);
+}
+.theme-light.oxide-shell .brand-lockup {
+  border-color: rgba(37, 99, 235, .22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 8px 22px rgba(30, 64, 175, .14);
 }
 .theme-light.oxide-shell .punch-footer {
   background: #f6f8fb !important;

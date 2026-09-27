@@ -2,8 +2,8 @@
 <html lang="ru" data-theme="light" class="light">
   <head>
     <meta charset="UTF-8" />
-    <link id="app-favicon" rel="icon" type="image/png" href="/brand/tysu-mark-light.png" />
-    <link id="app-touch-icon" rel="apple-touch-icon" href="/brand/tysu-mark-light.png" />
+    <link id="app-favicon" rel="icon" type="image/png" href="/brand/tysu-mark-dark.png" />
+    <link id="app-touch-icon" rel="apple-touch-icon" href="/brand/tysu-mark-dark.png" />
     <meta id="app-theme-color" name="theme-color" content="#f6f8fb" />
     <script>
       (function () {
@@ -12,8 +12,6 @@
         document.documentElement.dataset.theme = theme;
         document.documentElement.className = theme;
         document.documentElement.style.colorScheme = theme;
-        document.getElementById('app-favicon').href = '/brand/tysu-mark-' + theme + '.png';
-        document.getElementById('app-touch-icon').href = '/brand/tysu-mark-' + theme + '.png';
         document.getElementById('app-theme-color').content = theme === 'dark' ? '#071426' : '#f6f8fb';
       })();
     </script>

@@ -147,6 +147,9 @@ export type ChachContext = {
 export type ChachTextResult = {
   text: string;
   sources: Array<Pick<ChachOfficialSource, 'title' | 'url' | 'authority' | 'kind'>>;
+  partial?: boolean;
+  groundingFallback?: boolean;
+  incompleteReason?: string;
 };
 export type AiDiagnosticResult = ChachTextResult;
 export type DocumentReviewInput = { type: 'cv' | 'motivation_letter'; text: string };
@@ -178,6 +181,7 @@ export type ComparisonResearchResult = {
 };
 type ChachAction =
   | 'contextual_chat'
+  | 'comparison_verdict'
   | 'diagnostic_explanation'
   | 'document_review'
   | 'profile_intake'
@@ -700,7 +704,32 @@ export async function requestChach(
     action: 'contextual_chat',
     context,
   });
-  return { text: data.text as string, sources: readSources(data.sources) };
+  return {
+    text: data.text as string,
+    sources: readSources(data.sources),
+    partial: data.partial === true,
+    groundingFallback: data.groundingFallback === true,
+    incompleteReason: typeof data.incompleteReason === 'string' ? data.incompleteReason : undefined,
+  };
+}
+
+export async function requestComparisonVerdict(
+  messages: ChachMessage[],
+  language: 'ru' | 'kk' | 'en',
+  context: ChachContext,
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<ChachTextResult> {
+  const data = await requestChachResponse(messages, language, onTrace, {
+    action: 'comparison_verdict',
+    context,
+  });
+  return {
+    text: data.text as string,
+    sources: readSources(data.sources),
+    partial: data.partial === true,
+    groundingFallback: data.groundingFallback === true,
+    incompleteReason: typeof data.incompleteReason === 'string' ? data.incompleteReason : undefined,
+  };
 }
 
 export async function requestAiDiagnostic(
@@ -712,7 +741,13 @@ export async function requestAiDiagnostic(
     action: 'diagnostic_explanation',
     context,
   });
-  return { text: data.text as string, sources: readSources(data.sources) };
+  return {
+    text: data.text as string,
+    sources: readSources(data.sources),
+    partial: data.partial === true,
+    groundingFallback: data.groundingFallback === true,
+    incompleteReason: typeof data.incompleteReason === 'string' ? data.incompleteReason : undefined,
+  };
 }
 
 export async function requestComparisonResearch(

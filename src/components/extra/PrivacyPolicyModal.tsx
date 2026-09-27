@@ -92,7 +92,7 @@ const POLICY_COPY = {
     operatorIntro: 'Оператор TYSU.AI определяет цели и способы обработки персональных данных.',
     operatorLabels: ['Оператор', 'БИН/ИИН оператора', 'Адрес', 'Запросы по данным'],
     pending: 'будет указано до публичного запуска',
-    supportLead: 'Техническая поддержка: Рамазан · @Chach_ruina.',
+    supportLead: 'Техническая поддержка · @Chach_ruina.',
     supportNote: 'Не отправляйте в Telegram паспорта, ИИН, пароли или запросы на удаление — для этого используйте email оператора.',
     sectionsBeforeProviders: [
       {
@@ -199,7 +199,7 @@ const POLICY_COPY = {
     operatorIntro: 'TYSU.AI операторы дербес деректерді жинау және өңдеу мақсаттары мен тәсілдерін айқындайды.',
     operatorLabels: ['Оператор', 'Оператордың БСН/ЖСН-і', 'Мекенжай', 'Деректер жөніндегі сұраулар'],
     pending: 'жария іске қосылғанға дейін көрсетіледі',
-    supportLead: 'Техникалық қолдау: Рамазан · @Chach_ruina.',
+    supportLead: 'Техникалық қолдау · @Chach_ruina.',
     supportNote: 'Telegram арқылы паспорт, ЖСН, пароль немесе жою туралы сұрау жібермеңіз — ол үшін оператордың email-ін пайдаланыңыз.',
     sectionsBeforeProviders: [
       {
@@ -306,7 +306,7 @@ const POLICY_COPY = {
     operatorIntro: 'The TYSU.AI operator determines the purposes and methods of personal-data processing.',
     operatorLabels: ['Operator', 'Operator business/personal ID', 'Address', 'Data requests'],
     pending: 'will be provided before public launch',
-    supportLead: 'Technical support: Ramazan · @Chach_ruina.',
+    supportLead: 'Technical support · @Chach_ruina.',
     supportNote: 'Do not send passports, national ID numbers, passwords or deletion requests through Telegram; use the operator email instead.',
     sectionsBeforeProviders: [
       {

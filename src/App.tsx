@@ -62,8 +62,6 @@ const AppFrame: React.FC = () => {
     document.documentElement.style.colorScheme = theme;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.documentElement.classList.toggle('light', theme === 'light');
-    document.querySelector<HTMLLinkElement>('#app-favicon')?.setAttribute('href', `/brand/tysu-mark-${theme}.png`);
-    document.querySelector<HTMLLinkElement>('#app-touch-icon')?.setAttribute('href', `/brand/tysu-mark-${theme}.png`);
     document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#071426' : '#f6f8fb');
   }, [theme]);
   return (

@@ -25,7 +25,7 @@ const [{ handleChachRequest }, { PRIVACY_POLICY_VERSION }] = await Promise.all([
   import('../src/config/privacyConstants.ts'),
 ]);
 
-type Action = 'contextual_chat' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
+type Action = 'contextual_chat' | 'comparison_verdict' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
 
 const validProfile = {
   name: 'Test Applicant',
@@ -50,13 +50,15 @@ const validProfile = {
 };
 
 function requestBody(action: Action) {
-  if (action === 'contextual_chat') {
+  if (action === 'contextual_chat' || action === 'comparison_verdict') {
     return {
       version: 1,
       language: 'en',
       action,
       messages: [{ role: 'user', text: 'How should I choose a university?' }],
-      context: {},
+      context: action === 'comparison_verdict'
+        ? { profile: validProfile, recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }] }
+        : {},
     };
   }
   if (action === 'diagnostic_explanation') {
@@ -169,7 +171,7 @@ test('keeps the fixed Luna-none Responses API contract', async () => {
   assert.equal(result.openAIPayload.model, 'gpt-6-luna');
   assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
   assert.equal(result.openAIPayload.store, false);
-  assert.equal(result.openAIPayload.max_output_tokens, 900);
+  assert.equal(result.openAIPayload.max_output_tokens, 1_200);
   assert.match(String(result.openAIPayload.safety_identifier), /^chach_[a-f\d]{58}$/u);
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
   assert.match(String(result.openAIPayload.instructions), /finish the entire response within the available output budget/u);
@@ -208,7 +210,7 @@ test('researches comparison gaps with Luna-none web search and returns only prov
   assert.equal(result.openAIPayload.model, 'gpt-6-luna');
   assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
   assert.equal(result.openAIPayload.store, false);
-  assert.equal(result.openAIPayload.max_output_tokens, 3_200);
+  assert.equal('max_output_tokens' in result.openAIPayload, false);
   assert.equal(result.openAIPayload.tool_choice, 'required');
   assert.deepEqual(result.openAIPayload.include, ['web_search_call.action.sources']);
   assert.equal((result.openAIPayload.tools as Array<Record<string, unknown>>)[0]?.type, 'web_search');
@@ -251,7 +253,7 @@ test('maps current and legacy quota errors to a stable non-retryable code', asyn
       assert.equal(result.body.providerStatus, 429);
       assert.equal(result.body.providerCode, error.code ?? error.type);
       assert.equal(result.body.providerRequestId, undefined);
-      assert.equal(result.openAIPayload.max_output_tokens, 900);
+      assert.equal('max_output_tokens' in result.openAIPayload, false);
       assert.deepEqual(
         (result.openAIPayload.text as Record<string, unknown>).verbosity,
         'low',
@@ -301,13 +303,13 @@ test('preserves provider diagnostics for a non-retryable OpenAI 400', async () =
   assert.equal(result.body.providerStatus, 400);
   assert.equal(result.body.providerCode, 'invalid_request_error');
   assert.equal(result.body.providerRequestId, undefined);
-  assert.equal(result.openAIPayload.max_output_tokens, 800);
+  assert.equal('max_output_tokens' in result.openAIPayload, false);
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
   const safeLog = result.logs.at(-1)?.[1] as Record<string, unknown>;
   assert.equal(safeLog.providerRequestId, 'req_bad_request');
 });
 
-test('reports max-output incompletes distinctly and gives diagnostics enough room', async () => {
+test('uses the grounded diagnostic when a provider-side output limit still interrupts a focused analysis', async () => {
   const result = await invoke('diagnostic_explanation', () => Response.json({
     status: 'incomplete',
     incomplete_details: { reason: 'max_output_tokens' },
@@ -317,19 +319,19 @@ test('reports max-output incompletes distinctly and gives diagnostics enough roo
     }],
   }, { headers: { 'x-request-id': 'req_output_limit' } }));
 
-  assert.equal(result.response.status, 502);
-  assert.equal(result.body.code, 'output_limit_reached');
-  assert.equal(result.body.retryable, false);
-  assert.equal(result.body.providerStatus, 200);
-  assert.equal(result.body.providerCode, 'max_output_tokens');
-  assert.equal(result.body.providerRequestId, undefined);
-  assert.equal(result.openAIPayload.max_output_tokens, 900);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.equal(result.body.partial, true);
+  assert.equal(result.body.incompleteReason, 'max_output_tokens');
+  assert.match(String(result.body.text), /planning review/iu);
+  assert.match(String(result.body.text), /what currently limits the route/iu);
+  assert.match(String(result.body.text), /recommended strategy/iu);
+  assert.equal('max_output_tokens' in result.openAIPayload, false);
   assert.equal(result.openAIPayload.model, 'gpt-6-luna');
   assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
   assert.equal(result.openAIPayload.store, false);
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
-  const safeLog = result.logs.at(-1)?.[1] as Record<string, unknown>;
-  assert.equal(safeLog.providerRequestId, 'req_output_limit');
+  assert.equal(result.logs.length, 0);
 });
 
 test('returns a validated, clearly marked contextual partial without a second model call', async () => {
@@ -361,7 +363,7 @@ test('returns a validated, clearly marked contextual partial without a second mo
   assert.equal(result.body.incompleteReason, 'max_output_tokens');
   assert.equal(result.body.text, `${partialText}\n\nThis answer was shortened by the response limit. Ask a narrower follow-up if you need more detail.`);
   assert.equal(openAICalls, 1);
-  assert.equal(result.openAIPayload.max_output_tokens, 900);
+  assert.equal(result.openAIPayload.max_output_tokens, 1_200);
   assert.equal(result.openAIPayload.model, 'gpt-6-luna');
   assert.deepEqual(result.openAIPayload.reasoning, { effort: 'none' });
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
@@ -485,8 +487,8 @@ test('does not expose an unsafe or visibly unfinished contextual partial', async
   });
 });
 
-test('accepts a grounded comparison verdict built from the server planning index', async () => {
-  const result = await invoke('contextual_chat', (payload) => {
+test('accepts an uncapped focused comparison verdict built from the server planning index', async () => {
+  const result = await invoke('comparison_verdict', (payload) => {
     const input = payload.input as Array<{ content?: unknown }>;
     const contextMessage = String(input[0]?.content ?? '');
     const serialized = contextMessage.match(/<context_json>\n([\s\S]+)\n<\/context_json>/u)?.[1] ?? '{}';
@@ -511,7 +513,7 @@ test('accepts a grounded comparison verdict built from the server planning index
   }, {
     version: 1,
     language: 'ru',
-    action: 'contextual_chat',
+    action: 'comparison_verdict',
     messages: [{
       role: 'user',
       text: 'Сравни варианты и дай ненумерованный практический порядок выбора.',
@@ -523,6 +525,7 @@ test('accepts a grounded comparison verdict built from the server planning index
   });
 
   assert.equal(result.response.status, 200);
+  assert.equal('max_output_tokens' in result.openAIPayload, false);
   assert.match(String(result.body.text), /внутренний индекс соответствия/u);
   assert.equal(result.warnings.length, 0);
 });

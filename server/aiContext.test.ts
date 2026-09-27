@@ -18,7 +18,7 @@ export async function resolve(specifier, context, nextResolve) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(sourceResolver)}`, import.meta.url);
 
-const [{ buildAdmissionsAiContext }, { calculateReadinessScore }] = await Promise.all([
+const [{ buildAdmissionsAiContext }, { calculateReadinessScore, computeRecommendations }] = await Promise.all([
   import('../src/utils/aiContext.ts'),
   import('../src/utils/recommendationEngine.ts'),
 ]);
@@ -173,4 +173,16 @@ test('reuses the deterministic diagnostic readiness rules for personal scenarios
     olympiadLevel: 'international',
     hasVolunteeringOrProjects: true,
   }), 95);
+});
+
+test('keeps a brand-new route at zero until targeting inputs exist', () => {
+  const emptyProfile: UserProfile = {
+    ...profile,
+    name: '',
+    fields: [],
+    targetCountries: [],
+  };
+
+  assert.equal(calculateReadinessScore(emptyProfile), 0);
+  assert.deepEqual(computeRecommendations(emptyProfile, [university], 'en'), []);
 });

@@ -1,6 +1,7 @@
 export type AppLanguage = 'ru' | 'kk' | 'en';
 export type ChachAction =
   | 'contextual_chat'
+  | 'comparison_verdict'
   | 'diagnostic_explanation'
   | 'document_review'
   | 'profile_intake'
@@ -160,6 +161,7 @@ export function parseMessages(value: unknown): ChatMessage[] | null {
 export function parseAction(value: unknown): ChachAction | null {
   if (value === undefined) return 'contextual_chat';
   return value === 'contextual_chat'
+    || value === 'comparison_verdict'
     || value === 'diagnostic_explanation'
     || value === 'document_review'
     || value === 'profile_intake'

@@ -23,7 +23,7 @@ const STUDY_FIELD_IDS: StudyField[] = [
 
 const STAGE2_COPY = {
   ru: {
-    code: '02 / АНКЕТА ПРОФИЛЯ', mode: 'ДИНАМИЧЕСКИЙ РАСЧЁТ', namePlaceholder: 'Имя',
+    code: '02 / АНКЕТА ПРОФИЛЯ', mode: 'ДИНАМИЧЕСКИЙ РАСЧЁТ', namePlaceholder: 'Имя', age: 'Возраст', agePlaceholder: 'Напр. 17',
     entLabel: 'ЕНТ (РК)', entAnnual: 'Баллы и конкурс на грант меняются ежегодно.', entSelectFirst: 'Сначала выберите комбинацию профильных предметов выше.',
     averageScore: 'Средний балл (GPA)', scale5: 'Шкала 5.0', scale4: 'Шкала 4.0', no: 'Нет', notTakenYet: 'Пока не сдавал',
     ieltsLevels: ['5.5 (B2 начальный)', '6.0 (B2 уверенный)', '6.5 (стандарт Европы)', '7.0 (C1 сильный)', '7.5 (отличный балл)', '8.0+ (near native)'],
@@ -45,7 +45,7 @@ const STAGE2_COPY = {
     shortenedEntLabel: 'ЕНТ для сокращённого срока', shortenedEntHint: 'Максимум 70. Базовый порог для гранта — 25, для педагогических направлений — 35; вуз может установить выше.', fundingTitle: 'Формат финансирования колледжа', fundingOptions: [['state_order', 'Госзаказ', 'Проверять наличие мест по выбранной специальности'], ['paid', 'Платно', 'Сравнить стоимость и договор'], ['either', 'Рассмотрю оба', 'Сначала качество маршрута, затем финансирование']], incompleteAlternative: 'Укажите имя и хотя бы одно направление.',
   },
   kk: {
-    code: '02 / ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ДИНАМИКАЛЫҚ ЕСЕП', namePlaceholder: 'Атыңыз',
+    code: '02 / ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ДИНАМИКАЛЫҚ ЕСЕП', namePlaceholder: 'Атыңыз', age: 'Жасы', agePlaceholder: 'Мысалы, 17',
     entLabel: 'ҰБТ (ҚР)', entAnnual: 'Ұпайлар мен грант конкурсы жыл сайын өзгереді.', entSelectFirst: 'Алдымен жоғарыдан бейіндік пәндер комбинациясын таңдаңыз.',
     averageScore: 'Орташа балл (GPA)', scale5: '5.0 шкаласы', scale4: '4.0 шкаласы', no: 'Жоқ', notTakenYet: 'Әлі тапсырмадым',
     ieltsLevels: ['5.5 (бастапқы B2)', '6.0 (сенімді B2)', '6.5 (Еуропа стандарты)', '7.0 (жоғары C1)', '7.5 (өте жақсы балл)', '8.0+ (near native)'],
@@ -67,7 +67,7 @@ const STAGE2_COPY = {
     shortenedEntLabel: 'Қысқартылған оқу үшін ҰБТ', shortenedEntHint: 'Ең көбі 70. Грантқа базалық шек — 25, педагогикаға — 35; ЖОО жоғары шек белгілей алады.', fundingTitle: 'Колледжді қаржыландыру форматы', fundingOptions: [['state_order', 'Мемлекеттік тапсырыс', 'Таңдалған мамандықтағы орындарды тексеру'], ['paid', 'Ақылы', 'Құны мен шартын салыстыру'], ['either', 'Екеуін де қараймын', 'Алдымен бағыт сапасы, кейін қаржы']], incompleteAlternative: 'Атыңызды және кемінде бір бағытты көрсетіңіз.',
   },
   en: {
-    code: '02 / APPLICANT PROFILE', mode: 'DYNAMIC ASSESSMENT', namePlaceholder: 'Name',
+    code: '02 / APPLICANT PROFILE', mode: 'DYNAMIC ASSESSMENT', namePlaceholder: 'Name', age: 'Age', agePlaceholder: 'E.g. 17',
     entLabel: 'UNT (KZ)', entAnnual: 'Scores and the state-grant competition change every year.', entSelectFirst: 'Choose your UNT subject combination above first.',
     averageScore: 'Grade point average (GPA)', scale5: '5.0 scale', scale4: '4.0 scale', no: 'No score', notTakenYet: 'Not taken yet',
     ieltsLevels: ['5.5 (early B2)', '6.0 (solid B2)', '6.5 (common European threshold)', '7.0 (strong C1)', '7.5 (excellent score)', '8.0+ (near native)'],
@@ -213,7 +213,7 @@ export const Stage2Profile: React.FC = () => {
             <span>01. {t('currentStatus')}</span>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                 {t('applicantName')}
@@ -223,6 +223,22 @@ export const Stage2Profile: React.FC = () => {
                 value={profile.name}
                 onChange={(e) => updateProfile({ name: e.target.value })}
                 placeholder={copy.namePlaceholder}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                {copy.age}
+              </label>
+              <input
+                type="number"
+                min={10}
+                max={100}
+                inputMode="numeric"
+                value={profile.age ?? ''}
+                onChange={(e) => updateProfile({ age: e.target.value ? Number(e.target.value) : undefined })}
+                placeholder={copy.agePlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
               />
             </div>

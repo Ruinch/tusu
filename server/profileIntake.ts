@@ -1,4 +1,5 @@
 const educationLevels = ['grade_9', 'grade_10', 'grade_11', 'graduate', 'gap_year', 'college_student', 'college_graduate'] as const;
+const educationGoals = ['university', 'college', 'decide_after_grade_9'] as const;
 const studyFields = ['cs_it', 'engineering', 'business_econ', 'medicine_bio', 'design_media', 'humanities_law', 'creative_arts', 'sports_tourism', 'military_security', 'agriculture_environment', 'aviation_transport'] as const;
 const targetCountries = ['kz', 'eu_germany', 'eu_italy', 'eu_france', 'eu_netherlands', 'eu_uk', 'eu_finland', 'eu_sweden', 'eu_poland', 'eu_czech', 'eu_hungary', 'canada', 'australia', 'turkey', 'uae', 'china', 'japan', 'singapore', 'malaysia', 'hong_kong', 'usa', 'asia_korea'] as const;
 const admissionScopes = ['kz', 'international', 'both'] as const;
@@ -7,7 +8,7 @@ const budgets = ['grant_only', 'low_5k', 'mid_15k', 'high_30k_plus'] as const;
 const olympiadLevels = ['none', 'school', 'city', 'republic', 'international'] as const;
 
 const observedFields = [
-  'name', 'level', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries',
+  'name', 'age', 'level', 'educationGoal', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries',
   'admissionScope', 'entCombination', 'budget', 'ielts', 'sat', 'ent', 'toefl',
   'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects', 'notes',
 ] as const;
@@ -31,7 +32,9 @@ export const PROFILE_INTAKE_FORMAT = {
         required: [...observedFields],
         properties: {
           name: nullable({ type: 'string' }),
+          age: nullable({ type: 'integer' }),
           level: nullableEnum(educationLevels),
+          educationGoal: nullableEnum(educationGoals),
           targetYear: nullable({ type: 'integer' }),
           fields: nullable({ type: 'array', items: { type: 'string', enum: studyFields } }),
           gpa: nullableNumber(),
@@ -379,9 +382,82 @@ function hasCurrentApplicantLevel(sourceText: string, pattern: RegExp) {
     if (!hasApplicantOwnership(sourceText, start, end) || !hasSelfMarker(sourceText, start, end) || isNegatedEvidence(sourceText, start, end)) return false;
     const range = clauseRange(sourceText, start, end);
     const clause = sourceText.slice(range.start, range.end);
+    const nearbyBefore = sourceText.slice(Math.max(range.start, start - 36), start);
+    const nearbyAfter = sourceText.slice(end, Math.min(range.end, end + 28));
+    if (/(?:after|leave\s+after|finish|stay\s+until|go\s+after|после|с|уйти\s+после|остаться\s+на|перейти\s+в)\s*$/iu.test(nearbyBefore)
+      || /^\s*(?:сыныптан\s+кейін|сыныпты\s+аяқтағаннан\s+кейін)/iu.test(nearbyAfter)) return false;
     if (/\b(?:tutor|teach)\b.{0,32}\b(?:student|pupil)s?\b|репетитор|препода[\p{L}]*|оқушы[\p{L}]*.{0,20}(?:үйрет|оқыт)/iu.test(clause)) return false;
     if (/\b(?:currently|right\s+now|now)\b|сейчас|в\s+настоящ[\p{L}]*\s+время|қазір/iu.test(clause)) return true;
     return !/\b(?:last\s+year|previously|used\s+to|was|were|next\s+year|soon|will\s+be|going\s+to\s+be)\b|прошл[\p{L}]*\s+год|раньше|учил(?:ся|ась)|был[а]?|следующ[\p{L}]*\s+год|скоро|буду|өткен\s+жыл|бұрын|оқыдым|болдым|келесі\s+жыл|жақында|боламын/iu.test(clause);
+  });
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+const NAME_STOPWORDS = new Set([
+  'хочу', 'учусь', 'планирую', 'собираюсь', 'думаю', 'мне', 'не', 'пока',
+  'want', 'study', 'plan', 'planning', 'considering', 'unsure', 'not',
+  'қалаймын', 'оқимын', 'жоспарлаймын', 'ойлаймын', 'маған', 'емес',
+]);
+
+function hasApplicantNameEvidence(sourceText: string, name: string) {
+  if (!/^[\p{L}\p{M}][\p{L}\p{M}'’ -]{1,59}$/u.test(name)) return false;
+  const nameWords = name.toLocaleLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
+  if (nameWords.length === 0 || nameWords.length > 3 || nameWords.some(word => NAME_STOPWORDS.has(word))) return false;
+  const escapedName = escapeRegExp(name);
+  const pattern = new RegExp(
+    `(?:\\bmy\\s+name\\s+is\\s+|\\bi\\s+am\\s+|\\bi['’]m\\s+|меня\\s+зовут\\s+|мо[её]\\s+имя\\s+|(?:^|[^\\p{L}])я\\s+|менің\\s+атым\\s+|(?:^|[^\\p{L}])мен\\s+)${escapedName}(?:мын|мін|бын|бін|пын|пін)?(?![\\p{L}\\p{M}])`,
+    'iu',
+  );
+  return regexMatches(sourceText, pattern).some(match => {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const immediateAfter = sourceText.slice(end, end + 18);
+    return hasApplicantOwnership(sourceText, start, end)
+      && !/^\s*(?:is\s+not|not|не|емес)(?!\p{L})/iu.test(immediateAfter);
+  });
+}
+
+function hasApplicantAgeEvidence(sourceText: string, age: unknown) {
+  if (!Number.isInteger(age) || !boundedNumber(age, 10, 100)) return false;
+  const value = String(age);
+  const pattern = new RegExp(
+    `(?:\\bi\\s+am\\s+${value}\\s*(?:years?\\s+old)?\\b|(?:^|[^\\p{L}])мне\\s+${value}\\s*(?:лет|года|год)?(?!\\d)|(?:^|[^\\p{L}])я\\s+${value}[- ]?летн[яяий]+|(?:^|[^\\p{L}])мен\\s+${value}\\s*жастамын)`,
+    'iu',
+  );
+  return regexMatches(sourceText, pattern).some(match => {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const immediateAfter = sourceText.slice(end, end + 18);
+    return hasApplicantOwnership(sourceText, start, end)
+      && !/^\s*(?:is\s+not|not|не|емес)(?!\p{L})/iu.test(immediateAfter);
+  });
+}
+
+function hasGrade9DecisionEvidence(sourceText: string) {
+  const routeDecision = /(?:(?:после|с|окончить|закончить|уйти\s+после?)\s*9(?:-?(?:го|й))?(?:\s+класс[а-я]*)?|(?:after|leave\s+after|finish)\s+grade\s*9|9(?:-?сыныптан|\s+сыныптан\s+кейін)).{0,140}(?:10\s*[-–/]\s*11|10(?:-?й)?\s+класс|grade\s*10|колледж|college|ТиПО|ТжКБ)|(?:колледж|college|ТиПО|ТжКБ).{0,140}(?:(?:после|с)\s*9|10\s*[-–/]\s*11|grade\s*9|grade\s*10)/iu;
+  return regexMatches(sourceText, routeDecision).some(match => {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const range = clauseRange(sourceText, start, end);
+    const clause = sourceText.slice(range.start, range.end);
+    return hasApplicantOwnership(sourceText, start, end)
+      && /(?:или|либо|сравн|не\s+зна|не\s+увер|сомнева|or|versus|vs\.?|unsure|not\s+sure|compare|әлде|немесе|салыстыр|сенімді\s+емес)/iu.test(clause);
+  });
+}
+
+function hasMedicalRouteInterest(sourceText: string) {
+  const pattern = /(?:на\s+медика|мед(?:ицинск[а-я]*)?\s*колледж|медколледж|мед(?:ицинск[а-я]*)?\s*(?:универ|вуз)|стать\s+врачом|дәрігер\s+бол|medical\s+(?:college|school)|become\s+a\s+doctor)/iu;
+  return regexMatches(sourceText, pattern).some(match => {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const range = clauseRange(sourceText, start, end);
+    const clause = sourceText.slice(range.start, range.end);
+    if (/(?:не\s+хочу|не\s+интерес|не\s+нрав|не\s+пойду|don['’]?t\s+want|not\s+interested|қызықпаймын|қаламаймын)/iu.test(clause)) return false;
+    return hasApplicantOwnership(sourceText, start, end)
+      && (hasPreferenceIntent(sourceText, start, end) || hasGrade9DecisionEvidence(sourceText));
   });
 }
 
@@ -399,7 +475,7 @@ const FIELD_EVIDENCE: Record<(typeof studyFields)[number], RegExp> = {
   cs_it: /computer\s+science|programming|software|cyber|data\s+science|информат|программ|айти|кибер|деректер|бағдарлам/iu,
   engineering: /engineer|robot|mechatron|инженер|робот|технолог|мехатрон/iu,
   business_econ: /business|econom|finance|management|marketing|бизнес|эконом|финанс|менедж|маркет|қаржы|басқар/iu,
-  medicine_bio: /medicine|medical|biology|biotech|pharmacy|медицин|биолог|биотех|фарма|дәрігер/iu,
+  medicine_bio: /medicine|medical|biology|biotech|pharmacy|медицин|медик|медколледж|(?:^|[^\p{L}])мед\s+колледж|биолог|биотех|фарма|врач|дәрігер/iu,
   design_media: /design|architect|digital\s+media|дизайн|архитект|цифрлық\s+медиа|сәулет/iu,
   humanities_law: /\blaw\b|psycholog|international\s+relations|\bhistory\b|linguist|philolog|translation|құқық|психолог|тарих|право|международн|лингвист|филолог|перевод|аударма/iu,
   creative_arts: /music|film|theatre|painting|animation|\barts?\b|музык|кино|театр|живопис|анимац|өнер/iu,
@@ -466,17 +542,30 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
   };
 
   const statedName = typeof source.name === 'string' ? source.name.trim() : '';
-  const statedNameIndex = statedName ? normalizedSource.indexOf(statedName.toLocaleLowerCase()) : -1;
   put('name', statedName.length > 0 && statedName.length <= 100 && (
     applicantText === undefined
-    || (statedNameIndex >= 0
-      && /\bmy\s+name\s+is\b|меня\s+зовут|мо[её]\s+имя|менің\s+атым|аты[- ]?жөнім/iu.test(sourceText)
-      && hasApplicantOwnership(sourceText, statedNameIndex, statedNameIndex + statedName.length)
-      && !isNegatedEvidence(sourceText, statedNameIndex, statedNameIndex + statedName.length))
+    || hasApplicantNameEvidence(sourceText, statedName)
   ));
+  put('age', Number.isInteger(source.age) && boundedNumber(source.age, 10, 100)
+    && wasStated(source.age)
+    && (applicantText === undefined || hasApplicantAgeEvidence(sourceText, source.age)));
+  const grade9Decision = applicantText === undefined ? false : hasGrade9DecisionEvidence(sourceText);
   put('level', isEnumValue(educationLevels, source.level) && (
-    applicantText === undefined || hasCurrentApplicantLevel(sourceText, LEVEL_EVIDENCE[source.level])
+    applicantText === undefined
+    || hasCurrentApplicantLevel(sourceText, LEVEL_EVIDENCE[source.level])
+    || (source.level === 'grade_9' && grade9Decision)
   ));
+  const universityGoalEvidence = hasPreferenceEvidence(sourceText, /\b(?:university|degree)\b|университет|(?:^|[^\p{L}])вуз(?:а|е|ы|ом)?(?!\p{L})|универ|университетке|жоғары\s+білім/iu);
+  const collegeGoalEvidence = hasPreferenceEvidence(sourceText, /\b(?:college|TVET)\b|колледж|ТиПО|ТжКБ/iu);
+  const goalIsSupported = source.educationGoal === 'decide_after_grade_9'
+    ? grade9Decision
+    : source.educationGoal === 'college'
+      ? collegeGoalEvidence && !grade9Decision
+      : source.educationGoal === 'university'
+        ? universityGoalEvidence && !grade9Decision
+        : false;
+  put('educationGoal', isEnumValue(educationGoals, source.educationGoal)
+    && (applicantText === undefined || goalIsSupported));
   put('targetYear', Number.isInteger(source.targetYear) && boundedNumber(source.targetYear, 2020, 2045)
     && wasStated(source.targetYear)
     && (applicantText === undefined || hasTargetYearEvidence(sourceText, source.targetYear)));
@@ -484,6 +573,7 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
   const evidencedFields = fields?.filter(field => (
     applicantText === undefined
     || hasPreferenceEvidence(sourceText, FIELD_EVIDENCE[field])
+    || (field === 'medicine_bio' && hasMedicalRouteInterest(sourceText))
     || (field === 'cs_it' && hasPreferenceEvidence(
       sourceText,
       /(?:study|major\s+in|degree\s+in|interested\s+in|pursue)\s+(?:AI|artificial\s+intelligence)|(?:AI|artificial\s+intelligence)\s+(?:degree|programme|program|field|major)|(?:изучать|учиться\s+на|направление)\s+(?:ИИ|искусственн\w*\s+интеллект)|(?:AI|жасанды\s+интеллект)\s+(?:бағдарламасы|бағыты|мамандығы)/iu,
@@ -610,25 +700,31 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
 
   const missingQuestionCopy: Record<IntakeLanguage, Record<string, string>> = {
     ru: {
-      level: 'В каком вы сейчас классе или уже окончили школу?', fields: 'Какие направления обучения вам интересны?',
+      level: 'В каком вы сейчас классе или уже окончили школу?', goal: 'Вы строите маршрут в университет, колледж или пока сравниваете колледж с 10–11 классом?', fields: 'Какие направления обучения вам интересны?',
       targetYear: 'На какой год поступления вы ориентируетесь?', countries: 'В каких странах вы хотите учиться?',
       grades: 'Какой у вас средний балл и по какой шкале?', budget: 'Какой годовой бюджет на обучение вы рассматриваете?',
       exams: 'Есть ли у вас уже результаты IELTS, TOEFL, SAT, ЕНТ или других экзаменов?',
       scope: 'Вы рассматриваете Казахстан, зарубежные программы или оба варианта?',
+      region: 'В каком городе или регионе вы готовы рассматривать колледж?',
+      specialty: 'Что в медицине вам ближе: уход за пациентами, диагностика, фармация, лабораторная работа или другое направление?',
     },
     kk: {
-      level: 'Қазір нешінші сыныпта оқисыз немесе мектепті бітірдіңіз бе?', fields: 'Қандай оқу бағыттары сізді қызықтырады?',
+      level: 'Қазір нешінші сыныпта оқисыз немесе мектепті бітірдіңіз бе?', goal: 'Университет, колледж бағытын құрасыз ба, әлде колледжді 10–11 сыныппен салыстырып жүрсіз бе?', fields: 'Қандай оқу бағыттары сізді қызықтырады?',
       targetYear: 'Қай жылы оқуға түсуді жоспарлап отырсыз?', countries: 'Қай елдерде оқығыңыз келеді?',
       grades: 'Орташа балыңыз қандай және ол қай шкала бойынша?', budget: 'Оқуға жылына қандай бюджет қарастырасыз?',
       exams: 'IELTS, TOEFL, SAT, ҰБТ немесе басқа емтихан нәтижелері бар ма?',
       scope: 'Қазақстанды, шетелдік бағдарламаларды немесе екеуін де қарастырасыз ба?',
+      region: 'Колледжді қай қалада немесе өңірде қарастыруға дайынсыз?',
+      specialty: 'Медицинада сізге не жақын: пациент күтімі, диагностика, фармация, зертхана немесе басқа бағыт па?',
     },
     en: {
-      level: 'What grade are you currently in, or have you already graduated from school?', fields: 'Which study fields interest you?',
+      level: 'What grade are you currently in, or have you already graduated from school?', goal: 'Are you building a university route, a college route, or comparing college with Grades 10–11?', fields: 'Which study fields interest you?',
       targetYear: 'Which admission year are you targeting?', countries: 'Which countries would you like to study in?',
       grades: 'What is your average grade and which scale does it use?', budget: 'What annual tuition budget are you considering?',
       exams: 'Do you already have IELTS, TOEFL, SAT, ENT or other exam results?',
       scope: 'Are you considering Kazakhstan, international programmes, or both?',
+      region: 'Which city or region would you consider for college?',
+      specialty: 'Which side of medicine interests you most: patient care, diagnostics, pharmacy, laboratory work, or something else?',
     },
   };
   const questions = missingQuestionCopy[language];
@@ -637,18 +733,51 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
     if (condition && missingQuestions.length < 8) missingQuestions.push(questions[key]);
   };
   ask(!('level' in profile), 'level');
+  ask(!('educationGoal' in profile), 'goal');
   ask(!('fields' in profile), 'fields');
   ask(!('targetYear' in profile), 'targetYear');
-  ask(!('targetCountries' in profile), 'countries');
   ask(!('gpa' in profile) || !('gpaScale' in profile), 'grades');
   ask(!('budget' in profile), 'budget');
-  ask(!['ielts', 'toefl', 'sat', 'ent', 'duolingo', 'additionalExams'].some(key => key in profile), 'exams');
-  ask(!('admissionScope' in profile), 'scope');
+  const isGrade9Decision = profile.educationGoal === 'decide_after_grade_9';
+  const isCollegeGoal = profile.educationGoal === 'college';
+  if (isGrade9Decision || isCollegeGoal) {
+    ask(true, 'region');
+    ask(Array.isArray(profile.fields) && profile.fields.includes('medicine_bio'), 'specialty');
+  } else {
+    ask(!('targetCountries' in profile), 'countries');
+    ask(!['ielts', 'toefl', 'sat', 'ent', 'duolingo', 'additionalExams'].some(key => key in profile), 'exams');
+    ask(!('admissionScope' in profile), 'scope');
+  }
   if (typeof result.summary !== 'string' || !result.summary.trim() || result.summary.length > 1_000) return null;
+  const fieldNames: Record<IntakeLanguage, Partial<Record<(typeof studyFields)[number], string>>> = {
+    ru: { medicine_bio: 'медицина и биология' },
+    kk: { medicine_bio: 'медицина және биология' },
+    en: { medicine_bio: 'medicine and biology' },
+  };
+  const routeNames: Record<IntakeLanguage, Record<(typeof educationGoals)[number], string>> = {
+    ru: { university: 'маршрут в университет', college: 'маршрут в колледж', decide_after_grade_9: 'выбор между колледжем и 10–11 классом' },
+    kk: { university: 'университет бағыты', college: 'колледж бағыты', decide_after_grade_9: 'колледж бен 10–11 сынып арасындағы таңдау' },
+    en: { university: 'a university route', college: 'a college route', decide_after_grade_9: 'a choice between college and Grades 10–11' },
+  };
+  const facts: string[] = [];
+  if (typeof profile.name === 'string') facts.push(profile.name);
+  if (typeof profile.age === 'number') facts.push(language === 'en' ? `age ${profile.age}` : language === 'kk' ? `${profile.age} жаста` : `${profile.age} лет`);
+  if (isEnumValue(educationGoals, profile.educationGoal)) facts.push(routeNames[language][profile.educationGoal]);
+  if (Array.isArray(profile.fields)) {
+    facts.push(...profile.fields.map(field => fieldNames[language][field as (typeof studyFields)[number]]).filter((item): item is string => Boolean(item)));
+  }
+  const recognized = facts.length > 0 ? facts.join(', ') : (language === 'en' ? 'no form-ready facts yet' : language === 'kk' ? 'сауалнамаға дайын дерек әзірге жоқ' : 'пока нет данных для автозаполнения');
+  const decisionNote = isGrade9Decision
+    ? (language === 'en'
+      ? ' The uncertainty was kept as a route comparison; AI did not choose college or university for you.'
+      : language === 'kk'
+        ? ' Күмән маршруттарды салыстыру ретінде сақталды; AI сіздің орныңызға колледжді не университетті таңдаған жоқ.'
+        : ' Неопределённость сохранена как сравнение маршрутов: AI не выбрал колледж или университет за вас.')
+    : '';
   const summary = language === 'ru'
-    ? 'AI извлёк только те данные, которые удалось напрямую сопоставить с вашим текстом. Проверьте предложенные изменения ниже.'
+    ? `Распознано: ${recognized}. Проверьте предложенные изменения ниже.${decisionNote}`
     : language === 'kk'
-      ? 'AI тек мәтініңізбен тікелей сәйкестендірілген деректерді шығарды. Төмендегі ұсынылған өзгерістерді тексеріңіз.'
-      : 'AI extracted only details that could be matched directly to your text. Review the suggested changes below.';
+      ? `Танылды: ${recognized}. Төмендегі ұсынылған өзгерістерді тексеріңіз.${decisionNote}`
+      : `Recognized: ${recognized}. Review the suggested changes below.${decisionNote}`;
   return { profile, missingQuestions, summary };
 }

@@ -12,12 +12,13 @@ export type AssessmentQuality = {
   answered: number;
   straightLine: boolean;
   responseSpread: number;
+  neutralShare: number;
 };
 
 export type BigFiveProfile = {
-  version: 3;
-  instrument: 'tysu-big-five-30';
-  itemSetVersion: '2026-09';
+  version: 4;
+  instrument: 'tysu-big-five-40';
+  itemSetVersion: '2026-09-expanded';
   completedAt: string;
   scores: Record<BigFiveDimension, number>;
   ranking: BigFiveDimension[];
@@ -25,9 +26,9 @@ export type BigFiveProfile = {
 };
 
 export type RiasecProfile = {
-  version: 3;
-  instrument: 'tysu-riasec-30';
-  itemSetVersion: '2026-09';
+  version: 4;
+  instrument: 'tysu-riasec-42';
+  itemSetVersion: '2026-09-expanded';
   completedAt: string;
   scores: Record<RiasecDimension, number>;
   ranking: RiasecDimension[];
@@ -65,15 +66,16 @@ function scoreItems<D extends string>(
       answered: answers.length,
       straightLine: distinctAnswers.size === 1,
       responseSpread: Math.max(...answers) - Math.min(...answers),
+      neutralShare: Math.round((answers.filter(answer => answer === 2).length / answers.length) * 100),
     },
   };
 }
 
 export function scoreBigFive(answers: number[], completedAt = new Date().toISOString()): BigFiveProfile {
   return {
-    version: 3,
-    instrument: 'tysu-big-five-30',
-    itemSetVersion: '2026-09',
+    version: 4,
+    instrument: 'tysu-big-five-40',
+    itemSetVersion: '2026-09-expanded',
     completedAt,
     ...scoreItems(BIG_FIVE_ITEMS, BIG_FIVE_DIMENSIONS, answers),
   };
@@ -86,9 +88,9 @@ export function scoreRiasec(answers: number[], completedAt = new Date().toISOStr
   const hasUnambiguousCode = new Set(topScores).size === topScores.length
     && scored.scores[topThree[2]] > scored.scores[scored.ranking[3]];
   return {
-    version: 3,
-    instrument: 'tysu-riasec-30',
-    itemSetVersion: '2026-09',
+    version: 4,
+    instrument: 'tysu-riasec-42',
+    itemSetVersion: '2026-09-expanded',
     completedAt,
     ...scored,
     code: hasUnambiguousCode
