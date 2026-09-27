@@ -19,7 +19,7 @@ export function buildAdmissionsAiContext(
   recommendations: ScoredRecommendation[],
   roadmap: RoadmapTask[],
   language: AppLanguage = 'ru',
-  personalization?: { mbti?: string | null; career?: string | null },
+  personalization?: { personality?: string | null; mbti?: string | null; career?: string | null },
   collegeRecommendations: ScoredCollegePathway[] = [],
 ) {
   const selectedRecommendations = recommendations.slice(0, 8);
@@ -110,6 +110,7 @@ export function buildAdmissionsAiContext(
   const contextualOfficialSources = [...collegeSources, ...officialSources].slice(0, 12) as typeof officialSources;
 
   const mbti = compactText(personalization?.mbti ?? undefined, 120);
+  const personality = compactText(personalization?.personality ?? undefined, 320);
   const career = compactText(personalization?.career ?? undefined, 160);
 
   return {
@@ -139,7 +140,7 @@ export function buildAdmissionsAiContext(
       olympiadLevel: profile.olympiadLevel,
       hasVolunteeringOrProjects: profile.hasVolunteeringOrProjects,
       notes: compactText(profile.notes),
-      ...((mbti || career) ? { personalization: { mbti, career } } : {}),
+      ...((personality || mbti || career) ? { personalization: { personality, mbti, career } } : {}),
     },
     diagnostics: {
       ...diagnostics,

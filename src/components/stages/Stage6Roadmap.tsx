@@ -67,7 +67,7 @@ export const Stage6Roadmap: React.FC = () => {
   } = useApp();
 
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<'all' | RoadmapTask['category']>('all');
-  const defaultDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const [defaultDate] = useState(() => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
   const blankTask = (): UserRoadmapTaskInput => ({ title: '', description: '', dueDate: defaultDate, category: 'documents', priority: 'important' });
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -354,30 +354,30 @@ export const Stage6Roadmap: React.FC = () => {
                         aria-pressed={task.isCompleted}
                         aria-label={task.title}
                         onClick={() => handleToggle(task.id, task.isCompleted)}
-                        className={`w-5 h-5 rounded mt-0.5 flex items-center justify-center border transition-colors shrink-0 ${
+                        className={`h-11 w-11 rounded-xl sm:h-5 sm:w-5 sm:rounded mt-0.5 flex items-center justify-center border transition-colors shrink-0 ${
                           task.isCompleted
                             ? 'bg-emerald-500 border-emerald-500 text-zinc-950'
                             : 'border-zinc-700 hover:border-zinc-400'
                         }`}
                       >
-                        {task.isCompleted && <Check className="w-3 h-3 stroke-[3]" />}
+                        {task.isCompleted && <Check className="h-4 w-4 stroke-[3] sm:h-3 sm:w-3" />}
                       </button>
 
                       {/* Content */}
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2"><span className={`text-xs sm:text-sm font-semibold ${task.isCompleted ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>{task.title}</span>{isPersonal && <span className="rounded-md border border-emerald-800/70 bg-emerald-950/40 px-2 py-0.5 text-[9px] font-mono text-emerald-300">{copy.personal}</span>}</div>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2"><span className={`break-words [overflow-wrap:anywhere] text-xs sm:text-sm font-semibold ${task.isCompleted ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>{task.title}</span>{isPersonal && <span className="rounded-md border border-emerald-800/70 bg-emerald-950/40 px-2 py-0.5 text-[9px] font-mono text-emerald-300">{copy.personal}</span>}</div>
 
                           <div className="flex flex-wrap items-center gap-2">
                             {getPriorityBadge(task.priority)}
                             <span className="text-[11px] font-mono text-zinc-400" title={task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}>
                               {task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}: {task.dueLabel}
                             </span>
-                            {isPersonal && <><button type="button" onClick={() => openTaskEditor(task.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-zinc-400 hover:bg-zinc-800 hover:text-white"><Pencil className="h-3 w-3" />{copy.edit}</button><button type="button" onClick={() => removeTask(task.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-950/40"><Trash2 className="h-3 w-3" />{copy.remove}</button></>}
+                            {isPersonal && <><button type="button" onClick={() => openTaskEditor(task.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-[10px] text-zinc-400 hover:bg-zinc-800 hover:text-white sm:min-h-0 sm:px-2"><Pencil className="h-3 w-3" />{copy.edit}</button><button type="button" onClick={() => removeTask(task.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-[10px] text-rose-300 hover:bg-rose-950/40 sm:min-h-0 sm:px-2"><Trash2 className="h-3 w-3" />{copy.remove}</button></>}
                           </div>
                         </div>
 
-                        <p className="text-xs text-zinc-400 leading-relaxed">
+                        <p className="break-words [overflow-wrap:anywhere] text-xs text-zinc-400 leading-relaxed">
                           {task.description}
                         </p>
 

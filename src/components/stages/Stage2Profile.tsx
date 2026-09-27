@@ -182,6 +182,9 @@ export const Stage2Profile: React.FC = () => {
   const visibleStudyFields = isStandardUniversityRoute && isKzOnly && selectedEntCombination
     ? STUDY_FIELD_IDS.filter(field => selectedEntCombination.fields.includes(field))
     : STUDY_FIELD_IDS;
+  const sectionNumbers = isStandardUniversityRoute
+    ? { scope: '03', fields: '04', academic: '05', financial: '06' }
+    : { scope: '', fields: '03', academic: '04', financial: '05' };
 
   return (
     <div className="profile-page mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
@@ -303,7 +306,7 @@ export const Stage2Profile: React.FC = () => {
         {isStandardUniversityRoute && <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
-            <span>02. {t('whereApply')}</span>
+            <span>{sectionNumbers.scope}. {t('whereApply')}</span>
           </div>
           <p className="text-xs leading-relaxed text-zinc-400">{t('scopeDescription')}</p>
           <div className="grid gap-3 md:grid-cols-3">
@@ -321,12 +324,12 @@ export const Stage2Profile: React.FC = () => {
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
             <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300">
               <BookOpen className="w-3.5 h-3.5 text-zinc-400" />
-              <span>03. {t('subjects')}</span>
+              <span>{sectionNumbers.fields}. {t('subjects')}</span>
             </div>
             <span className="text-[11px] font-mono text-zinc-400">{t('multiSelect')}</span>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-3">
             {visibleStudyFields.map((field) => {
               const isSelected = profile.fields.includes(field);
               return (
@@ -352,7 +355,7 @@ export const Stage2Profile: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
-            <span>04. {t('academic')}</span>
+            <span>{sectionNumbers.academic}. {t('academic')}</span>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -486,7 +489,7 @@ export const Stage2Profile: React.FC = () => {
               </div>
               <span className="text-[10px] font-mono text-zinc-500">{t('optional')}</span>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 lg:grid-cols-3">
               {([
                 ['nuet', 'NUET', '0–120', 0, 120],
                 ['ib', 'IB Diploma', '24–45', 24, 45],
@@ -562,7 +565,7 @@ export const Stage2Profile: React.FC = () => {
         {(isStandardUniversityRoute || isCollegeRoute) && <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
-            <span>05. {t('financial')}</span>
+            <span>{sectionNumbers.financial}. {t('financial')}</span>
           </div>
 
           {isStandardUniversityRoute && <>
@@ -635,6 +638,12 @@ export const Stage2Profile: React.FC = () => {
         </div>}
       </div>
 
+      {!isProfileComplete && (
+        <p role="status" className="rounded-xl border border-amber-900/60 bg-amber-950/25 px-4 py-3 text-xs leading-relaxed text-amber-300">
+          {isStandardUniversityRoute ? (profile.targetCountries.includes('kz') ? copy.incompleteKz : copy.incompleteGlobal) : copy.incompleteAlternative}
+        </p>
+      )}
+
       {/* Navigation Footer */}
       <div className="mobile-stage-nav flex items-center justify-between pt-2">
         <button
@@ -646,15 +655,10 @@ export const Stage2Profile: React.FC = () => {
         </button>
 
         <div className="flex flex-col items-end gap-1.5">
-          {!isProfileComplete && (
-            <p className="text-right text-[11px] text-amber-300">
-              {isStandardUniversityRoute ? (profile.targetCountries.includes('kz') ? copy.incompleteKz : copy.incompleteGlobal) : copy.incompleteAlternative}
-            </p>
-          )}
           <button
           onClick={() => setCurrentStage(3)}
           disabled={!isProfileComplete}
-          className="px-6 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+          className="px-6 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
         >
           <span>{copy.continue}</span>
           <ArrowRight className="w-4 h-4" />

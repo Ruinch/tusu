@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import {
   UserProfile,
   ScoredRecommendation,
@@ -32,6 +32,7 @@ import {
 } from '../lib/supabase';
 import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/privacy';
 import { useLanguage } from './LanguageContext';
+import { clearLocalAdmissionRoute } from '../utils/routeReset';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type DiscoveryTool = 'overview' | 'thinking' | 'career';
@@ -48,7 +49,7 @@ interface AppContextType {
   profile: UserProfile;
   updateProfile: (updates: Partial<UserProfile>) => void;
   loadPreset: (preset: DemoPreset) => void;
-  resetAll: () => void;
+  resetAll: () => Promise<boolean>;
   recommendations: ScoredRecommendation[];
   collegeRecommendations: ScoredCollegePathway[];
   diagnostics: DiagnosticReport;
@@ -161,6 +162,8 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { language, t } = useLanguage();
+  const isRouteResettingRef = useRef(false);
+  const routeSaveChainRef = useRef<Promise<void>>(Promise.resolve());
   const [privacySyncRevision, setPrivacySyncRevision] = useState(0);
   const [isRemoteRouteReady, setIsRemoteRouteReady] = useState(() => (
     !isSupabaseConfigured || !getStoredSession()?.access_token
@@ -233,12 +236,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isSupabaseConfigured || !isRemoteRouteReady
       || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) return;
     const timer = window.setTimeout(() => {
-      getActiveSession().then((session) => {
-        if (!session || localStorage.getItem(STORAGE_KEY_ROUTE_OWNER) !== session.user.id) return;
-        return saveUserRoute(session, profile, completedTaskIds, []);
-      }).catch(() => {
-        // The account copy remains untouched if refresh or sync is unavailable.
-      });
+      if (isRouteResettingRef.current) return;
+      routeSaveChainRef.current = routeSaveChainRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          if (isRouteResettingRef.current) return;
+          const session = await getActiveSession();
+          if (isRouteResettingRef.current || !session
+            || localStorage.getItem(STORAGE_KEY_ROUTE_OWNER) !== session.user.id) return;
+          await saveUserRoute(session, profile, completedTaskIds, []);
+        })
+        .catch(() => {
+          // The local route remains usable if refresh or sync is unavailable.
+        });
     }, 600);
     return () => window.clearTimeout(timer);
   }, [profile, completedTaskIds, privacySyncRevision, isRemoteRouteReady]);
@@ -248,6 +258,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
     let restoreVersion = 0;
     const restoreRemoteRoute = async () => {
+      if (isRouteResettingRef.current) return;
       const version = ++restoreVersion;
       let session: Awaited<ReturnType<typeof getActiveSession>> = null;
       try {
@@ -255,6 +266,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {
         session = null;
       }
+      if (isRouteResettingRef.current) return;
       if (!session || !isSupabaseConfigured || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) {
         if (active && version === restoreVersion) {
           if (!session) {
@@ -279,7 +291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       try {
         const route = await loadUserRoute(session);
-        if (!active || version !== restoreVersion) return;
+        if (!active || version !== restoreVersion || isRouteResettingRef.current) return;
         localStorage.setItem(STORAGE_KEY_ROUTE_OWNER, session.user.id);
         if (route) {
           setProfile(normalizeProfile(route.profile as Partial<UserProfile>));
@@ -370,22 +382,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const resetAll = () => {
-    // Route/account data is reset, while the user's interface preferences stay intact.
-    const preservedKeys = new Set(['tysu_language_v1', 'tysu_theme_v1']);
+  const resetAll = async () => {
+    if (isRouteResettingRef.current) return false;
+    isRouteResettingRef.current = true;
+    setIsRemoteRouteReady(false);
+
     try {
-      const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
-        .filter((key): key is string => Boolean(key));
-      keys.forEach((key) => {
-        if ((key.startsWith('tysu_') || key.startsWith('tusu_')) && !preservedKeys.has(key)) {
-          localStorage.removeItem(key);
-        }
-      });
+      // Any older in-flight save must finish before the blank route is written last.
+      await routeSaveChainRef.current.catch(() => undefined);
+
+      let session = getStoredSession();
+      if (session?.access_token && isSupabaseConfigured
+        && hasCurrentPrivacyConsent() && hasStoredSessionPrivacyConsent()) {
+        session = await getActiveSession();
+        if (session) await saveUserRoute(session, DEFAULT_PROFILE, [], []);
+      }
+
+      clearLocalAdmissionRoute(localStorage, session?.user?.id);
+      setCurrentStageState(1);
+      setProfile({ ...DEFAULT_PROFILE, customRoadmapTasks: [] });
+      setCompletedTaskIds([]);
+      setComparedUniIds([]);
+      setComparedCollegeIds([]);
+      setSelectedUniForDetail(null);
+      setIsEssayModalOpen(false);
+      setIsCalendarModalOpen(false);
+      setCampusExplorerOpenState(false);
+      setCampusTarget(null);
+      setDiscoveryLabOpenState(false);
+      setDiscoveryTool('overview');
+      window.dispatchEvent(new Event('tysu-route-reset'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
     } catch {
-      // A reload still resets in-memory state if browser storage is unavailable.
+      return false;
+    } finally {
+      isRouteResettingRef.current = false;
+      setIsRemoteRouteReady(true);
     }
-    // Сбрасываем всё состояние компонентов за один раз, как при первом открытии сайта.
-    window.location.reload();
   };
 
   // Реактивный пересчет рекомендаций

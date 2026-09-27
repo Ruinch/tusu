@@ -22,6 +22,7 @@ type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const { t } = useLanguage();
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const mobileActionsRef = useRef<HTMLDivElement>(null);
   const {
     currentStage,
@@ -34,6 +35,14 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     setDiscoveryLabOpen,
     progressPercentage
   } = useApp();
+
+  const restartRoute = async () => {
+    if (isResetting || !window.confirm(t('resetConfirm'))) return;
+    setIsResetting(true);
+    const didReset = await resetAll();
+    setIsResetting(false);
+    if (!didReset) window.alert(t('resetFailed'));
+  };
 
   useEffect(() => {
     if (!mobileActionsOpen) return;
@@ -53,7 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
   return (
     <header className="punch-header sticky top-0 z-40 w-full backdrop-blur-md bg-[#09090b]/90 border-b border-zinc-800/80 transition-all">
-      <div className="max-w-7xl mx-auto min-h-15 px-3 py-2 sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto min-h-[4.125rem] px-3 py-1.5 sm:min-h-[4.5rem] sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
         {/* Brand */}
         <button
           type="button"
@@ -61,12 +70,12 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           aria-label="TYSU.AI"
           className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-3 cursor-pointer"
         >
-          <div className="punch-logo brand-mark h-10 w-10 overflow-hidden rounded-xl">
+          <div className="punch-logo brand-mark h-12 w-12 overflow-hidden rounded-xl sm:h-[3.25rem] sm:w-[3.25rem]">
             <img
               src={`/brand/tysu-mark-${theme}.png`}
               alt=""
               aria-hidden="true"
-              className={`block h-full w-full object-cover ${theme === 'light' ? 'scale-[1.20]' : 'scale-[1.36]'}`}
+              className={`block h-full w-full object-cover ${theme === 'light' ? 'scale-[1.43]' : 'scale-[1.55]'}`}
             />
           </div>
           <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
@@ -183,16 +192,13 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
           {/* Reset */}
           <button
-            onClick={() => {
-              if (window.confirm(t('resetConfirm'))) {
-                resetAll();
-              }
-            }}
+            onClick={restartRoute}
+            disabled={isResetting}
             title={t('resetTitle')}
             aria-label={t('resetTitle')}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{t('startOver')}</span>
           </button>
 
@@ -287,13 +293,11 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    if (window.confirm(t('resetConfirm'))) resetAll();
-                    setMobileActionsOpen(false);
-                  }}
+                  onClick={() => { void restartRoute(); setMobileActionsOpen(false); }}
+                  disabled={isResetting}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className={`h-4 w-4 ${isResetting ? 'animate-spin' : ''}`} />
                   {t('startOver')}
                 </button>
                 {currentStage >= 3 && (

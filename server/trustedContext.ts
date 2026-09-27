@@ -172,8 +172,9 @@ function requestedRoadmapState(value: unknown) {
 function personalization(value: unknown) {
   if (!isRecord(value) || !isRecord(value.personalization)) return undefined;
   const mbti = typeof value.personalization.mbti === 'string' ? value.personalization.mbti.slice(0, 120) : undefined;
+  const personality = typeof value.personalization.personality === 'string' ? value.personalization.personality.slice(0, 320) : undefined;
   const career = typeof value.personalization.career === 'string' ? value.personalization.career.slice(0, 160) : undefined;
-  return mbti || career ? { mbti, career } : undefined;
+  return personality || mbti || career ? { personality, mbti, career } : undefined;
 }
 
 function localizedAdmissionsSource(name: string, language: AppLanguage) {

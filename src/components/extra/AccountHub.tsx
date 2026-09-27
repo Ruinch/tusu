@@ -41,9 +41,12 @@ import {
   DISCOVERY_CHANGED_EVENT,
   readCareerSignalProfile,
   readCareerTrack,
+  readRiasecProfile,
+  readThinkingProfile,
   readThinkingType,
 } from '../../utils/discoveryProfile';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import { assessmentDimensionCopy, BIG_FIVE_DIMENSIONS } from '../../data/discoveryAssessments';
 
 type Account = {
   firstName: string;
@@ -165,11 +168,11 @@ const commandCenterCopy = {
     readiness: 'Готовность',
     programmes: 'Программы',
     completed: (done: number, total: number) => `${done} из ${total} задач закрыто`,
-    signalTitle: 'Личный сигнал',
-    signalEmpty: 'Compass ещё не собрал твой сигнал. Два коротких исследования помогут связать стиль мышления с рабочими интересами.',
-    thinking: 'Мышление',
-    career: 'Карьерный вектор',
-    secondary: 'Дополнительный вектор',
+    signalTitle: 'Психотест и профориентация',
+    signalEmpty: 'Пройди психотест Big Five и профориентацию RIASEC, чтобы сопоставить привычный стиль поведения с интересом к реальным задачам.',
+    thinking: 'Психотест · Big Five',
+    career: 'Профориентация · RIASEC',
+    secondary: 'Второе направление',
     openCompass: 'Открыть TYSU Compass',
     portfolioTitle: 'Банк доказательств',
     portfolioText: 'Проекты, достижения и опыт превращаются здесь в материал для CV и заявок.',
@@ -209,11 +212,11 @@ const commandCenterCopy = {
     readiness: 'Дайындық',
     programmes: 'Бағдарламалар',
     completed: (done: number, total: number) => `${total} міндеттің ${done} орындалды`,
-    signalTitle: 'Жеке сигнал',
-    signalEmpty: 'Compass жеке сигналыңызды әлі жинаған жоқ. Екі қысқа зерттеу ойлау стилі мен жұмыс қызығушылығын байланыстырады.',
-    thinking: 'Ойлау тәсілі',
-    career: 'Кәсіби бағыт',
-    secondary: 'Қосымша бағыт',
+    signalTitle: 'Психологиялық тест және кәсіби бағдар',
+    signalEmpty: 'Әдеттегі әрекет стилін нақты міндеттерге қызығушылықпен салыстыру үшін Big Five психологиялық тесті мен RIASEC кәсіби бағдарынан өтіңіз.',
+    thinking: 'Психологиялық тест · Big Five',
+    career: 'Кәсіби бағдар · RIASEC',
+    secondary: 'Екінші бағыт',
     openCompass: 'TYSU Compass ашу',
     portfolioTitle: 'Дәлелдер банкі',
     portfolioText: 'Жобалар, жетістіктер мен тәжірибе CV және өтінім материалдарына айналады.',
@@ -253,11 +256,11 @@ const commandCenterCopy = {
     readiness: 'Readiness',
     programmes: 'Programmes',
     completed: (done: number, total: number) => `${done} of ${total} tasks complete`,
-    signalTitle: 'Personal signal',
-    signalEmpty: 'Compass has not assembled your signal yet. Two short explorations connect your thinking pattern with work interests.',
-    thinking: 'Thinking pattern',
-    career: 'Career direction',
-    secondary: 'Secondary direction',
+    signalTitle: 'Psychological test and career guidance',
+    signalEmpty: 'Complete the Big Five psychological test and RIASEC career guidance to connect your usual behaviour with interest in real tasks.',
+    thinking: 'Psychological test · Big Five',
+    career: 'Career guidance · RIASEC',
+    secondary: 'Second interest area',
     openCompass: 'Open TYSU Compass',
     portfolioTitle: 'Evidence bank',
     portfolioText: 'Projects, achievements and experience become usable material for your CV and applications.',
@@ -320,13 +323,13 @@ const getPasswordError = (password: string, copy: AccountContent) => {
   return failedIndex === -1 ? null : copy.passwordRules[failedIndex].error;
 };
 
-function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function Modal({ children, onClose, wide = false }: { children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   const { language } = useLanguage();
   const copy = accountContent[language];
   useModalAccessibility(true, onClose);
   return (
     <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="mobile-modal-panel punch-modal-surface relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7">
+      <div className={`mobile-modal-panel punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-5xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7`}>
         <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400 hover:text-white sm:right-4 sm:top-4">
           <X className="h-5 w-5" />
         </button>
@@ -364,6 +367,8 @@ export const AccountHub: React.FC = () => {
   const [mbti, setMbti] = useState<string | null>(readThinkingType);
   const [career, setCareer] = useState<CareerTrack | null>(readCareerTrack);
   const [careerSignal, setCareerSignal] = useState(readCareerSignalProfile);
+  const [thinkingProfile, setThinkingProfile] = useState(readThinkingProfile);
+  const [riasecProfile, setRiasecProfile] = useState(readRiasecProfile);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     try {
       const stored = JSON.parse(readStoredValue(PORTFOLIO_KEY, LEGACY_PORTFOLIO_KEY) || 'null');
@@ -392,13 +397,21 @@ export const AccountHub: React.FC = () => {
   const [passwordDraft, setPasswordDraft] = useState('');
 
   const primaryCareer = careerSignal?.primary ?? career;
+  const dimensionCopy = assessmentDimensionCopy[language];
+  const personalityContext = thinkingProfile
+    ? `Big Five: ${BIG_FIVE_DIMENSIONS.map(dimension => `${({ openness: 'O', conscientiousness: 'C', extraversion: 'E', agreeableness: 'A', emotionalStability: 'ES' })[dimension]} ${thinkingProfile.scores[dimension]}`).join(', ')}. Self-report guidance profile; not a diagnosis or ability score.`
+    : undefined;
+  const careerContext = riasecProfile
+    ? `RIASEC${riasecProfile.code ? ` ${riasecProfile.code}` : ' (no unambiguous three-letter code)'}: ${riasecProfile.ranking.map(dimension => `${dimensionCopy.riasec[dimension].code} ${riasecProfile.scores[dimension]}`).join(', ')}. Interest profile; not an ability score.`
+    : primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined;
 
   const admissionsAiContext = useMemo(
     () => buildAdmissionsAiContext(profile, diagnostics, recommendations, roadmapTasks, language, {
-      mbti,
-      career: primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined,
+      personality: personalityContext,
+      mbti: thinkingProfile ? undefined : mbti,
+      career: careerContext,
     }, collegeRecommendations),
-    [profile, diagnostics, recommendations, collegeRecommendations, roadmapTasks, language, mbti, primaryCareer],
+    [profile, diagnostics, recommendations, collegeRecommendations, roadmapTasks, language, mbti, thinkingProfile, personalityContext, careerContext],
   );
   const chatSourcesLabel = language === 'kk' ? 'Тексеру дереккөздері' : language === 'en' ? 'Sources to verify' : 'Источники для проверки';
   const hasPortfolioOverflow = portfolio.cvText.length > CV_TEXT_LIMIT
@@ -422,11 +435,19 @@ export const AccountHub: React.FC = () => {
   const completedPortfolioFields = PORTFOLIO_TEXT_KEYS.filter(key => portfolio[key].trim().length > 0).length;
   const portfolioPercentage = Math.round((completedPortfolioFields / PORTFOLIO_TEXT_KEYS.length) * 100);
   const mbtiDetails = mbti ? copy.mbtiInfo[mbti] : null;
-  const thinkingLabel = mbti ? `${mbti}${mbtiDetails?.title ? ` · ${mbtiDetails.title}` : ''}` : null;
-  const careerLabel = primaryCareer ? copy.careerTracks[primaryCareer] : null;
-  const secondaryCareerLabel = careerSignal?.secondary && careerSignal.secondary !== primaryCareer
-    ? copy.careerTracks[careerSignal.secondary]
-    : null;
+  const thinkingLabel = thinkingProfile
+    ? language === 'kk' ? 'Бес шкала бойынша профиль' : language === 'en' ? 'Profile across five scales' : 'Профиль по пяти шкалам'
+    : mbti ? `${mbti}${mbtiDetails?.title ? ` · ${mbtiDetails.title}` : ''}` : null;
+  const careerLabel = riasecProfile
+    ? riasecProfile.code
+      ? `${riasecProfile.code} · ${dimensionCopy.riasec[riasecProfile.ranking[0]].label}`
+      : language === 'kk' ? 'Жетекші код анықталмады' : language === 'en' ? 'No leading code emerged' : 'Ведущий код не выделился'
+    : primaryCareer ? copy.careerTracks[primaryCareer] : null;
+  const secondaryCareerLabel = riasecProfile
+    ? riasecProfile.code ? dimensionCopy.riasec[riasecProfile.ranking[1]].label : null
+    : careerSignal?.secondary && careerSignal.secondary !== primaryCareer
+      ? copy.careerTracks[careerSignal.secondary]
+      : null;
 
   useEffect(() => {
     if (view === 'chat') chatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -445,6 +466,8 @@ export const AccountHub: React.FC = () => {
       setMbti(readThinkingType());
       setCareer(readCareerTrack());
       setCareerSignal(readCareerSignalProfile());
+      setThinkingProfile(readThinkingProfile());
+      setRiasecProfile(readRiasecProfile());
     };
     window.addEventListener(DISCOVERY_CHANGED_EVENT, refreshDiscovery);
     window.addEventListener('storage', refreshDiscovery);
@@ -462,13 +485,21 @@ export const AccountHub: React.FC = () => {
       if (typeof prompt === 'string') setQuestion(prompt.trim().slice(0, 2000));
       setView('chat');
     };
+    const clearRouteConversation = () => {
+      setMessages([]);
+      setQuestion('');
+      setCvReview(null);
+      setCvReviewError(null);
+    };
     window.addEventListener('open-account-hub', openHub);
     window.addEventListener('open-login-hub', openLogin);
     window.addEventListener('open-chach', openChach);
+    window.addEventListener('tysu-route-reset', clearRouteConversation);
     return () => {
       window.removeEventListener('open-account-hub', openHub);
       window.removeEventListener('open-login-hub', openLogin);
       window.removeEventListener('open-chach', openChach);
+      window.removeEventListener('tysu-route-reset', clearRouteConversation);
     };
   }, [account]);
 
@@ -664,24 +695,24 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'hub' && account && (
-        <Modal onClose={() => setView(null)}>
-          <div className="account-command-shell flex min-h-0 flex-col md:flex-row">
-            <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 md:w-56 md:border-b-0 md:border-r md:p-5">
-              <div className="mb-5 flex items-center gap-3 md:mb-8">
+        <Modal wide onClose={() => setView(null)}>
+          <div className="account-command-shell flex min-h-0 flex-col lg:flex-row">
+            <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
+              <div className="mb-5 flex min-w-0 items-center gap-3 lg:mb-8">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 font-bold text-zinc-950">{account.firstName[0]}</div>
-                <div>
-                  <div className="font-semibold">{account.firstName} {account.lastName}</div>
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{account.firstName} {account.lastName}</div>
                   <div className="text-xs text-zinc-500">@{account.nickname}</div>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 md:block md:space-y-1">
+              <div className="grid grid-cols-3 gap-2 lg:block lg:space-y-1">
                 {[
                   [Compass, copy.overview, 'hub'],
                   [MessageCircle, 'Chach', 'chat'],
                   [BriefcaseBusiness, copy.portfolio, 'profile'],
                 ].map(([Icon, label, destination]) => (
-                  <button key={String(destination)} type="button" onClick={() => setView(destination as AccountView)} className={`account-command-nav flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-left text-xs transition md:justify-start md:px-3 md:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
-                    <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{String(label)}</span>
+                  <button key={String(destination)} type="button" onClick={() => setView(destination as AccountView)} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[11px] leading-tight transition lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
+                    <Icon className="h-4 w-4 shrink-0" /><span className="line-clamp-2">{String(label)}</span>
                   </button>
                 ))}
               </div>
@@ -693,7 +724,7 @@ export const AccountHub: React.FC = () => {
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">{commandCopy.description}</p>
               </header>
 
-              <div className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_.65fr]">
+              <div className="mt-6 grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
                 <article className="rounded-2xl border border-sky-900/60 bg-zinc-950/60 p-5">
                   <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-sky-300"><Compass className="h-4 w-4" />{commandCopy.nextKicker}</div>
                   <h3 className="mt-3 text-xl font-bold text-white">{nextAction?.title || commandCopy.nextTitle}</h3>
@@ -718,12 +749,12 @@ export const AccountHub: React.FC = () => {
                   <p className="mt-2 text-[11px] text-zinc-500">{commandCopy.completed(completedTasksCount, roadmapTasks.length)}</p>
                   <div className="mt-5 grid grid-cols-2 gap-2 border-t border-zinc-800 pt-4">
                     <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.readiness}</div><div className="mt-1 text-lg font-bold text-zinc-100">{diagnostics.readinessScore}%</div></div>
-                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-bold text-zinc-100">{recommendations.length}</div></div>
+                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-bold text-zinc-100">{profile.educationGoal === 'university' ? recommendations.length : collegeRecommendations.length}</div></div>
                   </div>
                 </article>
               </div>
 
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div className="mt-4 grid gap-4 xl:grid-cols-2">
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
                   <div className="flex items-center gap-2"><Brain className="h-5 w-5 text-sky-300" /><h3 className="font-semibold text-zinc-100">{commandCopy.signalTitle}</h3></div>
                   {thinkingLabel || careerLabel ? <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -747,12 +778,12 @@ export const AccountHub: React.FC = () => {
                 </article>
               </div>
 
-              <div className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
+              <div className="mt-4 grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
-                  <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-emerald-400" /><h3 className="font-semibold text-zinc-100">{commandCopy.upcomingTitle}</h3></div><button type="button" onClick={() => { setView(null); setCurrentStage(6); }} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">{commandCopy.openRoadmap}</button></div>
+                  <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><ClipboardList className="h-5 w-5 shrink-0 text-emerald-400" /><h3 className="font-semibold text-zinc-100">{commandCopy.upcomingTitle}</h3></div><button type="button" onClick={() => { setView(null); setCurrentStage(6); }} className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">{commandCopy.openRoadmap}</button></div>
                   {upcomingTasks.length > 0 ? <div className="mt-4 space-y-2">{upcomingTasks.map(task => <div key={task.id} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
-                    <button type="button" onClick={() => toggleTaskCompletion(task.id)} aria-label={`${commandCopy.markDone}: ${task.title}`} title={commandCopy.markDone} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-500 hover:border-emerald-500 hover:text-emerald-400"><CheckCircle2 className="h-4 w-4" /></button>
-                    <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-zinc-200">{task.title}</div><div className="mt-1 text-[10px] text-zinc-500">{task.dueLabel}</div></div>
+                    <button type="button" onClick={() => toggleTaskCompletion(task.id)} aria-label={`${commandCopy.markDone}: ${task.title}`} title={commandCopy.markDone} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-500 hover:border-emerald-500 hover:text-emerald-400"><CheckCircle2 className="h-4 w-4" /></button>
+                    <div className="min-w-0 flex-1"><div className="roadmap-task-title line-clamp-2 break-words text-sm font-medium leading-snug text-zinc-200">{task.title}</div><div className="mt-1 text-[10px] text-zinc-500">{task.dueLabel}</div></div>
                   </div>)}</div> : <p className="mt-4 text-sm text-zinc-500">{commandCopy.upcomingEmpty}</p>}
                 </article>
 
