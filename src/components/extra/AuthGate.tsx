@@ -16,6 +16,7 @@ import {
   PRIVACY_POLICY_VERSION,
   storePrivacyConsent,
 } from '../../config/privacy';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 const ACCOUNT_KEY = 'tysu_account_v1';
 const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
@@ -39,6 +40,7 @@ export const AuthGate: React.FC = () => {
   const [isConsentSaving, setIsConsentSaving] = useState(false);
   const { language } = useLanguage();
   const { isRouteReady } = useApp();
+  useModalAccessibility(!(isAuthenticated && hasPrivacyConsent && isRouteReady));
   const copy = language === 'kk' ? { auth: '// АУТЕНТИФИКАЦИЯ ҚАЖЕТ', title: 'Алдымен жолыңызды сақтаймыз', text: 'Профиль, таңдалған университеттер және жоспар сервиске қайта оралғанда қолжетімді болуы үшін тіркеліңіз.', register: 'Аккаунт құру', registerHint: 'Жаңа пайдаланушы үшін: аты, email және құпиясөз.', login: 'Кіру', loginHint: 'Аккаунт бар ма? Сақталған жолыңызды жалғастырыңыз.' } : language === 'en' ? { auth: '// AUTH_SESSION_REQUIRED', title: 'Let’s save your route first', text: 'Create an account so your profile, selected universities and roadmap are available when you return.', register: 'Create an account', registerHint: 'For new users: name, email and password.', login: 'Sign in', loginHint: 'Already have an account? Continue your saved route.' } : { auth: '// AUTH_SESSION_REQUIRED', title: 'Сначала сохраним твой путь', text: 'Регистрация нужна, чтобы профиль, выбранные университеты и roadmap были доступны после возвращения в сервис.', register: 'Создать аккаунт', registerHint: 'Для нового пользователя: имя, email и пароль.', login: 'Войти', loginHint: 'Уже есть аккаунт? Продолжи с сохранённым маршрутом.' };
   const consentCopy = language === 'kk' ? {
     label: '// ҚҰПИЯЛЫҚ КЕЛІСІМІН ЖАҢАРТУ',

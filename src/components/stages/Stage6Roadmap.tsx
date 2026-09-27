@@ -1,55 +1,100 @@
-import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
-import { RoadmapTask, UserRoadmapTaskInput } from '../../types';
-import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
 import {
-  Calendar,
-  Check,
-  Filter,
-  ArrowRight,
   ArrowLeft,
+  ArrowRight,
+  Calendar,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  ExternalLink,
+  Filter,
+  Flag,
+  Pencil,
   Plane,
+  Plus,
   ShieldCheck,
   Sparkles,
-  Plus,
-  Pencil,
+  Target,
   Trash2,
   X,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { useApp } from '../../context/AppContext';
+import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
+import type { RoadmapTask, UserRoadmapTaskInput } from '../../types';
+import { getImmediateNextAction } from '../../utils/roadmapGenerator';
+import './Stage6Roadmap.css';
+
+type StatusFilter = 'open' | 'all' | 'completed';
+type CategoryFilter = 'all' | RoadmapTask['category'];
+type DueTone = 'danger' | 'warning' | 'neutral' | 'done';
+
+const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
+const CATEGORIES: RoadmapTask['category'][] = ['exams', 'documents', 'finance', 'activities'];
+const DAY_MS = 86_400_000;
 
 const STAGE6_COPY = {
   ru: {
-    code: '06 / ПЕРСОНАЛЬНЫЙ ROADMAP', mode: 'ПОКВАРТАЛЬНЫЙ ПЛАН', export: 'Экспорт контрольных дат в iCal (.ics)',
-    visaTitle: 'Виза: начинайте после оффера', visaText: 'TYSU.AI добавил визовый шаг в план, но финальный список документов всегда проверяйте на сайте посольства: правила, финансовые суммы и сроки меняются.', visaFlow: 'Оффер → финансы → страховка → запись',
-    empty: 'Выберите программы кнопкой «Сравнить», чтобы добавить их в персональный план.', verificationPending: 'Программы выбраны, но для целевого цикла пока нет проверенных дедлайнов. В план добавлены задачи проверки официальных страниц.',
-    progress: 'Общий прогресс:', completed: (done: number, total: number) => `Выполнено ${done} из ${total} контрольных точек`, category: 'Категория:',
-    categories: { all: 'Все', exams: 'Экзамены', documents: 'Документы и эссе', finance: 'Гранты и стипендии', activities: 'Внеучебная активность' },
-    priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендованный' },
-    checklist: 'Документы и условия:', action: 'План действий:', planningDate: 'Личная контрольная дата', sourceDeadline: 'Проверенный дедлайн', back: 'Назад к сравнению', forward: 'Ключевое действие (этап 7)', coachTitle: 'Разобрать план с Chach AI', coachText: 'Получите персональный разбор незакрытых задач, рисков по срокам и следующего шага.', coachAction: 'Спросить AI-коуча', coachPrompt: 'Проанализируй мой текущий roadmap поступления. Назови 3 самые важные незакрытые задачи, объясни риски по срокам и предложи конкретный план на ближайшие 7 дней. Оформи план заголовками вида «День N» и не выходи за пределы этого периода. Опирайся только на данные моего профиля, roadmap и переданные источники для проверки; если фактов недостаточно, скажи об этом прямо.',
-    addTask: 'Добавить свою задачу', editTask: 'Редактировать задачу', newTask: 'Новая личная задача', titleLabel: 'Что нужно сделать', titlePlaceholder: 'Например: посетить день открытых дверей', descriptionLabel: 'Заметка', descriptionPlaceholder: 'Контекст, ссылка или критерий готовности', dateLabel: 'Моя контрольная дата', priorityLabel: 'Приоритет', categoryLabel: 'Категория', save: 'Сохранить', cancel: 'Отмена', personal: 'Добавлено мной', edit: 'Изменить', remove: 'Удалить', confirmRemove: 'Удалить эту личную задачу?', invalidTask: 'Заполните название и выберите корректную дату.', limitTask: 'Достигнут лимит личных задач.', source: 'Официальный источник',
+    code: '06 / ПЕРСОНАЛЬНЫЙ ROADMAP', mode: 'ПЛАН ПО ЭТАПАМ', export: 'Экспорт в календарь',
+    visaTitle: 'Виза — после получения оффера', visaText: 'Визовый шаг уже включён в план. Финальный список документов проверяйте на сайте посольства: правила, финансовые суммы и сроки могут измениться.', visaFlow: ['Оффер', 'Финансы', 'Страховка', 'Запись'],
+    emptyTitle: 'Начните собирать свой маршрут', empty: 'Выберите программы в каталоге — план автоматически добавит проверку дедлайнов и требований. Или создайте первую личную задачу.', chooseProgrammes: 'Выбрать программы',
+    verificationPending: 'Для выбранных программ пока нет проверенных дедлайнов целевого цикла. Задачи проверки официальных страниц уже добавлены в план.',
+    overview: 'Состояние плана', progress: 'Общий прогресс', completed: (done: number, total: number) => `${done} из ${total} задач выполнено`, remaining: 'Осталось', attention: 'В ближайшие 14 дней', tasks: (count: number) => `${count} ${count === 1 ? 'задача' : count > 1 && count < 5 ? 'задачи' : 'задач'}`,
+    nextLabel: 'Следующий приоритет', nextText: 'Эта задача выбрана по сроку и приоритету.', viewInPlan: 'Показать в плане', markDone: 'Отметить выполненной', allDone: 'Маршрут пройден', allDoneText: 'Все задачи закрыты. Можно проверить завершённые пункты или добавить следующий личный шаг.', showCompleted: 'Посмотреть выполненные',
+    planTitle: 'План по кварталам', planText: 'Сроки, приоритеты и критерии готовности — в одной рабочей очереди.', showing: (visible: number, total: number) => `Показано ${visible} из ${total}`,
+    status: 'Статус', statuses: { open: 'В работе', all: 'Все', completed: 'Выполнено' }, category: 'Категория',
+    categories: { all: 'Все категории', exams: 'Экзамены', documents: 'Документы и эссе', finance: 'Финансы', activities: 'Активности' },
+    priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендуемый' },
+    quarterProgress: (done: number, total: number) => `${done}/${total} готово`, currentQuarter: 'Текущий фокус',
+    checklist: 'Документы и условия', action: 'План действий', planningDate: 'Личная дата', sourceDeadline: 'Официальный дедлайн', source: 'Официальный источник', personal: 'Добавлено мной',
+    overdue: (days: number) => `Просрочено на ${days} дн.`, dueToday: 'Срок сегодня', dueSoon: (days: number) => `Через ${days} дн.`, completedStatus: 'Готово',
+    noFilteredTitle: 'Задач с такими фильтрами нет', noFilteredText: 'Измените статус или категорию, чтобы увидеть другие пункты плана.', resetFilters: 'Сбросить фильтры',
+    coachTitle: 'Разобрать маршрут с Chach AI', coachText: 'Получите персональный разбор трёх главных незакрытых задач, рисков по срокам и плана на ближайшую неделю.', coachAction: 'Спросить AI-коуча', coachPrompt: 'Проанализируй мой текущий roadmap поступления. Назови 3 самые важные незакрытые задачи, объясни риски по срокам и предложи конкретный план на ближайшие 7 дней. Оформи план заголовками вида «День N» и не выходи за пределы этого периода. Опирайся только на данные моего профиля, roadmap и переданные источники для проверки; если фактов недостаточно, скажи об этом прямо.',
+    addTask: 'Добавить задачу', editTask: 'Редактировать задачу', newTask: 'Новая личная задача', formHint: 'Личная задача сохранится в маршруте и займёт место в квартале по выбранной дате.', titleLabel: 'Что нужно сделать', titlePlaceholder: 'Например: посетить день открытых дверей', descriptionLabel: 'Заметка', optional: 'необязательно', descriptionPlaceholder: 'Контекст, ссылка или критерий готовности', dateLabel: 'Контрольная дата', priorityLabel: 'Приоритет', categoryLabel: 'Категория', save: 'Сохранить задачу', cancel: 'Отмена', edit: 'Изменить', remove: 'Удалить', confirmRemove: 'Удалить эту личную задачу?', invalidTask: 'Заполните название и выберите корректную дату.', limitTask: 'Достигнут лимит личных задач.',
+    back: 'Назад к сравнению', forward: 'Перейти к главному действию', completionLabel: (title: string, completed: boolean) => completed ? `Вернуть «${title}» в работу` : `Отметить «${title}» выполненной`,
   },
   kk: {
-    code: '06 / ЖЕКЕ ЖОЛ КАРТАСЫ', mode: 'ТОҚСАНДЫҚ ЖОСПАР', export: 'Мерзімдерді iCal-ға экспорттау (.ics)',
-    visaTitle: 'Виза: офферден кейін бастаңыз', visaText: 'TYSU.AI жоспарға виза қадамын қосты, бірақ соңғы құжаттар тізімін елшіліктің ресми сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгереді.', visaFlow: 'Оффер → қаржы → сақтандыру → жазылу',
-    empty: 'Бағдарламаларды жеке жоспарға қосу үшін ұсынымдардан «Салыстыру» түймесімен таңдаңыз.', verificationPending: 'Бағдарламалар таңдалды, бірақ мақсатты циклдің тексерілген дедлайндары әзірге жоқ. Жоспарға ресми беттерді тексеру міндеттері қосылды.',
-    progress: 'Жалпы прогресс:', completed: (done: number, total: number) => `${total} бақылау нүктесінің ${done} орындалды`, category: 'Санат:',
-    categories: { all: 'Барлығы', exams: 'Емтихандар', documents: 'Құжаттар мен эссе', finance: 'Гранттар мен шәкіртақылар', activities: 'Сабақтан тыс белсенділік' },
+    code: '06 / ЖЕКЕ ЖОЛ КАРТАСЫ', mode: 'КЕЗЕҢДІК ЖОСПАР', export: 'Күнтізбеге экспорттау',
+    visaTitle: 'Виза — оффер алғаннан кейін', visaText: 'Виза қадамы жоспарға енгізілді. Құжаттардың соңғы тізімін елшілік сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгеруі мүмкін.', visaFlow: ['Оффер', 'Қаржы', 'Сақтандыру', 'Жазылу'],
+    emptyTitle: 'Өз бағытыңызды құра бастаңыз', empty: 'Каталогтан бағдарламаларды таңдаңыз — жоспар мерзімдер мен талаптарды тексеру қадамдарын автоматты түрде қосады. Немесе алғашқы жеке міндетіңізді жасаңыз.', chooseProgrammes: 'Бағдарламаларды таңдау',
+    verificationPending: 'Таңдалған бағдарламалардың мақсатты цикл мерзімдері әлі тексерілмеген. Ресми беттерді тексеру міндеттері жоспарға қосылды.',
+    overview: 'Жоспар күйі', progress: 'Жалпы прогресс', completed: (done: number, total: number) => `${total} міндеттің ${done} орындалды`, remaining: 'Қалды', attention: 'Келесі 14 күнде', tasks: (count: number) => `${count} міндет`,
+    nextLabel: 'Келесі басымдық', nextText: 'Бұл міндет мерзімі мен басымдығына қарай таңдалды.', viewInPlan: 'Жоспарда көрсету', markDone: 'Орындалды деп белгілеу', allDone: 'Бағыт аяқталды', allDoneText: 'Барлық міндет жабылды. Орындалған тармақтарды тексеруге немесе келесі жеке қадамды қосуға болады.', showCompleted: 'Орындалғандарды көру',
+    planTitle: 'Тоқсандық жоспар', planText: 'Мерзімдер, басымдықтар және дайындық өлшемдері бір жұмыс кезегінде.', showing: (visible: number, total: number) => `${total} міндеттің ${visible} көрсетілді`,
+    status: 'Күй', statuses: { open: 'Жұмыста', all: 'Барлығы', completed: 'Орындалды' }, category: 'Санат',
+    categories: { all: 'Барлық санат', exams: 'Емтихандар', documents: 'Құжаттар мен эссе', finance: 'Қаржы', activities: 'Белсенділіктер' },
     priorities: { critical: 'Шұғыл', important: 'Маңызды', recommended: 'Ұсынылған' },
-    checklist: 'Құжаттар мен талаптар:', action: 'Әрекет жоспары:', planningDate: 'Жеке бақылау күні', sourceDeadline: 'Тексерілген дедлайн', back: 'Салыстыруға оралу', forward: 'Негізгі әрекет (7-қадам)', coachTitle: 'Жоспарды Chach AI-мен талдау', coachText: 'Аяқталмаған міндеттер, мерзім тәуекелдері және келесі қадам бойынша жеке талдау алыңыз.', coachAction: 'AI-коучтан сұрау', coachPrompt: 'Менің қазіргі оқуға түсу жол картамды талда. Ең маңызды 3 аяқталмаған міндетті ата, мерзім тәуекелдерін түсіндір және алдағы 7 күнге нақты жоспар ұсын. Жоспарды «N-күн» пішіміндегі тақырыптармен бер және көрсетілген кезеңнен шықпа. Тек профилімдегі, жол картасындағы және берілген тексеру дереккөздеріндегі деректерге сүйен; фактілер жеткіліксіз болса, оны ашық айт.',
-    addTask: 'Өз міндетімді қосу', editTask: 'Міндетті өңдеу', newTask: 'Жаңа жеке міндет', titleLabel: 'Не істеу керек', titlePlaceholder: 'Мысалы: ашық есік күніне бару', descriptionLabel: 'Ескертпе', descriptionPlaceholder: 'Контекст, сілтеме немесе дайындық өлшемі', dateLabel: 'Менің бақылау күнім', priorityLabel: 'Басымдық', categoryLabel: 'Санат', save: 'Сақтау', cancel: 'Бас тарту', personal: 'Мен қостым', edit: 'Өзгерту', remove: 'Жою', confirmRemove: 'Бұл жеке міндетті жою керек пе?', invalidTask: 'Атау мен дұрыс күнді көрсетіңіз.', limitTask: 'Жеке міндеттер шегіне жеттіңіз.', source: 'Ресми дереккөз',
+    quarterProgress: (done: number, total: number) => `${done}/${total} дайын`, currentQuarter: 'Қазіргі фокус',
+    checklist: 'Құжаттар мен талаптар', action: 'Әрекет жоспары', planningDate: 'Жеке күн', sourceDeadline: 'Ресми мерзім', source: 'Ресми дереккөз', personal: 'Мен қостым',
+    overdue: (days: number) => `${days} күнге кешікті`, dueToday: 'Мерзімі бүгін', dueSoon: (days: number) => `${days} күннен кейін`, completedStatus: 'Дайын',
+    noFilteredTitle: 'Бұл сүзгілерге сай міндет жоқ', noFilteredText: 'Жоспардың басқа тармақтарын көру үшін күйді немесе санатты өзгертіңіз.', resetFilters: 'Сүзгілерді тазарту',
+    coachTitle: 'Бағытты Chach AI-мен талдау', coachText: 'Ең маңызды үш аяқталмаған міндет, мерзім тәуекелдері және алдағы апта жоспары бойынша жеке талдау алыңыз.', coachAction: 'AI-коучтан сұрау', coachPrompt: 'Менің қазіргі оқуға түсу жол картамды талда. Ең маңызды 3 аяқталмаған міндетті ата, мерзім тәуекелдерін түсіндір және алдағы 7 күнге нақты жоспар ұсын. Жоспарды «N-күн» пішіміндегі тақырыптармен бер және көрсетілген кезеңнен шықпа. Тек профилімдегі, жол картасындағы және берілген тексеру дереккөздеріндегі деректерге сүйен; фактілер жеткіліксіз болса, оны ашық айт.',
+    addTask: 'Міндет қосу', editTask: 'Міндетті өңдеу', newTask: 'Жаңа жеке міндет', formHint: 'Жеке міндет бағытта сақталып, таңдалған күніне сәйкес тоқсанға орналасады.', titleLabel: 'Не істеу керек', titlePlaceholder: 'Мысалы: ашық есік күніне бару', descriptionLabel: 'Ескертпе', optional: 'міндетті емес', descriptionPlaceholder: 'Контекст, сілтеме немесе дайындық өлшемі', dateLabel: 'Бақылау күні', priorityLabel: 'Басымдық', categoryLabel: 'Санат', save: 'Міндетті сақтау', cancel: 'Бас тарту', edit: 'Өзгерту', remove: 'Жою', confirmRemove: 'Бұл жеке міндетті жою керек пе?', invalidTask: 'Атау мен дұрыс күнді көрсетіңіз.', limitTask: 'Жеке міндеттер шегіне жеттіңіз.',
+    back: 'Салыстыруға оралу', forward: 'Негізгі әрекетке өту', completionLabel: (title: string, completed: boolean) => completed ? `«${title}» міндетін қайта жұмысқа алу` : `«${title}» міндетін орындалды деп белгілеу`,
   },
   en: {
-    code: '06 / PERSONAL ROADMAP', mode: 'QUARTERLY PLAN', export: 'Export milestone dates to iCal (.ics)',
-    visaTitle: 'Visa: start after your offer', visaText: 'TYSU.AI added the visa step to your plan, but always check the final document list on the embassy website: rules, financial amounts and timelines change.', visaFlow: 'Offer → funds → insurance → appointment',
-    empty: 'Select programmes with “Compare” to add them to your personal plan.', verificationPending: 'Programmes are selected, but no target-cycle deadlines are source-checked yet. The plan includes tasks to verify the official programme pages.',
-    progress: 'Overall progress:', completed: (done: number, total: number) => `${done} of ${total} milestones completed`, category: 'Category:',
-    categories: { all: 'All', exams: 'Exams', documents: 'Documents and essays', finance: 'Grants and scholarships', activities: 'Extracurricular activities' },
+    code: '06 / PERSONAL ROADMAP', mode: 'MILESTONE PLAN', export: 'Export to calendar',
+    visaTitle: 'Visa — start after your offer', visaText: 'The visa step is already in your plan. Check the embassy website for the final document list: rules, financial amounts and timelines can change.', visaFlow: ['Offer', 'Funds', 'Insurance', 'Appointment'],
+    emptyTitle: 'Start building your route', empty: 'Choose programmes from the catalogue and the plan will add deadline and requirement checks automatically. Or create your first personal task.', chooseProgrammes: 'Choose programmes',
+    verificationPending: 'Target-cycle deadlines are not source-checked for the selected programmes yet. Tasks to verify the official pages are already in your plan.',
+    overview: 'Plan snapshot', progress: 'Overall progress', completed: (done: number, total: number) => `${done} of ${total} tasks completed`, remaining: 'Remaining', attention: 'Next 14 days', tasks: (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`,
+    nextLabel: 'Next priority', nextText: 'Selected from your route by deadline and priority.', viewInPlan: 'View in plan', markDone: 'Mark as done', allDone: 'Route complete', allDoneText: 'Every task is closed. Review completed items or add your next personal step.', showCompleted: 'View completed',
+    planTitle: 'Quarterly plan', planText: 'Deadlines, priorities and definitions of done in one working queue.', showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
+    status: 'Status', statuses: { open: 'To do', all: 'All', completed: 'Completed' }, category: 'Category',
+    categories: { all: 'All categories', exams: 'Exams', documents: 'Documents & essays', finance: 'Finance', activities: 'Activities' },
     priorities: { critical: 'Critical', important: 'Important', recommended: 'Recommended' },
-    checklist: 'Documents and requirements:', action: 'Action plan:', planningDate: 'Personal planning date', sourceDeadline: 'Source-checked deadline', back: 'Back to comparison', forward: 'Next key action (Step 7)', coachTitle: 'Review the plan with Chach AI', coachText: 'Get a personal review of unfinished tasks, deadline risks and your next move.', coachAction: 'Ask the AI coach', coachPrompt: 'Review my current admissions roadmap. Identify the 3 most important unfinished tasks, explain deadline risks, and give me a concrete plan for the next 7 days. Structure the plan with “Day N” headings and stay within that period. Use only my profile, roadmap and supplied verification sources; state clearly when evidence is missing.',
-    addTask: 'Add my own task', editTask: 'Edit task', newTask: 'New personal task', titleLabel: 'What needs to be done', titlePlaceholder: 'For example: attend an open day', descriptionLabel: 'Note', descriptionPlaceholder: 'Context, link or definition of done', dateLabel: 'My planning date', priorityLabel: 'Priority', categoryLabel: 'Category', save: 'Save', cancel: 'Cancel', personal: 'Added by me', edit: 'Edit', remove: 'Delete', confirmRemove: 'Delete this personal task?', invalidTask: 'Enter a title and a valid date.', limitTask: 'The personal-task limit has been reached.', source: 'Official source',
+    quarterProgress: (done: number, total: number) => `${done}/${total} complete`, currentQuarter: 'Current focus',
+    checklist: 'Documents and requirements', action: 'Action plan', planningDate: 'Personal date', sourceDeadline: 'Official deadline', source: 'Official source', personal: 'Added by me',
+    overdue: (days: number) => `${days}d overdue`, dueToday: 'Due today', dueSoon: (days: number) => `In ${days}d`, completedStatus: 'Done',
+    noFilteredTitle: 'No tasks match these filters', noFilteredText: 'Change the status or category to see other parts of your plan.', resetFilters: 'Reset filters',
+    coachTitle: 'Review your route with Chach AI', coachText: 'Get a personal review of your three most important open tasks, deadline risks and a plan for the next week.', coachAction: 'Ask the AI coach', coachPrompt: 'Review my current admissions roadmap. Identify the 3 most important unfinished tasks, explain deadline risks, and give me a concrete plan for the next 7 days. Structure the plan with “Day N” headings and stay within that period. Use only my profile, roadmap and supplied verification sources; state clearly when evidence is missing.',
+    addTask: 'Add task', editTask: 'Edit task', newTask: 'New personal task', formHint: 'A personal task stays in your route and is placed in a quarter based on its date.', titleLabel: 'What needs to be done', titlePlaceholder: 'For example: attend an open day', descriptionLabel: 'Note', optional: 'optional', descriptionPlaceholder: 'Context, link or definition of done', dateLabel: 'Planning date', priorityLabel: 'Priority', categoryLabel: 'Category', save: 'Save task', cancel: 'Cancel', edit: 'Edit', remove: 'Delete', confirmRemove: 'Delete this personal task?', invalidTask: 'Enter a title and choose a valid date.', limitTask: 'The personal-task limit has been reached.',
+    back: 'Back to comparison', forward: 'Go to key action', completionLabel: (title: string, completed: boolean) => completed ? `Reopen “${title}”` : `Mark “${title}” as complete`,
   },
-} satisfies Record<AppLanguage, Record<string, unknown>>;
+} as const satisfies Record<AppLanguage, Record<string, unknown>>;
 
 export const Stage6Roadmap: React.FC = () => {
   const { language, t } = useLanguage();
@@ -66,32 +111,63 @@ export const Stage6Roadmap: React.FC = () => {
     deleteUserRoadmapTask,
   } = useApp();
 
-  const [activeCategoryFilter, setActiveCategoryFilter] = useState<'all' | RoadmapTask['category']>('all');
-  const [defaultDate] = useState(() => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState<CategoryFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('open');
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [defaultDate] = useState(() => new Date(Date.now() + 14 * DAY_MS).toISOString().slice(0, 10));
   const blankTask = (): UserRoadmapTaskInput => ({ title: '', description: '', dueDate: defaultDate, category: 'documents', priority: 'important' });
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [taskDraft, setTaskDraft] = useState<UserRoadmapTaskInput>(blankTask);
   const [taskError, setTaskError] = useState('');
+  const taskFormRef = useRef<HTMLElement>(null);
 
-  const filteredTasks = activeCategoryFilter === 'all'
-    ? roadmapTasks
-    : roadmapTasks.filter(t => t.category === activeCategoryFilter);
-
-  const quarters = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
+  const attentionDate = defaultDate;
+  const completedCount = roadmapTasks.filter(task => task.isCompleted).length;
+  const openCount = roadmapTasks.length - completedCount;
+  const attentionCount = roadmapTasks.filter(task => !task.isCompleted && task.dueDate <= attentionDate).length;
+  const nextAction = getImmediateNextAction(roadmapTasks);
   const needsVisa = profile.targetCountries.some(country => country !== 'kz');
   const applicationChecklists = roadmapTasks.filter(task => task.id.startsWith('apply-'));
   const verificationTasks = roadmapTasks.filter(task => task.id.startsWith('verify-cycle-'));
 
+  const statusCounts = useMemo(() => ({
+    open: roadmapTasks.filter(task => !task.isCompleted).length,
+    all: roadmapTasks.length,
+    completed: roadmapTasks.filter(task => task.isCompleted).length,
+  }), [roadmapTasks]);
+
+  const tasksForStatus = useMemo(() => roadmapTasks.filter(task => (
+    statusFilter === 'all'
+      || (statusFilter === 'open' && !task.isCompleted)
+      || (statusFilter === 'completed' && task.isCompleted)
+  )), [roadmapTasks, statusFilter]);
+
+  const categoryCounts = useMemo(() => CATEGORIES.reduce<Record<RoadmapTask['category'], number>>((counts, category) => {
+    counts[category] = tasksForStatus.filter(task => task.category === category).length;
+    return counts;
+  }, { exams: 0, documents: 0, finance: 0, activities: 0 }), [tasksForStatus]);
+
+  const filteredTasks = useMemo(() => tasksForStatus.filter(task => (
+    activeCategoryFilter === 'all' || task.category === activeCategoryFilter
+  )), [activeCategoryFilter, tasksForStatus]);
+
+  useEffect(() => {
+    if (!isTaskFormOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      taskFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isTaskFormOpen, editingTaskId]);
+
+  const celebrate = (particleCount = 40) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    confetti({ particleCount, spread: 55, origin: { y: 0.72 } });
+  };
+
   const handleToggle = (taskId: string, currentStatus: boolean) => {
     toggleTaskCompletion(taskId);
-    if (!currentStatus) {
-      confetti({
-        particleCount: 40,
-        spread: 50,
-        origin: { y: 0.7 }
-      });
-    }
+    if (!currentStatus) celebrate();
   };
 
   const openAiCoach = () => {
@@ -114,7 +190,14 @@ export const Stage6Roadmap: React.FC = () => {
     setIsTaskFormOpen(true);
   };
 
-  const saveTask = () => {
+  const closeTaskForm = () => {
+    setIsTaskFormOpen(false);
+    setEditingTaskId(null);
+    setTaskError('');
+  };
+
+  const saveTask = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!taskDraft.title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(taskDraft.dueDate)) {
       setTaskError(copy.invalidTask);
       return;
@@ -127,299 +210,327 @@ export const Stage6Roadmap: React.FC = () => {
       return;
     }
     setActiveCategoryFilter('all');
-    setIsTaskFormOpen(false);
-    setEditingTaskId(null);
-    setTaskError('');
+    setStatusFilter('open');
+    closeTaskForm();
   };
 
   const removeTask = (taskId: string) => {
     if (!window.confirm(copy.confirmRemove)) return;
     deleteUserRoadmapTask(taskId);
-    if (editingTaskId === taskId) setIsTaskFormOpen(false);
+    if (editingTaskId === taskId) closeTaskForm();
   };
 
-  const getPriorityBadge = (priority: RoadmapTask['priority']) => {
-    switch (priority) {
-      case 'critical':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-zinc-800 text-zinc-200 border border-zinc-700">
-            {copy.priorities.critical}
-          </span>
-        );
-      case 'important':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-zinc-900 text-zinc-300 border border-zinc-800">
-            {copy.priorities.important}
-          </span>
-        );
-      case 'recommended':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono text-zinc-400 bg-zinc-950">
-            {copy.priorities.recommended}
-          </span>
-        );
-    }
+  const resetFilters = () => {
+    setStatusFilter('all');
+    setActiveCategoryFilter('all');
+  };
+
+  const revealTask = (taskId: string) => {
+    setStatusFilter('open');
+    setActiveCategoryFilter('all');
+    window.setTimeout(() => {
+      document.getElementById(`roadmap-task-${taskId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 0);
+  };
+
+  const getDueMeta = (task: RoadmapTask): { label: string; tone: DueTone } => {
+    if (task.isCompleted) return { label: copy.completedStatus, tone: 'done' };
+    const dayDelta = Math.round((Date.parse(`${task.dueDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
+    if (dayDelta < 0) return { label: copy.overdue(Math.abs(dayDelta)), tone: 'danger' };
+    if (dayDelta === 0) return { label: copy.dueToday, tone: 'danger' };
+    if (dayDelta <= 14) return { label: copy.dueSoon(dayDelta), tone: 'warning' };
+    return { label: task.dueLabel, tone: 'neutral' };
+  };
+
+  const renderTask = (task: RoadmapTask) => {
+    const isApplicationChecklist = task.id.startsWith('apply-');
+    const isPersonal = task.origin === 'user' && task.isEditable;
+    const dueMeta = getDueMeta(task);
+
+    return (
+      <article
+        id={`roadmap-task-${task.id}`}
+        key={task.id}
+        className={`roadmap-task${task.isCompleted ? ' roadmap-task--completed' : ''}${isPersonal ? ' roadmap-task--personal' : ''}${nextAction?.id === task.id ? ' roadmap-task--next' : ''}`}
+      >
+        <button
+          type="button"
+          aria-pressed={task.isCompleted}
+          aria-label={copy.completionLabel(task.title, task.isCompleted)}
+          onClick={() => handleToggle(task.id, task.isCompleted)}
+          className="roadmap-task__check"
+        >
+          {task.isCompleted && <Check aria-hidden="true" />}
+        </button>
+
+        <div className="roadmap-task__body">
+          <div className="roadmap-task__topline">
+            <div className="roadmap-task__tags">
+              <span className={`roadmap-priority roadmap-priority--${task.priority}`}>{copy.priorities[task.priority]}</span>
+              <span className="roadmap-category">{copy.categories[task.category]}</span>
+              {isPersonal && <span className="roadmap-personal"><Sparkles aria-hidden="true" />{copy.personal}</span>}
+            </div>
+            <span className={`roadmap-due roadmap-due--${dueMeta.tone}`}>
+              <CalendarDays aria-hidden="true" />
+              {dueMeta.label}
+            </span>
+          </div>
+
+          <h4 className="roadmap-task__title">{task.title}</h4>
+          {task.description && <p className="roadmap-task__description">{task.description}</p>}
+
+          <div className="roadmap-task__date-row">
+            {task.dateKind === 'source_deadline' ? <ShieldCheck aria-hidden="true" /> : <Flag aria-hidden="true" />}
+            <span>{task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}</span>
+            <strong>{task.dueLabel}</strong>
+          </div>
+
+          {task.actionGuide && (
+            <details className="roadmap-guide">
+              <summary>
+                <span>{isApplicationChecklist ? copy.checklist : copy.action}</span>
+                <ChevronDown aria-hidden="true" />
+              </summary>
+              <p>{task.actionGuide}</p>
+            </details>
+          )}
+
+          {(task.sourceUrl || isPersonal) && (
+            <div className="roadmap-task__footer">
+              {task.sourceUrl ? (
+                <a href={task.sourceUrl} target="_blank" rel="noreferrer" className="roadmap-source-link">
+                  <ShieldCheck aria-hidden="true" />
+                  {copy.source}
+                  <ExternalLink aria-hidden="true" />
+                </a>
+              ) : <span />}
+              {isPersonal && (
+                <div className="roadmap-task__edit-actions">
+                  <button type="button" onClick={() => openTaskEditor(task.id)}><Pencil aria-hidden="true" />{copy.edit}</button>
+                  <button type="button" className="roadmap-delete" onClick={() => removeTask(task.id)}><Trash2 aria-hidden="true" />{copy.remove}</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    );
   };
 
   return (
-    <div className="mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
-            <span>{copy.code}</span>
-            <span>•</span>
-            <span>{copy.mode}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {t('personalRoadmap')}
-          </h1>
-          <p className="text-sm text-zinc-400">
-            {t('roadmapDescription')}
-          </p>
+    <div className="mobile-stage-shell roadmap-page">
+      <header className="roadmap-header">
+        <div className="roadmap-header__copy">
+          <div className="roadmap-kicker"><span>{copy.code}</span><i aria-hidden="true" /><span>{copy.mode}</span></div>
+          <h1>{t('personalRoadmap')}</h1>
+          <p>{t('roadmapDescription')}</p>
         </div>
-
-        <div className="flex flex-col gap-2 self-start sm:flex-row md:self-auto">
-          <button onClick={openNewTask} className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-sky-300"><Plus className="h-4 w-4" />{copy.addTask}</button>
-          <button onClick={() => setIsCalendarModalOpen(true)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800"><Calendar className="h-3.5 w-3.5 text-zinc-400" /><span>{copy.export}</span></button>
+        <div className="roadmap-header__actions">
+          <button type="button" onClick={openNewTask} className="roadmap-button roadmap-button--primary"><Plus aria-hidden="true" />{copy.addTask}</button>
+          <button type="button" onClick={() => setIsCalendarModalOpen(true)} disabled={roadmapTasks.length === 0} className="roadmap-button roadmap-button--secondary"><Calendar aria-hidden="true" />{copy.export}</button>
         </div>
-      </div>
+      </header>
 
-      {isTaskFormOpen && <section className="rounded-2xl border border-sky-800/70 bg-sky-950/20 p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-white">{editingTaskId ? copy.editTask : copy.newTask}</h2><button type="button" onClick={() => setIsTaskFormOpen(false)} aria-label={copy.cancel} className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white"><X className="h-4 w-4" /></button></div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="mb-1.5 block text-xs text-zinc-300">{copy.titleLabel}</span><input autoFocus maxLength={120} value={taskDraft.title} onChange={event => setTaskDraft(draft => ({ ...draft, title: event.target.value }))} placeholder={copy.titlePlaceholder} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm text-white outline-none focus:border-sky-400" /></label>
-          <label className="sm:col-span-2"><span className="mb-1.5 block text-xs text-zinc-300">{copy.descriptionLabel}</span><textarea maxLength={600} rows={3} value={taskDraft.description} onChange={event => setTaskDraft(draft => ({ ...draft, description: event.target.value }))} placeholder={copy.descriptionPlaceholder} className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm text-white outline-none focus:border-sky-400" /></label>
-          <label><span className="mb-1.5 block text-xs text-zinc-300">{copy.dateLabel}</span><input type="date" min="2020-01-01" max="2045-12-31" value={taskDraft.dueDate} onChange={event => setTaskDraft(draft => ({ ...draft, dueDate: event.target.value }))} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm text-white outline-none focus:border-sky-400" /></label>
-          <label><span className="mb-1.5 block text-xs text-zinc-300">{copy.categoryLabel}</span><select value={taskDraft.category} onChange={event => setTaskDraft(draft => ({ ...draft, category: event.target.value as RoadmapTask['category'] }))} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm text-white"><option value="exams">{copy.categories.exams}</option><option value="documents">{copy.categories.documents}</option><option value="finance">{copy.categories.finance}</option><option value="activities">{copy.categories.activities}</option></select></label>
-          <label><span className="mb-1.5 block text-xs text-zinc-300">{copy.priorityLabel}</span><select value={taskDraft.priority} onChange={event => setTaskDraft(draft => ({ ...draft, priority: event.target.value as RoadmapTask['priority'] }))} className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm text-white"><option value="critical">{copy.priorities.critical}</option><option value="important">{copy.priorities.important}</option><option value="recommended">{copy.priorities.recommended}</option></select></label>
-        </div>
-        {taskError && <p className="mt-3 text-xs text-amber-300">{taskError}</p>}
-        <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setIsTaskFormOpen(false)} className="rounded-xl border border-zinc-700 px-4 py-2.5 text-xs text-zinc-300">{copy.cancel}</button><button type="button" onClick={saveTask} className="rounded-xl bg-sky-400 px-5 py-2.5 text-xs font-bold text-zinc-950">{copy.save}</button></div>
-      </section>}
-
-      {needsVisa && (
-        <section className="relative overflow-hidden rounded-2xl border border-sky-900/60 bg-gradient-to-br from-sky-950/35 via-zinc-900/60 to-zinc-950 p-5 anim-fade-in-up">
-          <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-sky-400/10 blur-3xl" />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300"><Plane className="h-5 w-5" /></div>
-              <div><h2 className="font-semibold text-white">{copy.visaTitle}</h2><p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">{copy.visaText}</p></div>
+      {isTaskFormOpen && (
+        <section ref={taskFormRef} className="roadmap-task-form" aria-labelledby="roadmap-task-form-title">
+          <div className="roadmap-task-form__header">
+            <div>
+              <span>{editingTaskId ? copy.editTask : copy.addTask}</span>
+              <h2 id="roadmap-task-form-title">{editingTaskId ? copy.editTask : copy.newTask}</h2>
+              <p>{copy.formHint}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950/50 px-3 py-2 text-[11px] text-zinc-300"><ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />{copy.visaFlow}</div>
+            <button type="button" onClick={closeTaskForm} aria-label={copy.cancel} className="roadmap-icon-button"><X aria-hidden="true" /></button>
           </div>
+
+          <form onSubmit={saveTask}>
+            <div className="roadmap-form-grid">
+              <label className="roadmap-field roadmap-field--wide">
+                <span>{copy.titleLabel}</span>
+                <input autoFocus required maxLength={120} value={taskDraft.title} onChange={event => setTaskDraft(draft => ({ ...draft, title: event.target.value }))} placeholder={copy.titlePlaceholder} />
+              </label>
+              <label className="roadmap-field roadmap-field--wide">
+                <span>{copy.descriptionLabel} <em>{copy.optional}</em></span>
+                <textarea maxLength={600} rows={3} value={taskDraft.description} onChange={event => setTaskDraft(draft => ({ ...draft, description: event.target.value }))} placeholder={copy.descriptionPlaceholder} />
+              </label>
+              <label className="roadmap-field">
+                <span>{copy.dateLabel}</span>
+                <input required type="date" min="2020-01-01" max="2045-12-31" value={taskDraft.dueDate} onChange={event => setTaskDraft(draft => ({ ...draft, dueDate: event.target.value }))} />
+              </label>
+              <label className="roadmap-field">
+                <span>{copy.categoryLabel}</span>
+                <select value={taskDraft.category} onChange={event => setTaskDraft(draft => ({ ...draft, category: event.target.value as RoadmapTask['category'] }))}>
+                  {CATEGORIES.map(category => <option key={category} value={category}>{copy.categories[category]}</option>)}
+                </select>
+              </label>
+              <label className="roadmap-field">
+                <span>{copy.priorityLabel}</span>
+                <select value={taskDraft.priority} onChange={event => setTaskDraft(draft => ({ ...draft, priority: event.target.value as RoadmapTask['priority'] }))}>
+                  <option value="critical">{copy.priorities.critical}</option>
+                  <option value="important">{copy.priorities.important}</option>
+                  <option value="recommended">{copy.priorities.recommended}</option>
+                </select>
+              </label>
+            </div>
+            {taskError && <p className="roadmap-form-error" role="alert"><CircleAlert aria-hidden="true" />{taskError}</p>}
+            <div className="roadmap-form-actions">
+              <button type="button" onClick={closeTaskForm} className="roadmap-button roadmap-button--secondary">{copy.cancel}</button>
+              <button type="submit" className="roadmap-button roadmap-button--primary"><Check aria-hidden="true" />{copy.save}</button>
+            </div>
+          </form>
         </section>
       )}
 
-      {(roadmapTasks.length === 0 || (applicationChecklists.length === 0 && verificationTasks.length > 0)) && (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 px-5 py-4 text-sm text-zinc-400">
-          {verificationTasks.length > 0 ? copy.verificationPending : copy.empty}
-        </div>
+      {roadmapTasks.length === 0 ? (
+        <section className="roadmap-empty roadmap-empty--primary">
+          <div className="roadmap-empty__icon"><Target aria-hidden="true" /></div>
+          <h2>{copy.emptyTitle}</h2>
+          <p>{copy.empty}</p>
+          <div className="roadmap-empty__actions">
+            <button type="button" onClick={() => setCurrentStage(4)} className="roadmap-button roadmap-button--primary">{copy.chooseProgrammes}<ArrowRight aria-hidden="true" /></button>
+            <button type="button" onClick={openNewTask} className="roadmap-button roadmap-button--secondary"><Plus aria-hidden="true" />{copy.addTask}</button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {applicationChecklists.length === 0 && verificationTasks.length > 0 && (
+            <div className="roadmap-notice"><ShieldCheck aria-hidden="true" /><p>{copy.verificationPending}</p></div>
+          )}
+
+          <section className="roadmap-dashboard" aria-label={copy.overview}>
+            <div className={`roadmap-next-card${nextAction ? '' : ' roadmap-next-card--done'}`}>
+              {nextAction ? (
+                <>
+                  <div className="roadmap-next-card__eyebrow"><Target aria-hidden="true" /><span>{copy.nextLabel}</span></div>
+                  <div className="roadmap-next-card__meta">
+                    <span className={`roadmap-priority roadmap-priority--${nextAction.priority}`}>{copy.priorities[nextAction.priority]}</span>
+                    <span className={`roadmap-due roadmap-due--${getDueMeta(nextAction).tone}`}><CalendarDays aria-hidden="true" />{getDueMeta(nextAction).label}</span>
+                  </div>
+                  <h2>{nextAction.title}</h2>
+                  <p>{nextAction.description || copy.nextText}</p>
+                  <div className="roadmap-next-card__actions">
+                    <button type="button" onClick={() => revealTask(nextAction.id)} className="roadmap-button roadmap-button--primary">{copy.viewInPlan}<ArrowRight aria-hidden="true" /></button>
+                    <button type="button" onClick={() => handleToggle(nextAction.id, false)} className="roadmap-button roadmap-button--ghost"><Check aria-hidden="true" />{copy.markDone}</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="roadmap-complete-mark"><CheckCircle2 aria-hidden="true" /></div>
+                  <div>
+                    <span className="roadmap-next-card__eyebrow">{copy.progress}</span>
+                    <h2>{copy.allDone}</h2>
+                    <p>{copy.allDoneText}</p>
+                  </div>
+                  <button type="button" onClick={() => setStatusFilter('completed')} className="roadmap-button roadmap-button--primary">{copy.showCompleted}<ArrowRight aria-hidden="true" /></button>
+                </>
+              )}
+            </div>
+
+            <aside className="roadmap-progress-card">
+              <div className="roadmap-progress-card__head">
+                <div><span>{copy.overview}</span><strong>{progressPercentage}%</strong></div>
+                <CheckCircle2 aria-hidden="true" />
+              </div>
+              <div className="roadmap-progress-track" aria-label={`${copy.progress}: ${progressPercentage}%`}><span style={{ width: `${progressPercentage}%` }} /></div>
+              <p>{copy.completed(completedCount, roadmapTasks.length)}</p>
+              <div className="roadmap-metrics">
+                <div><span>{copy.remaining}</span><strong>{openCount}</strong><small>{copy.tasks(openCount)}</small></div>
+                <div><span>{copy.attention}</span><strong>{attentionCount}</strong><small>{copy.tasks(attentionCount)}</small></div>
+              </div>
+            </aside>
+          </section>
+
+          <section className="roadmap-plan" aria-labelledby="roadmap-plan-title">
+            <div className="roadmap-plan__header">
+              <div><span className="roadmap-section-kicker"><CalendarDays aria-hidden="true" />{copy.mode}</span><h2 id="roadmap-plan-title">{copy.planTitle}</h2><p>{copy.planText}</p></div>
+              <span className="roadmap-showing">{copy.showing(filteredTasks.length, roadmapTasks.length)}</span>
+            </div>
+
+            <div className="roadmap-filters">
+              <div className="roadmap-filter-group">
+                <div className="roadmap-filter-label"><Filter aria-hidden="true" />{copy.status}</div>
+                <div className="roadmap-filter-scroll" role="group" aria-label={copy.status}>
+                  {(['open', 'all', 'completed'] as const).map(status => (
+                    <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>
+                      <span>{copy.statuses[status]}</span><b>{statusCounts[status]}</b>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="roadmap-filter-group roadmap-filter-group--categories">
+                <div className="roadmap-filter-label">{copy.category}</div>
+                <div className="roadmap-filter-scroll" role="group" aria-label={copy.category}>
+                  {(['all', ...CATEGORIES] as const).map(category => {
+                    const count = category === 'all' ? tasksForStatus.length : categoryCounts[category];
+                    return (
+                      <button key={category} type="button" aria-pressed={activeCategoryFilter === category} onClick={() => setActiveCategoryFilter(category)}>
+                        <span>{copy.categories[category]}</span><b>{count}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {filteredTasks.length > 0 ? (
+              <div className="roadmap-timeline">
+                {QUARTERS.map(quarter => {
+                  const quarterTasks = filteredTasks.filter(task => task.quarter === quarter);
+                  if (quarterTasks.length === 0) return null;
+                  const allQuarterTasks = roadmapTasks.filter(task => task.quarter === quarter);
+                  const quarterDone = allQuarterTasks.filter(task => task.isCompleted).length;
+                  const quarterPercent = allQuarterTasks.length ? Math.round((quarterDone / allQuarterTasks.length) * 100) : 0;
+                  const isCurrent = nextAction?.quarter === quarter;
+                  return (
+                    <section key={quarter} className={`roadmap-quarter${isCurrent ? ' roadmap-quarter--current' : ''}`}>
+                      <div className="roadmap-quarter__rail" aria-hidden="true"><span>{quarter}</span><i /></div>
+                      <div className="roadmap-quarter__content">
+                        <header className="roadmap-quarter__header">
+                          <div>
+                            <div className="roadmap-quarter__title-row"><h3>{quarterTasks[0]?.quarterTitle}</h3>{isCurrent && <span>{copy.currentQuarter}</span>}</div>
+                            <p>{copy.quarterProgress(quarterDone, allQuarterTasks.length)}</p>
+                          </div>
+                          <div className="roadmap-quarter__progress" aria-hidden="true"><span style={{ width: `${quarterPercent}%` }} /></div>
+                        </header>
+                        <div className="roadmap-quarter__tasks">{quarterTasks.map(renderTask)}</div>
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="roadmap-empty roadmap-empty--filtered">
+                <div className="roadmap-empty__icon"><Filter aria-hidden="true" /></div>
+                <h3>{copy.noFilteredTitle}</h3>
+                <p>{copy.noFilteredText}</p>
+                <button type="button" onClick={resetFilters} className="roadmap-button roadmap-button--secondary">{copy.resetFilters}</button>
+              </div>
+            )}
+          </section>
+
+          <div className={`roadmap-support-grid${needsVisa ? '' : ' roadmap-support-grid--single'}`}>
+            <section className="roadmap-support-card roadmap-support-card--coach">
+              <div className="roadmap-support-card__icon"><Sparkles aria-hidden="true" /></div>
+              <div className="roadmap-support-card__body"><span>CHACH AI</span><h2>{copy.coachTitle}</h2><p>{copy.coachText}</p></div>
+              <button type="button" onClick={openAiCoach} className="roadmap-button roadmap-button--support">{copy.coachAction}<ArrowRight aria-hidden="true" /></button>
+            </section>
+
+            {needsVisa && (
+              <section className="roadmap-support-card roadmap-support-card--visa">
+                <div className="roadmap-support-card__icon"><Plane aria-hidden="true" /></div>
+                <div className="roadmap-support-card__body"><span><ShieldCheck aria-hidden="true" />CHECKLIST</span><h2>{copy.visaTitle}</h2><p>{copy.visaText}</p></div>
+                <div className="roadmap-visa-flow">
+                  {copy.visaFlow.map((step, index) => <React.Fragment key={step}><span>{step}</span>{index < copy.visaFlow.length - 1 && <ChevronRight aria-hidden="true" />}</React.Fragment>)}
+                </div>
+              </section>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Progress Summary Card */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 anim-fade-in-up anim-delay-1">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400">{copy.progress}</span>
-            <span className="text-sm font-mono font-bold text-white">{progressPercentage}%</span>
-          </div>
-          <p className="text-xs text-zinc-400">
-            {copy.completed(roadmapTasks.filter(task => task.isCompleted).length, roadmapTasks.length)}
-          </p>
-        </div>
-
-        <div className="w-full sm:w-60 bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-zinc-100 transition-all duration-500 rounded-full"
-            style={{ width: `${progressPercentage}%` }}
-          />
-        </div>
-      </div>
-
-      <section className="theme-accent-panel rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/25 via-zinc-900/60 to-zinc-950 p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-white">{copy.coachTitle}</h2>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">{copy.coachText}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={openAiCoach}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300"
-          >
-            <Sparkles className="h-4 w-4" />
-            {copy.coachAction}
-          </button>
-        </div>
-      </section>
-
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
-        <Filter className="w-3.5 h-3.5 text-zinc-400 mr-1" />
-        <span className="text-xs text-zinc-400 font-mono mr-2">{copy.category}</span>
-        <button
-          onClick={() => setActiveCategoryFilter('all')}
-          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-            activeCategoryFilter === 'all'
-              ? 'bg-zinc-800 text-white font-semibold'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {copy.categories.all} ({roadmapTasks.length})
-        </button>
-        <button
-          onClick={() => setActiveCategoryFilter('exams')}
-          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-            activeCategoryFilter === 'exams'
-              ? 'bg-zinc-800 text-white font-semibold'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {copy.categories.exams}
-        </button>
-        <button
-          onClick={() => setActiveCategoryFilter('documents')}
-          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-            activeCategoryFilter === 'documents'
-              ? 'bg-zinc-800 text-white font-semibold'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {copy.categories.documents}
-        </button>
-        <button
-          onClick={() => setActiveCategoryFilter('finance')}
-          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-            activeCategoryFilter === 'finance'
-              ? 'bg-zinc-800 text-white font-semibold'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {copy.categories.finance}
-        </button>
-        <button
-          onClick={() => setActiveCategoryFilter('activities')}
-          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-            activeCategoryFilter === 'activities'
-              ? 'bg-zinc-800 text-white font-semibold'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {copy.categories.activities}
-        </button>
-      </div>
-
-      {/* Quarters Timeline */}
-      <div className="space-y-8">
-        {quarters.map((q) => {
-          const qTasks = filteredTasks.filter(t => t.quarter === q);
-          if (qTasks.length === 0) return null;
-
-          return (
-            <div key={q} className="space-y-3">
-              {/* Quarter Header */}
-              <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                <span className="w-5 h-5 rounded bg-zinc-800 text-zinc-200 flex items-center justify-center font-bold text-[10px]">
-                  {q}
-                </span>
-                <span className="font-semibold text-zinc-300">
-                  {qTasks[0]?.quarterTitle}
-                </span>
-              </div>
-
-              {/* Tasks */}
-              <div className="space-y-2.5 pl-3 border-l border-zinc-800 ml-2.5">
-                {qTasks.map((task) => (
-                  (() => {
-                    const isApplicationChecklist = task.id.startsWith('apply-');
-                    const isPersonal = task.origin === 'user' && task.isEditable;
-                    return (
-                  <article
-                    key={task.id}
-                    className={`p-4 rounded-xl border transition-all hover-lift ${
-                      task.isCompleted
-                        ? 'bg-zinc-950/30 border-zinc-800/40 opacity-50'
-                        : isPersonal ? 'border-emerald-900/70 bg-emerald-950/15' : isApplicationChecklist ? 'bg-sky-950/20 border-sky-900/70 hover:border-sky-700' : 'bg-zinc-900/50 border-zinc-800 hover:border-zinc-700'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <button
-                        type="button"
-                        aria-pressed={task.isCompleted}
-                        aria-label={task.title}
-                        onClick={() => handleToggle(task.id, task.isCompleted)}
-                        className={`h-11 w-11 rounded-xl sm:h-5 sm:w-5 sm:rounded mt-0.5 flex items-center justify-center border transition-colors shrink-0 ${
-                          task.isCompleted
-                            ? 'bg-emerald-500 border-emerald-500 text-zinc-950'
-                            : 'border-zinc-700 hover:border-zinc-400'
-                        }`}
-                      >
-                        {task.isCompleted && <Check className="h-4 w-4 stroke-[3] sm:h-3 sm:w-3" />}
-                      </button>
-
-                      {/* Content */}
-                      <div className="space-y-1.5 flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2"><span className={`break-words [overflow-wrap:anywhere] text-xs sm:text-sm font-semibold ${task.isCompleted ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>{task.title}</span>{isPersonal && <span className="rounded-md border border-emerald-800/70 bg-emerald-950/40 px-2 py-0.5 text-[9px] font-mono text-emerald-300">{copy.personal}</span>}</div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            {getPriorityBadge(task.priority)}
-                            <span className="text-[11px] font-mono text-zinc-400" title={task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}>
-                              {task.dateKind === 'source_deadline' ? copy.sourceDeadline : copy.planningDate}: {task.dueLabel}
-                            </span>
-                            {isPersonal && <><button type="button" onClick={() => openTaskEditor(task.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-[10px] text-zinc-400 hover:bg-zinc-800 hover:text-white sm:min-h-0 sm:px-2"><Pencil className="h-3 w-3" />{copy.edit}</button><button type="button" onClick={() => removeTask(task.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-[10px] text-rose-300 hover:bg-rose-950/40 sm:min-h-0 sm:px-2"><Trash2 className="h-3 w-3" />{copy.remove}</button></>}
-                          </div>
-                        </div>
-
-                        <p className="break-words [overflow-wrap:anywhere] text-xs text-zinc-400 leading-relaxed">
-                          {task.description}
-                        </p>
-
-                        {task.actionGuide && (
-                          <div className={`p-2.5 rounded-lg border text-[11px] text-zinc-300 ${isApplicationChecklist ? 'bg-sky-950/30 border-sky-900/70' : 'bg-zinc-950 border-zinc-800/80'}`}>
-                            <span className={`${isApplicationChecklist ? 'text-sky-300' : 'text-zinc-400'} font-mono text-[10px] uppercase font-semibold mr-1.5`}>
-                              {isApplicationChecklist ? copy.checklist : copy.action}
-                            </span>
-                            {task.actionGuide}
-                          </div>
-                        )}
-                        {task.sourceUrl && <a href={task.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex text-[11px] font-medium text-sky-300 hover:text-sky-200">{copy.source} ↗</a>}
-                      </div>
-                    </div>
-                  </article>
-                    );
-                  })()
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Navigation */}
-      <div className="mobile-stage-nav flex items-center justify-between pt-4 border-t border-zinc-800">
-        <button
-          onClick={() => setCurrentStage(5)}
-          className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{copy.back}</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentStage(7)}
-          className="px-6 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
-        >
-          <span>{copy.forward}</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+      <nav className="mobile-stage-nav roadmap-navigation" aria-label="Stage navigation">
+        <button type="button" onClick={() => setCurrentStage(5)} className="roadmap-button roadmap-button--secondary"><ArrowLeft aria-hidden="true" /><span>{copy.back}</span></button>
+        <button type="button" onClick={() => setCurrentStage(7)} className="roadmap-button roadmap-button--primary"><span>{copy.forward}</span><ArrowRight aria-hidden="true" /></button>
+      </nav>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Cloud,
   ExternalLink,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useLanguage, type AppLanguage } from '../../context/LanguageContext';
 import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 const operatorName = import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim();
 const operatorId = import.meta.env.VITE_TYSU_OPERATOR_ID?.trim();
@@ -430,8 +431,6 @@ function PolicySection({ section }: { section: SectionCopy }) {
 
 function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: () => void }) {
   const copy = POLICY_COPY[language];
-  const dialogRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const isLaunchReady = Boolean(operatorName && operatorId && operatorAddress && privacyEmail && kzResidencyConfirmed);
   const [retentionSection, ...postRightsSections] = copy.sectionsAfterProviders;
   const operatorDetails: readonly DetailItem[] = [
@@ -439,38 +438,6 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
     [copy.operatorLabels[1], operatorId || copy.pending],
     [copy.operatorLabels[2], operatorAddress || copy.pending],
   ];
-
-  useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeButtonRef.current?.focus();
-
-    const keepFocusInside = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )];
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', keepFocusInside);
-    return () => {
-      document.removeEventListener('keydown', keepFocusInside);
-      previouslyFocused?.focus();
-    };
-  }, []);
 
   return (
     <div
@@ -480,17 +447,18 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
       aria-labelledby="privacy-policy-title"
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <article ref={dialogRef} tabIndex={-1} className="mobile-modal-panel punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
-        <button
-          ref={closeButtonRef}
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 rounded-xl border border-zinc-700 bg-zinc-950/60 p-2 text-zinc-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-          aria-label={copy.close}
-          title={copy.close}
-        >
-          <X className="h-5 w-5" />
-        </button>
+      <article className="mobile-modal-panel punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
+        <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950/90 text-zinc-300 shadow-lg backdrop-blur transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            aria-label={copy.close}
+            title={copy.close}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
         <header className="pr-12">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-emerald-400">
@@ -616,24 +584,15 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
 export const PrivacyPolicyModal: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { language } = useLanguage();
+  useModalAccessibility(isOpen, () => setIsOpen(false));
 
   useEffect(() => {
     const open = () => setIsOpen(true);
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
     window.addEventListener('open-privacy-policy', open);
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('open-privacy-policy', open);
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [isOpen]);
 
   if (!isOpen) return null;
   return <PolicyContent language={language} onClose={() => setIsOpen(false)} />;
