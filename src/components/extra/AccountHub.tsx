@@ -35,6 +35,7 @@ import {
   type DocumentReviewResult,
 } from '../../lib/supabase';
 import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
+import { loadPrivacyConsentOperator } from '../../lib/privacyConsent';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { describeChachError } from '../../utils/chachError';
 import { getImmediateNextAction } from '../../utils/roadmapGenerator';
@@ -311,9 +312,6 @@ const passwordTests = [
 ] as const;
 
 const isKzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ'
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim())
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ID?.trim())
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim())
   && Boolean(import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim());
 
 const readStoredValue = (key: string, legacyKey: string) => localStorage.getItem(key) ?? localStorage.getItem(legacyKey);
@@ -559,6 +557,15 @@ export const AccountHub: React.FC = () => {
     if (!isSupabaseConfigured) {
       setRegistrationError({ key: 'registerUnavailableError' });
       return;
+    }
+
+    if (import.meta.env.PROD) {
+      try {
+        await loadPrivacyConsentOperator();
+      } catch {
+        setRegistrationError({ key: 'publicDataError' });
+        return;
+      }
     }
 
     const privacyAcceptedAt = new Date().toISOString();
@@ -879,7 +886,7 @@ export const AccountHub: React.FC = () => {
               <input required name="privacyAccepted" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400" />
               <span>
                 {copy.privacyBefore}{' '}
-                <button type="button" onClick={() => window.dispatchEvent(new Event('open-privacy-policy'))} className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
+                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-privacy-policy', { detail: { mode: 'consent' } }))} className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
                   {copy.privacyPolicy} v{PRIVACY_POLICY_VERSION}
                 </button>. {copy.privacyAfter}
               </span>

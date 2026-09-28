@@ -10,9 +10,6 @@ const anonKey = __TYSU_SUPABASE_PUBLIC_KEY__ || import.meta.env.VITE_SUPABASE_AN
 const SESSION_KEY = 'tysu_supabase_session_v1';
 const LEGACY_SESSION_KEY = 'tusu_supabase_session_v1';
 const kzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ'
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim())
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ID?.trim())
-  && Boolean(import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim())
   && Boolean(import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim());
 
 // Local development can use a test project. A public build must not send personal

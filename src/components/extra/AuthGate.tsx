@@ -17,6 +17,7 @@ import {
   storePrivacyConsent,
 } from '../../config/privacy';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import { loadPrivacyConsentOperator } from '../../lib/privacyConsent';
 
 const ACCOUNT_KEY = 'tysu_account_v1';
 const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
@@ -44,29 +45,29 @@ export const AuthGate: React.FC = () => {
   const copy = language === 'kk' ? { auth: '// АУТЕНТИФИКАЦИЯ ҚАЖЕТ', title: 'Алдымен жолыңызды сақтаймыз', text: 'Профиль, таңдалған университеттер және жоспар сервиске қайта оралғанда қолжетімді болуы үшін тіркеліңіз.', register: 'Аккаунт құру', registerHint: 'Жаңа пайдаланушы үшін: аты, email және құпиясөз.', login: 'Кіру', loginHint: 'Аккаунт бар ма? Сақталған жолыңызды жалғастырыңыз.' } : language === 'en' ? { auth: '// AUTH_SESSION_REQUIRED', title: 'Let’s save your route first', text: 'Create an account so your profile, selected universities and roadmap are available when you return.', register: 'Create an account', registerHint: 'For new users: name, email and password.', login: 'Sign in', loginHint: 'Already have an account? Continue your saved route.' } : { auth: '// AUTH_SESSION_REQUIRED', title: 'Сначала сохраним твой путь', text: 'Регистрация нужна, чтобы профиль, выбранные университеты и roadmap были доступны после возвращения в сервис.', register: 'Создать аккаунт', registerHint: 'Для нового пользователя: имя, email и пароль.', login: 'Войти', loginHint: 'Уже есть аккаунт? Продолжи с сохранённым маршрутом.' };
   const consentCopy = language === 'kk' ? {
     label: '// ҚҰПИЯЛЫҚ КЕЛІСІМІН ЖАҢАРТУ',
-    title: 'Құпиялық саясаты жаңартылды',
-    text: 'Жалғастыру үшін саясаттың қолданыстағы нұсқасымен танысып, келісіміңізді растаңыз.',
-    before: 'Мен таныстым және',
-    policy: 'Құпиялық саясатының',
-    after: 'нұсқасын қабылдаймын.',
+    title: 'Деректерді өңдеуге келісім жаңартылды',
+    text: 'Жалғастыру үшін қолданыстағы шарттармен танысып, келісіміңізді растаңыз.',
+    before: 'Мен',
+    policy: 'дербес деректерді өңдеуге келісім беремін',
+    after: 'көрсетілген шарттармен.',
     accept: 'Қабылдау және жалғастыру',
     error: 'Келісімді аккаунтта сақтау мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.',
   } : language === 'en' ? {
     label: '// PRIVACY_CONSENT_UPDATE',
-    title: 'Our Privacy Policy has been updated',
-    text: 'To continue, review the current policy and confirm your consent.',
-    before: 'I have reviewed and accept',
-    policy: 'the Privacy Policy',
-    after: '.',
+    title: 'The data-processing consent has been updated',
+    text: 'To continue, review the current terms and confirm your consent.',
+    before: 'I give',
+    policy: 'consent to personal-data processing',
+    after: 'under the stated terms.',
     accept: 'Accept and continue',
     error: 'Consent could not be saved to your account. Check your connection and try again.',
   } : {
     label: '// ОБНОВЛЕНИЕ СОГЛАСИЯ',
-    title: 'Политика конфиденциальности обновилась',
-    text: 'Чтобы продолжить, ознакомьтесь с актуальной версией политики и подтвердите согласие.',
-    before: 'Я ознакомился(-ась) и принимаю',
-    policy: 'Политику конфиденциальности',
-    after: '.',
+    title: 'Согласие на обработку данных обновилось',
+    text: 'Чтобы продолжить, ознакомьтесь с актуальными условиями и подтвердите согласие.',
+    before: 'Я даю',
+    policy: 'согласие на обработку персональных данных',
+    after: 'на указанных условиях.',
     accept: 'Принять и продолжить',
     error: 'Не удалось сохранить согласие в аккаунте. Проверьте соединение и попробуйте снова.',
   };
@@ -112,6 +113,7 @@ export const AuthGate: React.FC = () => {
       setConsentError(false);
       setIsConsentSaving(true);
       try {
+        if (import.meta.env.PROD) await loadPrivacyConsentOperator();
         const acceptedAt = new Date().toISOString();
         if (isSupabaseConfigured) {
           const session = getStoredSession();
@@ -160,7 +162,7 @@ export const AuthGate: React.FC = () => {
                   onClick={event => {
                     event.preventDefault();
                     event.stopPropagation();
-                    window.dispatchEvent(new Event('open-privacy-policy'));
+                    window.dispatchEvent(new CustomEvent('open-privacy-policy', { detail: { mode: 'consent' } }));
                   }}
                   className="font-medium text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300"
                 >

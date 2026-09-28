@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { handleChachRequest } from './server/chach.ts'
+import { handlePrivacyConsentRequest } from './server/privacyConsent.ts'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -66,6 +67,26 @@ export default defineConfig(({ mode }) => {
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ code: 'server_error' }))
             }
+          })
+        },
+      },
+      {
+        name: 'privacy-consent-vercel-api-local',
+        configureServer(server) {
+          server.middlewares.use('/api/privacy-consent', async (req, res) => {
+            const headers = new Headers()
+            for (const [name, value] of Object.entries(req.headers)) {
+              if (Array.isArray(value)) value.forEach(item => headers.append(name, item))
+              else if (value !== undefined) headers.set(name, value)
+            }
+            const request = new Request(`http://${req.headers.host || 'localhost:5173'}/api/privacy-consent`, {
+              method: req.method || 'GET',
+              headers,
+            })
+            const response = handlePrivacyConsentRequest(request, serverEnv)
+            res.statusCode = response.status
+            response.headers.forEach((value, name) => res.setHeader(name, value))
+            res.end(await response.text())
           })
         },
       },

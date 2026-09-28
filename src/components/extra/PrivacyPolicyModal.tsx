@@ -11,10 +11,9 @@ import {
 import { useLanguage, type AppLanguage } from '../../context/LanguageContext';
 import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
+import { loadPrivacyConsentOperator, type PrivacyConsentOperator } from '../../lib/privacyConsent';
 
-const operatorName = import.meta.env.VITE_TYSU_OPERATOR_NAME?.trim();
-const operatorId = import.meta.env.VITE_TYSU_OPERATOR_ID?.trim();
-const operatorAddress = import.meta.env.VITE_TYSU_OPERATOR_ADDRESS?.trim();
+const serviceName = 'TYSU.AI';
 const privacyEmail = import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim();
 const kzResidencyConfirmed = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ';
 const supportTelegramUrl = 'https://t.me/Chach_ruina';
@@ -41,14 +40,20 @@ type PolicyCopy = {
   close: string;
   label: string;
   title: string;
+  consentLabel: string;
+  consentTitle: string;
   effectiveDate: string;
   intro: (version: string, date: string) => string;
+  consentIntro: (version: string, date: string) => string;
   warningTitle: string;
   warning: string;
   cards: readonly [DetailItem, DetailItem, DetailItem, DetailItem];
   operatorTitle: string;
   operatorIntro: string;
-  operatorLabels: readonly [name: string, id: string, address: string, contact: string];
+  operatorLabels: readonly [name: string, id: string, contact: string];
+  consentIdentityTitle: string;
+  loadingIdentity: string;
+  unavailableIdentity: string;
   pending: string;
   supportLead: string;
   supportNote: string;
@@ -79,8 +84,11 @@ const POLICY_COPY = {
     close: 'Закрыть политику конфиденциальности',
     label: 'TYSU.AI · PRIVACY',
     title: 'Политика конфиденциальности и обработки данных',
-    effectiveDate: '25 сентября 2026 года',
+    consentLabel: 'TYSU.AI · СОГЛАСИЕ',
+    consentTitle: 'Согласие на сбор и обработку персональных данных',
+    effectiveDate: '28 сентября 2026 года',
     intro: (version, date) => `Без юридического тумана: что остаётся на вашем устройстве, что попадает в облако и что вы отправляете AI‑сервисам. Версия ${version}, действует с ${date}.`,
+    consentIntro: (version, date) => `Условия для создания аккаунта: состав данных, цели, сроки, обработчики и трансграничная передача. Версия ${version}, действует с ${date}.`,
     warningTitle: 'Публичный запуск ещё не готов',
     warning: 'Не заполнены все реквизиты оператора или не подтверждено размещение основной базы в Казахстане. Поэтому регистрация новых аккаунтов в публичной версии заблокирована.',
     cards: [
@@ -91,7 +99,10 @@ const POLICY_COPY = {
     ],
     operatorTitle: '1. Кто отвечает за данные',
     operatorIntro: 'Оператор TYSU.AI определяет цели и способы обработки персональных данных.',
-    operatorLabels: ['Оператор', 'БИН/ИИН оператора', 'Адрес', 'Запросы по данным'],
+    operatorLabels: ['Сервис / оператор', 'БИН/ИИН оператора', 'Запросы по данным'],
+    consentIdentityTitle: 'Реквизиты оператора',
+    loadingIdentity: 'Загружаем реквизиты…',
+    unavailableIdentity: 'Реквизиты временно недоступны',
     pending: 'будет указано до публичного запуска',
     supportLead: 'Техническая поддержка · @Chach_ruina.',
     supportNote: 'Не отправляйте в Telegram паспорта, ИИН, пароли или запросы на удаление — для этого используйте email оператора.',
@@ -186,8 +197,11 @@ const POLICY_COPY = {
     close: 'Құпиялылық және деректерді өңдеу саясатын жабу',
     label: 'TYSU.AI · ҚҰПИЯЛЫЛЫҚ',
     title: 'Құпиялылық және деректерді өңдеу саясаты',
-    effectiveDate: '2026 жылғы 25 қыркүйек',
+    consentLabel: 'TYSU.AI · КЕЛІСІМ',
+    consentTitle: 'Дербес деректерді жинауға және өңдеуге келісім',
+    effectiveDate: '2026 жылғы 28 қыркүйек',
     intro: (version, date) => `Қарапайым тілмен: қандай ақпарат құрылғыңызда қалады, бұлтқа не түседі және AI сервистеріне нені өзіңіз жібересіз. ${version} нұсқасы. Күшіне ену күні: ${date}.`,
+    consentIntro: (version, date) => `Аккаунт жасау шарттары: деректер құрамы, мақсаттар, мерзімдер, өңдеушілер және трансшекаралық беру. ${version} нұсқасы, ${date} бастап қолданылады.`,
     warningTitle: 'Жария іске қосуға әлі дайын емес',
     warning: 'Оператордың барлық деректемелері толтырылмаған немесе негізгі деректер базасының Қазақстанда орналасуы расталмаған. Сондықтан жария нұсқада жаңа аккаунттарды тіркеу бұғатталған.',
     cards: [
@@ -198,7 +212,10 @@ const POLICY_COPY = {
     ],
     operatorTitle: '1. Деректерге кім жауап береді',
     operatorIntro: 'TYSU.AI операторы дербес деректерді жинау және өңдеу мақсаттары мен тәсілдерін айқындайды.',
-    operatorLabels: ['Оператор', 'Оператордың БСН/ЖСН-і', 'Мекенжай', 'Деректер жөніндегі сұраулар'],
+    operatorLabels: ['Сервис / оператор', 'Оператордың БСН/ЖСН-і', 'Деректер жөніндегі сұраулар'],
+    consentIdentityTitle: 'Оператор деректемелері',
+    loadingIdentity: 'Деректемелер жүктелуде…',
+    unavailableIdentity: 'Деректемелер уақытша қолжетімсіз',
     pending: 'жария іске қосылғанға дейін көрсетіледі',
     supportLead: 'Техникалық қолдау · @Chach_ruina.',
     supportNote: 'Telegram арқылы паспорт, ЖСН, пароль немесе жою туралы сұрау жібермеңіз — ол үшін оператордың email-ін пайдаланыңыз.',
@@ -293,8 +310,11 @@ const POLICY_COPY = {
     close: 'Close the privacy and data processing policy',
     label: 'TYSU.AI · PRIVACY',
     title: 'Privacy and Data Processing Policy',
-    effectiveDate: '25 September 2026',
+    consentLabel: 'TYSU.AI · CONSENT',
+    consentTitle: 'Consent to Personal-Data Collection and Processing',
+    effectiveDate: '28 September 2026',
     intro: (version, date) => `No legal fog: what stays on your device, what goes to the cloud, and what you send to AI services. Version ${version}, effective ${date}.`,
+    consentIntro: (version, date) => `Account-creation terms: data categories, purposes, periods, processors and cross-border transfers. Version ${version}, effective ${date}.`,
     warningTitle: 'Not ready for public launch yet',
     warning: 'The operator details are incomplete or primary database residency in Kazakhstan has not been confirmed. New account registration is therefore blocked in the public version.',
     cards: [
@@ -305,7 +325,10 @@ const POLICY_COPY = {
     ],
     operatorTitle: '1. Who is responsible for the data',
     operatorIntro: 'The TYSU.AI operator determines the purposes and methods of personal-data processing.',
-    operatorLabels: ['Operator', 'Operator business/personal ID', 'Address', 'Data requests'],
+    operatorLabels: ['Service / operator', 'Operator business/personal ID', 'Data requests'],
+    consentIdentityTitle: 'Operator particulars',
+    loadingIdentity: 'Loading operator details…',
+    unavailableIdentity: 'Operator details are temporarily unavailable',
     pending: 'will be provided before public launch',
     supportLead: 'Technical support · @Chach_ruina.',
     supportNote: 'Do not send passports, national ID numbers, passwords or deletion requests through Telegram; use the operator email instead.',
@@ -429,15 +452,34 @@ function PolicySection({ section }: { section: SectionCopy }) {
   );
 }
 
-function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: () => void }) {
+type PrivacyPolicyMode = 'notice' | 'consent';
+type ConsentIdentityState = 'idle' | 'loading' | 'ready' | 'error';
+
+function PolicyContent({
+  language,
+  mode,
+  consentOperator,
+  consentIdentityState,
+  onClose,
+}: {
+  language: AppLanguage;
+  mode: PrivacyPolicyMode;
+  consentOperator: PrivacyConsentOperator | null;
+  consentIdentityState: ConsentIdentityState;
+  onClose: () => void;
+}) {
   const copy = POLICY_COPY[language];
-  const isLaunchReady = Boolean(operatorName && operatorId && operatorAddress && privacyEmail && kzResidencyConfirmed);
+  const hasConsentIdentity = consentIdentityState === 'ready' && Boolean(consentOperator);
+  const isLaunchReady = Boolean(
+    privacyEmail
+    && kzResidencyConfirmed
+    && (mode === 'notice' || hasConsentIdentity),
+  );
+  const showLaunchWarning = !isLaunchReady && consentIdentityState !== 'loading';
+  const operatorDisplay = mode === 'consent'
+    ? consentOperator?.name || (consentIdentityState === 'loading' ? copy.loadingIdentity : copy.unavailableIdentity)
+    : serviceName;
   const [retentionSection, ...postRightsSections] = copy.sectionsAfterProviders;
-  const operatorDetails: readonly DetailItem[] = [
-    [copy.operatorLabels[0], operatorName || copy.pending],
-    [copy.operatorLabels[1], operatorId || copy.pending],
-    [copy.operatorLabels[2], operatorAddress || copy.pending],
-  ];
 
   return (
     <div
@@ -463,13 +505,19 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
         <header className="pr-12">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-emerald-400">
             <ShieldCheck className="h-4 w-4" />
-            {copy.label}
+            {mode === 'consent' ? copy.consentLabel : copy.label}
           </div>
-          <h1 id="privacy-policy-title" className="mt-3 max-w-4xl text-2xl font-bold tracking-tight text-white sm:text-3xl">{copy.title}</h1>
-          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-zinc-400">{copy.intro(PRIVACY_POLICY_VERSION, copy.effectiveDate)}</p>
+          <h1 id="privacy-policy-title" className="mt-3 max-w-4xl text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {mode === 'consent' ? copy.consentTitle : copy.title}
+          </h1>
+          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-zinc-400">
+            {mode === 'consent'
+              ? copy.consentIntro(PRIVACY_POLICY_VERSION, copy.effectiveDate)
+              : copy.intro(PRIVACY_POLICY_VERSION, copy.effectiveDate)}
+          </p>
         </header>
 
-        {!isLaunchReady && (
+        {showLaunchWarning && (
           <aside className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-sm leading-relaxed text-amber-100" aria-label={copy.warningTitle}>
             <strong className="block font-semibold">{copy.warningTitle}</strong>
             <span className="mt-1 block">{copy.warning}</span>
@@ -493,15 +541,24 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
           <section>
             <h2 className="text-lg font-semibold text-white">{copy.operatorTitle}</h2>
             <p className="mt-2">{copy.operatorIntro}</p>
-            <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-              {operatorDetails.map(([title, value]) => (
-                <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
-                  <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{title}</dt>
-                  <dd className="mt-1 font-medium text-zinc-100">{value}</dd>
-                </div>
-              ))}
+            {mode === 'consent' && (
+              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">{copy.consentIdentityTitle}</p>
+            )}
+            <dl className={`mt-3 grid gap-3 sm:grid-cols-2 ${mode === 'consent' ? 'lg:grid-cols-3' : ''}`}>
               <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
-                <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{copy.operatorLabels[3]}</dt>
+                <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{copy.operatorLabels[0]}</dt>
+                <dd className="mt-1 font-medium text-zinc-100">{operatorDisplay}</dd>
+              </div>
+              {mode === 'consent' && (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{copy.operatorLabels[1]}</dt>
+                  <dd className="mt-1 font-mono text-sm text-zinc-200">
+                    {consentOperator?.id || (consentIdentityState === 'loading' ? copy.loadingIdentity : copy.unavailableIdentity)}
+                  </dd>
+                </div>
+              )}
+              <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4">
+                <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{copy.operatorLabels[2]}</dt>
                 <dd className="mt-1 font-medium text-zinc-100">
                   {privacyEmail
                     ? <a className="text-emerald-400 hover:text-emerald-300" href={`mailto:${privacyEmail}`}>{privacyEmail}</a>
@@ -583,17 +640,53 @@ function PolicyContent({ language, onClose }: { language: AppLanguage; onClose: 
 
 export const PrivacyPolicyModal: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [mode, setMode] = useState<PrivacyPolicyMode>('notice');
+  const [consentOperator, setConsentOperator] = useState<PrivacyConsentOperator | null>(null);
+  const [consentIdentityState, setConsentIdentityState] = useState<ConsentIdentityState>('idle');
   const { language } = useLanguage();
   useModalAccessibility(isOpen, () => setIsOpen(false));
 
   useEffect(() => {
-    const open = () => setIsOpen(true);
+    const open = (event: Event) => {
+      const requestedMode = (event as CustomEvent<{ mode?: unknown }>).detail?.mode;
+      const nextMode = requestedMode === 'consent' ? 'consent' : 'notice';
+      setMode(nextMode);
+      setConsentOperator(null);
+      setConsentIdentityState(nextMode === 'consent' ? 'loading' : 'idle');
+      setIsOpen(true);
+    };
     window.addEventListener('open-privacy-policy', open);
     return () => {
       window.removeEventListener('open-privacy-policy', open);
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen || mode !== 'consent') return;
+
+    const controller = new AbortController();
+    loadPrivacyConsentOperator(controller.signal)
+      .then(operator => {
+        setConsentOperator(operator);
+        setConsentIdentityState('ready');
+      })
+      .catch(error => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        setConsentOperator(null);
+        setConsentIdentityState('error');
+      });
+
+    return () => controller.abort();
+  }, [isOpen, mode]);
+
   if (!isOpen) return null;
-  return <PolicyContent language={language} onClose={() => setIsOpen(false)} />;
+  return (
+    <PolicyContent
+      language={language}
+      mode={mode}
+      consentOperator={consentOperator}
+      consentIdentityState={consentIdentityState}
+      onClose={() => setIsOpen(false)}
+    />
+  );
 };
