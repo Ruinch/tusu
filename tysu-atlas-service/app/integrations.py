@@ -20,7 +20,7 @@ from . import db
 
 USER_AGENT = os.getenv(
     "TYSU_ATLAS_USER_AGENT",
-    "TYSUAtlas/1.0 (https://tysu-ai.vercel.app; educational research service)",
+    "TYSUAtlas/1.0 (https://tysu.kz; educational research service)",
 )
 _nominatim_lock = asyncio.Lock()
 _nominatim_last = 0.0

@@ -70,7 +70,7 @@ const AppFrame: React.FC = () => {
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
           <div className="punch-masthead" aria-label={isDiscoveryLabOpen ? t('mastheadCompassLabel') : isCampusExplorerOpen ? t('mastheadCampusLabel') : t('mastheadAdmissionsLabel')}>
             <div className="punch-masthead-mark">◉</div>
-            <div><div className="punch-system-title">TYSU<span>.AI</span></div><div className="punch-system-subtitle">{isDiscoveryLabOpen ? t('mastheadCompass') : isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
+            <div><div className="punch-system-title">TYSU</div><div className="punch-system-subtitle">{isDiscoveryLabOpen ? t('mastheadCompass') : isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
           </div>
           {!isCampusExplorerOpen && !isDiscoveryLabOpen && <Stepper />}
           <MainContent />

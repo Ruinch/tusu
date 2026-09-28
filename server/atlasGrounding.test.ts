@@ -47,10 +47,10 @@ test('grounds Atlas evidence through the same deployment by default', async () =
       null,
       'en',
       {},
-      'https://tysu.ai',
+      'https://tysu.kz',
     );
     assert.equal(requests.length, 2);
-    assert.ok(requests.every(url => url.startsWith('https://tysu.ai/api/')));
+    assert.ok(requests.every(url => url.startsWith('https://tysu.kz/api/')));
     assert.match(requests[1], /\/evidence\?/);
     assert.ok(grounded.officialSources?.some(source => source.url === 'https://ror.org/052bx8q98'));
     const campusSource = grounded.officialSources?.find(source => source.url === 'https://nu.edu.kz/about/campus');
@@ -78,7 +78,7 @@ test('does not send applicant profile data to Atlas', async () => {
       null,
       'en',
       {},
-      'https://tysu.ai',
+      'https://tysu.kz',
     );
     assert.equal(requests.length, 1);
     assert.doesNotMatch(requests[0], /Private|Applicant|4\.9/i);
@@ -111,12 +111,12 @@ test('prefers the public request origin over protected Vercel and local override
         TYSU_ATLAS_LOCAL_URL: 'http://127.0.0.1:8765',
         OPENAI_API_KEY: 'test-atlas-signing-secret',
       },
-      'https://tysu.ai',
+      'https://tysu.kz',
       '_vercel_jwt=preview-session',
       'private-supabase-user-id',
     );
     assert.equal(requests.length, 1);
-    assert.ok(requests[0].startsWith('https://tysu.ai/api/'));
+    assert.ok(requests[0].startsWith('https://tysu.kz/api/'));
     assert.equal(cookies[0], '_vercel_jwt=preview-session');
     assert.match(internalHeaders[0] || '', /^v1:\d+:[a-f\d]{32}:[a-f\d]{64}$/);
     assert.doesNotMatch(internalHeaders[0] || '', /private-supabase-user-id/);

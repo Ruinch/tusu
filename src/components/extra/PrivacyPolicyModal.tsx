@@ -13,7 +13,7 @@ import { PRIVACY_POLICY_VERSION } from '../../config/privacy';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { loadPrivacyConsentOperator, type PrivacyConsentOperator } from '../../lib/privacyConsent';
 
-const serviceName = 'TYSU.AI';
+const serviceName = 'TYSU';
 const privacyEmail = import.meta.env.VITE_TYSU_PRIVACY_EMAIL?.trim();
 const kzResidencyConfirmed = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDENCY === 'KZ';
 const supportTelegramUrl = 'https://t.me/Chach_ruina';
@@ -82,9 +82,9 @@ type PolicyCopy = {
 const POLICY_COPY = {
   ru: {
     close: 'Закрыть политику конфиденциальности',
-    label: 'TYSU.AI · PRIVACY',
+    label: 'TYSU · PRIVACY',
     title: 'Политика конфиденциальности и обработки данных',
-    consentLabel: 'TYSU.AI · СОГЛАСИЕ',
+    consentLabel: 'TYSU · СОГЛАСИЕ',
     consentTitle: 'Согласие на сбор и обработку персональных данных',
     effectiveDate: '28 сентября 2026 года',
     intro: (version, date) => `Без юридического тумана: что остаётся на вашем устройстве, что попадает в облако и что вы отправляете AI‑сервисам. Версия ${version}, действует с ${date}.`,
@@ -98,7 +98,7 @@ const POLICY_COPY = {
       ['Без продажи и рекламы', 'Мы не продаём данные, не передаём их рекламным сетям и не используем аналитические cookies.'],
     ],
     operatorTitle: '1. Кто отвечает за данные',
-    operatorIntro: 'Оператор TYSU.AI определяет цели и способы обработки персональных данных.',
+    operatorIntro: 'Оператор TYSU определяет цели и способы обработки персональных данных.',
     operatorLabels: ['Сервис / оператор', 'БИН/ИИН оператора', 'Запросы по данным'],
     consentIdentityTitle: 'Реквизиты оператора',
     loadingIdentity: 'Загружаем реквизиты…',
@@ -111,13 +111,13 @@ const POLICY_COPY = {
         title: '2. Какие данные мы обрабатываем',
         intro: 'Состав данных зависит от того, какие функции вы используете.',
         items: [
-          ['Аккаунт и согласие', 'Имя, фамилия, отчество (если указано), никнейм, возраст, email, версия и время согласия. Пароль передаётся в Supabase Auth и не записывается TYSU.AI в браузер или базу маршрутов.'],
+          ['Аккаунт и согласие', 'Имя, фамилия, отчество (если указано), никнейм, возраст, email, версия и время согласия. Пароль передаётся в Supabase Auth и не записывается TYSU в браузер или базу маршрутов.'],
           ['Маршрут поступления', 'Уровень образования, год, направления, GPA, баллы IELTS/SAT/ЕНТ/TOEFL/Duolingo, предметы, олимпиады, проекты, бюджет, страны, заметки, выполненные задачи и идентификаторы сравниваемых университетов.'],
           ['По желанию', 'Итоги тестов, текст портфолио, черновик мотивационного письма и названия выбранных файлов. Содержимое файлов не читается и не загружается; текст передаётся AI только после нажатия кнопки анализа.'],
           ['Chach и TYSU Atlas', 'До 12 последних сообщений Chach, язык, ограниченный контекст маршрута, текст явно запрошенного AI‑анализа и псевдонимный ID. Для Atlas — название вуза, ROR ID, вопрос, фрагменты открытых источников, заголовки и описания материалов, а при визуальной проверке — копии публичных кандидатных фото кампуса.'],
           ['Технические', 'Язык, тема, токены сессии, ID запроса и ошибки. Хостинг и внешние сервисы могут обрабатывать IP‑адрес, браузер, время и заголовки запроса.'],
         ],
-        note: 'Не вводите в TYSU.AI ИИН, паспорта, банковские реквизиты, пароли, медицинские или чужие персональные данные.',
+        note: 'Не вводите в TYSU ИИН, паспорта, банковские реквизиты, пароли, медицинские или чужие персональные данные.',
       },
       {
         title: '3. Зачем это нужно',
@@ -135,14 +135,14 @@ const POLICY_COPY = {
         items: [
           ['На устройстве', 'Профиль, этап маршрута, задачи, локальная копия аккаунта, портфолио, тесты, тема, язык, согласие и сессия хранятся в localStorage.'],
           ['В Supabase', 'Email, аутентификация, отображаемое имя, согласие, маршрут и задачи. Портфолио и файлы в текущей версии туда не отправляются.'],
-          ['Временно', 'История Chach и результаты AI‑разбора живут в памяти страницы до перезагрузки. TYSU.AI не создаёт свой серверный архив этих текстов.'],
+          ['Временно', 'История Chach и результаты AI‑разбора живут в памяти страницы до перезагрузки. TYSU не создаёт свой серверный архив этих текстов.'],
         ],
       },
     ],
     providersTitle: '5. Кому мы передаём данные',
     providersIntro: 'Только сервисам, без которых не работает выбранная вами функция.',
     providers: [
-      { name: 'Supabase', purpose: 'Аккаунт и синхронизация', data: 'Email и пароль для аутентификации, ID, имя, согласие, маршрут и прогресс. Supabase Auth хранит пароль в виде защищённого хэша; TYSU.AI его не сохраняет.', note: 'Доступ к строкам ограничен аккаунтом.', href: supabasePrivacyUrl, linkLabel: 'Правила Supabase' },
+      { name: 'Supabase', purpose: 'Аккаунт и синхронизация', data: 'Email и пароль для аутентификации, ID, имя, согласие, маршрут и прогресс. Supabase Auth хранит пароль в виде защищённого хэша; TYSU его не сохраняет.', note: 'Доступ к строкам ограничен аккаунтом.', href: supabasePrivacyUrl, linkLabel: 'Правила Supabase' },
       { name: 'OpenAI API', purpose: 'Chach и AI‑функции TYSU Atlas', data: 'Для Chach: последние сообщения, язык, академический профиль, диагностика, рекомендации, roadmap, результаты тестов, псевдонимный safety ID и текст CV или письма, если вы сами запустили анализ. Для Atlas: ваш вопрос, фрагменты источников, заголовки и описания материалов, а для необязательной визуальной проверки — копии публичных кандидатных фото кампуса. Профиль поступающего и данные аккаунта в Atlas AI не передаются.', note: 'Все AI‑запросы используют фиксированную модель gpt-6-luna с отключённым рассуждением (none) и store: false; по умолчанию они не идут на обучение. Защитные журналы OpenAI могут хранить текстовое и графическое содержимое до 30 дней.', href: openAiDataControlsUrl, linkLabel: 'Обработка API‑данных OpenAI' },
       { name: 'Vercel и серверные платформы', purpose: 'Передача запросов Chach и TYSU Atlas', data: 'Для Chach — сессионный токен, язык, до 12 сообщений и ограниченный контекст маршрута; для TYSU Atlas — поисковый текст, ROR ID и вопрос. Также обрабатываются IP‑адрес и заголовки.', note: 'Токен нужен для проверки входа и не передаётся OpenAI. Конкретная платформа зависит от конфигурации оператора.' },
       { name: 'TYSU Atlas и открытые источники', purpose: 'Поиск и проверка сведений о кампусах', data: 'Поисковый текст, ROR ID и вопрос; профиль поступающего в модуль поиска кампусов не передаётся.', note: 'Ответ доступен из кэша до 6 часов. Вопрос попадает в URL и может дольше сохраняться в технических журналах хостинга. Не включайте личные данные.' },
@@ -195,9 +195,9 @@ const POLICY_COPY = {
   },
   kk: {
     close: 'Құпиялылық және деректерді өңдеу саясатын жабу',
-    label: 'TYSU.AI · ҚҰПИЯЛЫЛЫҚ',
+    label: 'TYSU · ҚҰПИЯЛЫЛЫҚ',
     title: 'Құпиялылық және деректерді өңдеу саясаты',
-    consentLabel: 'TYSU.AI · КЕЛІСІМ',
+    consentLabel: 'TYSU · КЕЛІСІМ',
     consentTitle: 'Дербес деректерді жинауға және өңдеуге келісім',
     effectiveDate: '2026 жылғы 28 қыркүйек',
     intro: (version, date) => `Қарапайым тілмен: қандай ақпарат құрылғыңызда қалады, бұлтқа не түседі және AI сервистеріне нені өзіңіз жібересіз. ${version} нұсқасы. Күшіне ену күні: ${date}.`,
@@ -211,7 +211,7 @@ const POLICY_COPY = {
       ['Деректер сатылмайды', 'Біз деректерді сатпаймыз, жарнама желілеріне бермейміз және аналитикалық cookies қолданбаймыз.'],
     ],
     operatorTitle: '1. Деректерге кім жауап береді',
-    operatorIntro: 'TYSU.AI операторы дербес деректерді жинау және өңдеу мақсаттары мен тәсілдерін айқындайды.',
+    operatorIntro: 'TYSU операторы дербес деректерді жинау және өңдеу мақсаттары мен тәсілдерін айқындайды.',
     operatorLabels: ['Сервис / оператор', 'Оператордың БСН/ЖСН-і', 'Деректер жөніндегі сұраулар'],
     consentIdentityTitle: 'Оператор деректемелері',
     loadingIdentity: 'Деректемелер жүктелуде…',
@@ -224,13 +224,13 @@ const POLICY_COPY = {
         title: '2. Қандай деректерді өңдейміз',
         intro: 'Деректер құрамы сіз қолданатын функцияларға байланысты.',
         items: [
-          ['Аккаунт және келісім', 'Аты, тегі, әкесінің аты (көрсетілсе), никнейм, жас, email, келісімнің нұсқасы мен уақыты. Пароль Supabase Auth-қа беріледі және TYSU.AI оны браузерге немесе бағыттар базасына жазбайды.'],
+          ['Аккаунт және келісім', 'Аты, тегі, әкесінің аты (көрсетілсе), никнейм, жас, email, келісімнің нұсқасы мен уақыты. Пароль Supabase Auth-қа беріледі және TYSU оны браузерге немесе бағыттар базасына жазбайды.'],
           ['Оқуға түсу бағыты', 'Білім деңгейі, жыл, бағыттар, GPA, IELTS/SAT/ҰБТ/TOEFL/Duolingo балдары, пәндер, олимпиадалар, жобалар, бюджет, елдер, жазбалар, орындалған тапсырмалар және салыстырылатын ЖОО идентификаторлары.'],
           ['Қалауыңыз бойынша', 'Тест нәтижелері, портфолио мәтіні, мотивациялық хат жобасы және таңдалған файлдардың атаулары. Файл мазмұны оқылмайды және жүктелмейді; мәтін AI-ға тек талдау батырмасын басқаннан кейін беріледі.'],
           ['Chach және TYSU Atlas', 'Chach-тағы соңғы 12 хабарламаға дейін, тіл, бағыттың шектеулі контексті, нақты сұралған AI талдауының мәтіні және псевдонимделген идентификатор. Atlas үшін — ЖОО атауы, ROR ID, сұрақ, ашық дереккөз үзінділері, материалдардың тақырыптары мен сипаттамалары, ал визуалды тексеру кезінде кампустың жария кандидат суреттерінің көшірмелері.'],
           ['Техникалық деректер', 'Тіл, интерфейс тақырыбы, сессия токендері, сұрау ID-сі және қателер. Хостинг пен сыртқы сервистер IP-мекенжайды, браузерді, уақытты және сұрау тақырыптарын өңдеуі мүмкін.'],
         ],
-        note: 'TYSU.AI-ға ЖСН, паспорт, банк деректемелері, пароль, медициналық немесе басқа адамның дербес деректерін енгізбеңіз.',
+        note: 'TYSU-ға ЖСН, паспорт, банк деректемелері, пароль, медициналық немесе басқа адамның дербес деректерін енгізбеңіз.',
       },
       {
         title: '3. Деректер не үшін керек',
@@ -248,14 +248,14 @@ const POLICY_COPY = {
         items: [
           ['Құрылғыда', 'Профиль, бағыт кезеңі, тапсырмалар, аккаунттың жергілікті көшірмесі, портфолио, тесттер, интерфейс тақырыбы, тіл, келісім және сессия localStorage-та сақталады.'],
           ['Supabase-те', 'Email, аутентификация, көрсетілетін ат, келісім, бағыт және тапсырмалар. Қазіргі нұсқада портфолио мен файлдар ол жаққа жіберілмейді.'],
-          ['Уақытша', 'Chach тарихы мен AI талдау нәтижелері бет қайта жүктелгенге дейін жадыда болады. TYSU.AI бұл мәтіндердің жеке серверлік мұрағатын құрмайды.'],
+          ['Уақытша', 'Chach тарихы мен AI талдау нәтижелері бет қайта жүктелгенге дейін жадыда болады. TYSU бұл мәтіндердің жеке серверлік мұрағатын құрмайды.'],
         ],
       },
     ],
     providersTitle: '5. Деректерді кімге береміз',
     providersIntro: 'Тек сіз таңдаған функцияның жұмысына қажет сервистерге.',
     providers: [
-      { name: 'Supabase', purpose: 'Аккаунт және синхрондау', data: 'Аутентификацияға арналған email мен пароль, ID, ат, келісім, бағыт және ілгерілеу. Supabase Auth парольді қорғалған хэш түрінде сақтайды; TYSU.AI оны сақтамайды.', note: 'Әр аккаунт дерекқордағы тек өз жазбаларына қол жеткізе алады.', href: supabasePrivacyUrl, linkLabel: 'Supabase құпиялылық саясаты' },
+      { name: 'Supabase', purpose: 'Аккаунт және синхрондау', data: 'Аутентификацияға арналған email мен пароль, ID, ат, келісім, бағыт және ілгерілеу. Supabase Auth парольді қорғалған хэш түрінде сақтайды; TYSU оны сақтамайды.', note: 'Әр аккаунт дерекқордағы тек өз жазбаларына қол жеткізе алады.', href: supabasePrivacyUrl, linkLabel: 'Supabase құпиялылық саясаты' },
       { name: 'OpenAI API', purpose: 'Chach және TYSU Atlas AI функциялары', data: 'Chach үшін: соңғы хабарламалар, тіл, академиялық профиль, диагностика, ұсыныстар, roadmap, тест нәтижелері, псевдонимделген safety ID және талдауды өзіңіз іске қоссаңыз, CV немесе хат мәтіні. Atlas үшін: сұрағыңыз, дереккөз үзінділері, материалдардың тақырыптары мен сипаттамалары, ал қосымша визуалды тексеру үшін кампустың жария кандидат суреттерінің көшірмелері. Талапкер профилі мен аккаунт деректері Atlas AI-ға берілмейді.', note: 'Барлық AI сұраулары тұрақты gpt-6-luna моделін, өшірілген пайымдау деңгейін (none) және store: false параметрін қолданады; әдепкіде олар модельдерді оқытуға қолданылмайды. OpenAI қауіпсіздік журналдары мәтіндік және кескін мазмұнын 30 күнге дейін сақтауы мүмкін.', href: openAiDataControlsUrl, linkLabel: 'OpenAI API деректерін өңдеу' },
       { name: 'Vercel және серверлік платформалар', purpose: 'Chach және TYSU Atlas сұрауларын жеткізу', data: 'Chach үшін — сессия токені, тіл, 12 хабарламаға дейін және бағыттың шектеулі контексті; TYSU Atlas үшін — іздеу мәтіні, ROR ID және сұрақ. IP-мекенжай мен сұрау тақырыптары да өңделеді.', note: 'Токен кіруді тексеруге қажет және OpenAI-ға берілмейді. Нақты платформа оператор баптауларына байланысты.' },
       { name: 'TYSU Atlas және ашық дереккөздер', purpose: 'Кампус туралы мәліметті іздеу және тексеру', data: 'Іздеу мәтіні, ROR ID және сұрақ; талапкердің профилі кампус іздеу модуліне берілмейді.', note: 'Жауап кэштен 6 сағатқа дейін қолжетімді. Сұрақ URL-ға түседі және хостингтің техникалық журналдарында ұзағырақ сақталуы мүмкін. Дербес деректерді қоспаңыз.' },
@@ -308,9 +308,9 @@ const POLICY_COPY = {
   },
   en: {
     close: 'Close the privacy and data processing policy',
-    label: 'TYSU.AI · PRIVACY',
+    label: 'TYSU · PRIVACY',
     title: 'Privacy and Data Processing Policy',
-    consentLabel: 'TYSU.AI · CONSENT',
+    consentLabel: 'TYSU · CONSENT',
     consentTitle: 'Consent to Personal-Data Collection and Processing',
     effectiveDate: '28 September 2026',
     intro: (version, date) => `No legal fog: what stays on your device, what goes to the cloud, and what you send to AI services. Version ${version}, effective ${date}.`,
@@ -324,7 +324,7 @@ const POLICY_COPY = {
       ['No sale or advertising', 'We do not sell data, share it with ad networks or use analytics cookies.'],
     ],
     operatorTitle: '1. Who is responsible for the data',
-    operatorIntro: 'The TYSU.AI operator determines the purposes and methods of personal-data processing.',
+    operatorIntro: 'The TYSU operator determines the purposes and methods of personal-data processing.',
     operatorLabels: ['Service / operator', 'Operator business/personal ID', 'Data requests'],
     consentIdentityTitle: 'Operator particulars',
     loadingIdentity: 'Loading operator details…',
@@ -337,13 +337,13 @@ const POLICY_COPY = {
         title: '2. Data we process',
         intro: 'The data depends on the features you use.',
         items: [
-          ['Account and consent', 'First and last name, middle name if provided, nickname, age, email, and the consent version and time. Your password goes to Supabase Auth and is not written by TYSU.AI to the browser or route database.'],
+          ['Account and consent', 'First and last name, middle name if provided, nickname, age, email, and the consent version and time. Your password goes to Supabase Auth and is not written by TYSU to the browser or route database.'],
           ['Admissions route', 'Education level, year, fields, GPA, IELTS/SAT/UNT/TOEFL/Duolingo scores, subjects, competitions, projects, budget, countries, notes, completed tasks and IDs of compared universities.'],
           ['Optional', 'Test results, portfolio text, a motivation-letter draft and the names of selected files. File contents are neither read nor uploaded; text is sent to AI only after you press the review button.'],
           ['Chach and TYSU Atlas', 'Up to the 12 most recent Chach messages, language, a bounded route context, text explicitly submitted for AI review and a pseudonymous ID. For Atlas: university name, ROR ID, your question, public-source extracts, material titles and descriptions and, for visual checking, copies of public candidate campus images.'],
           ['Technical', 'Language, theme, session tokens, request IDs and errors. Hosting and external services may process your IP address, browser, time and request headers.'],
         ],
-        note: 'Do not enter national ID numbers, passports, bank details, passwords, medical data or another person’s personal data into TYSU.AI.',
+        note: 'Do not enter national ID numbers, passports, bank details, passwords, medical data or another person’s personal data into TYSU.',
       },
       {
         title: '3. Why we need it',
@@ -361,14 +361,14 @@ const POLICY_COPY = {
         items: [
           ['On your device', 'Your profile, route stage, tasks, local account copy, portfolio, tests, theme, language, consent and session are stored in localStorage.'],
           ['In Supabase', 'Email, authentication, display name, consent, route and tasks. The current version does not send your portfolio or files there.'],
-          ['Temporarily', 'Chach history and AI-review results stay in page memory until reload. TYSU.AI does not create its own server-side archive of these texts.'],
+          ['Temporarily', 'Chach history and AI-review results stay in page memory until reload. TYSU does not create its own server-side archive of these texts.'],
         ],
       },
     ],
     providersTitle: '5. Who receives data',
     providersIntro: 'Only services required for the feature you choose to use.',
     providers: [
-      { name: 'Supabase', purpose: 'Account and synchronisation', data: 'Email and authentication password, ID, name, consent, route and progress. Supabase Auth stores the password as a protected hash; TYSU.AI does not retain it.', note: 'Row access is restricted to the account owner.', href: supabasePrivacyUrl, linkLabel: 'Supabase privacy policy' },
+      { name: 'Supabase', purpose: 'Account and synchronisation', data: 'Email and authentication password, ID, name, consent, route and progress. Supabase Auth stores the password as a protected hash; TYSU does not retain it.', note: 'Row access is restricted to the account owner.', href: supabasePrivacyUrl, linkLabel: 'Supabase privacy policy' },
       { name: 'OpenAI API', purpose: 'Chach and TYSU Atlas AI features', data: 'For Chach: recent messages, language, academic profile, diagnostics, recommendations, roadmap, test results, a pseudonymous safety ID and CV or letter text if you start a review. For Atlas: your question, source extracts, material titles and descriptions and, for the optional visual check, copies of public candidate campus images. Your admissions profile and account data are not sent to Atlas AI.', note: 'All AI requests use the fixed gpt-6-luna model with reasoning disabled (none) and store: false; they are not used to train models by default. OpenAI safety logs may retain text and image content for up to 30 days.', href: openAiDataControlsUrl, linkLabel: 'OpenAI API data controls' },
       { name: 'Vercel and server platforms', purpose: 'Relaying Chach and TYSU Atlas requests', data: 'For Chach: session token, language, up to 12 messages and a bounded route context; for TYSU Atlas: search text, ROR ID and question. IP address and headers are also processed.', note: 'The token verifies sign-in and is not sent to OpenAI. The exact platform depends on the operator configuration.' },
       { name: 'TYSU Atlas and open sources', purpose: 'Campus search and verification', data: 'Search text, ROR ID and your question; your admissions profile is not sent to the campus-search module.', note: 'The response is available from cache for up to 6 hours. The question appears in the URL and may remain longer in hosting logs. Do not include personal data.' },
@@ -390,7 +390,7 @@ const POLICY_COPY = {
       },
       {
         title: '8. Security',
-        bullets: ['HTTPS and Supabase Auth with password hashing.', 'Account access limited to its own database rows.', 'Size, rate and duration limits for Chach requests.', 'No portfolio-file upload and no TYSU.AI server-side Chach archive.'],
+        bullets: ['HTTPS and Supabase Auth with password hashing.', 'Account access limited to its own database rows.', 'Size, rate and duration limits for Chach requests.', 'No portfolio-file upload and no TYSU server-side Chach archive.'],
         note: 'Absolute security cannot be guaranteed. Use a unique password and do not share secrets or original documents.',
       },
       {

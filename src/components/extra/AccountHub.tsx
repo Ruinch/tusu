@@ -198,7 +198,7 @@ const commandCenterCopy = {
     compassAction: 'Перейти в Compass',
     coachPrompt: (task: string) => `Помоги мне выполнить текущий приоритет: «${task}». Сопоставь его с моим профилем, рекомендациями, roadmap и личным сигналом Compass. Дай короткий план на сегодня и объясни, как проверить результат. Не придумывай недостающие данные.`,
     tour: [
-      ['Добро пожаловать в TYSU.AI', 'Chach поможет превратить цели поступления в понятный маршрут.'],
+      ['Добро пожаловать в TYSU', 'Chach поможет превратить цели поступления в понятный маршрут.'],
       ['Маршрут и рекомендации', 'Профиль, программы, дедлайны и задачи остаются связанными в одном плане.'],
       ['Штаб поступления', 'Возвращайся сюда, чтобы увидеть главный шаг, состояние портфолио и получить помощь Chach.'],
     ] as Array<[string, string]>,
@@ -246,7 +246,7 @@ const commandCenterCopy = {
     compassAction: 'Compass-қа өту',
     coachPrompt: (task: string) => `Қазіргі басым міндетті орындауға көмектес: «${task}». Оны профиліммен, ұсыныстарыммен, roadmap және Compass жеке сигналымен салыстыр. Бүгінге қысқа жоспар беріп, нәтижені қалай тексеру керегін түсіндір. Жетіспейтін деректерді ойдан шығарма.`,
     tour: [
-      ['TYSU.AI-ға қош келдіңіз', 'Chach түсу мақсатын түсінікті маршрутқа айналдыруға көмектеседі.'],
+      ['TYSU-ға қош келдіңіз', 'Chach түсу мақсатын түсінікті маршрутқа айналдыруға көмектеседі.'],
       ['Маршрут пен ұсыныстар', 'Профиль, бағдарламалар, дедлайндар мен міндеттер бір жоспарда байланысады.'],
       ['Түсу штабы', 'Басты қадамды, портфолио күйін көру және Chach көмегін алу үшін осында оралыңыз.'],
     ] as Array<[string, string]>,
@@ -294,7 +294,7 @@ const commandCenterCopy = {
     compassAction: 'Go to Compass',
     coachPrompt: (task: string) => `Help me complete my current priority: “${task}”. Compare it with my profile, recommendations, roadmap and Compass signal. Give me a short plan for today and explain how to verify the result. Do not invent missing information.`,
     tour: [
-      ['Welcome to TYSU.AI', 'Chach helps turn your admissions goals into a clear route.'],
+      ['Welcome to TYSU', 'Chach helps turn your admissions goals into a clear route.'],
       ['Route and recommendations', 'Your profile, programmes, deadlines and tasks stay connected in one plan.'],
       ['Admissions HQ', 'Return here to see the main action, portfolio health and get help from Chach.'],
     ] as Array<[string, string]>,
@@ -713,7 +713,7 @@ export const AccountHub: React.FC = () => {
       {view === 'login' && (
         <Modal onClose={() => setView(null)}>
           <div className="mx-auto max-w-md py-8">
-            <div className="text-xs font-mono uppercase tracking-widest text-emerald-400">TYSU.AI</div>
+            <div className="text-xs font-mono uppercase tracking-widest text-emerald-400">TYSU</div>
             <h2 className="mt-2 text-3xl font-bold">{copy.loginTitle}</h2>
             <p className="mt-2 text-sm text-zinc-400">{copy.loginDescription}</p>
             <form action={login} className="mt-7 space-y-3">

@@ -93,17 +93,17 @@ const ru = {
   mastheadAdmissions: 'ЦЕНТР УПРАВЛЕНИЯ ПОСТУПЛЕНИЕМ · КАЗАХСТАН / МИР',
   mastheadCampus: 'TYSU ATLAS · ВУЗЫ, КОЛЛЕДЖИ И ОТКРЫТЫЕ ИСТОЧНИКИ',
   mastheadCompass: 'TYSU COMPASS · МЫШЛЕНИЕ И ПРОФЕССИОНАЛЬНЫЙ ВЕКТОР',
-  mastheadAdmissionsLabel: 'Рабочее пространство TYSU AI для планирования поступления',
-  mastheadCampusLabel: 'Рабочее пространство TYSU AI для поиска вузов и колледжей',
-  mastheadCompassLabel: 'Пространство TYSU AI для исследования мышления и карьерных направлений',
+  mastheadAdmissionsLabel: 'Рабочее пространство TYSU для планирования поступления',
+  mastheadCampusLabel: 'Рабочее пространство TYSU для поиска вузов и колледжей',
+  mastheadCompassLabel: 'Пространство TYSU для исследования мышления и карьерных направлений',
   viewCampus: 'Найти вуз или колледж',
   footerTagline: 'Умный маршрут поступления',
   privacy: 'Конфиденциальность',
   support: 'Поддержка',
   verifiedRules: 'Каталог: планировочные записи со ссылками для проверки',
   scoringEngine: 'Система оценки на правилах с AI-пояснениями',
-  pageTitle: 'TYSU.AI — Умный маршрут образования и поступления',
-  pageDescription: 'TYSU.AI помогает выбрать маршрут после школы или колледжа, сравнить варианты и собрать понятный персональный план.',
+  pageTitle: 'TYSU — Умный маршрут образования и поступления',
+  pageDescription: 'TYSU помогает выбрать маршрут после школы или колледжа, сравнить варианты и собрать понятный персональный план.',
   compareLimit: 'В одном сравнении можно открыть до {count} программ. Удалите вариант, чтобы добавить другой.',
 } as const;
 
@@ -133,10 +133,10 @@ const kk = {
   campus: 'Atlas', openCampus: 'ЖОО мен колледждерді ашық дереккөздер арқылы зерттеу', compass: 'Компас', openCompass: 'TYSU Compass ашу', thinkingStyle: 'Психологиялық тест', careerGuidance: 'Кәсіптік бағдар', moreActions: 'Қосымша әрекеттерді ашу', openAccount: 'Жеке кабинетті ашу',
   resetConfirm: 'Маршрутты қайта бастау керек пе? Сауалнама, таңдалған университеттер мен колледждер, салыстыру және roadmap өшіріледі. Аккаунт, кіру, портфолио, тест нәтижелері, тіл және тақырып сақталады.', resetTitle: 'Қайта бастау: маршрут деректерін өшіру', resetFailed: 'Аккаунттағы маршрутты қауіпсіз өшіру мүмкін болмады. Интернетті тексеріп, қайта көріңіз.',
   mastheadAdmissions: 'ОҚУҒА ТҮСУДІ БАСҚАРУ ОРТАЛЫҒЫ · ҚАЗАҚСТАН / ӘЛЕМ', mastheadCampus: 'TYSU ATLAS · ЖОО, КОЛЛЕДЖДЕР ЖӘНЕ АШЫҚ ДЕРЕККӨЗДЕР', mastheadCompass: 'TYSU COMPASS · ОЙЛАУ ЖӘНЕ КӘСІБИ БАҒЫТ',
-  mastheadAdmissionsLabel: 'TYSU AI оқуға түсуді жоспарлау кеңістігі', mastheadCampusLabel: 'TYSU AI ЖОО мен колледждерді іздеу кеңістігі', mastheadCompassLabel: 'Ойлау стилі мен кәсіби бағыттарды зерттеуге арналған TYSU AI кеңістігі',
+  mastheadAdmissionsLabel: 'TYSU оқуға түсуді жоспарлау кеңістігі', mastheadCampusLabel: 'TYSU ЖОО мен колледждерді іздеу кеңістігі', mastheadCompassLabel: 'Ойлау стилі мен кәсіби бағыттарды зерттеуге арналған TYSU кеңістігі',
   viewCampus: 'ЖОО немесе колледж табу', footerTagline: 'Оқуға түсудің ақылды бағыты', privacy: 'Құпиялылық', support: 'Қолдау',
   verifiedRules: 'Каталог: тексеруге арналған сілтемелері бар жоспарлық жазбалар', scoringEngine: 'Ережелерге негізделген бағалау және AI түсіндірмелері',
-  pageTitle: 'TYSU.AI — Білім мен оқуға түсудің ақылды бағыты', pageDescription: 'TYSU.AI мектептен немесе колледжден кейінгі бағытты таңдауға, нұсқаларды салыстыруға және жеке жоспар құруға көмектеседі.',
+  pageTitle: 'TYSU — Білім мен оқуға түсудің ақылды бағыты', pageDescription: 'TYSU мектептен немесе колледжден кейінгі бағытты таңдауға, нұсқаларды салыстыруға және жеке жоспар құруға көмектеседі.',
   compareLimit: 'Бір салыстыруда {count} бағдарламаға дейін ашуға болады. Басқасын қосу үшін бір нұсқаны алып тастаңыз.',
 } satisfies Dictionary;
 
@@ -163,10 +163,10 @@ const en = {
   campus: 'Atlas', openCampus: 'Explore universities and colleges through open sources', compass: 'Compass', openCompass: 'Open TYSU Compass', thinkingStyle: 'Psychological test', careerGuidance: 'Career guidance', moreActions: 'Open more actions', openAccount: 'Open account',
   resetConfirm: 'Start this route over? Your profile answers, selected universities and colleges, comparison and roadmap will be cleared. Your account, sign-in, portfolio, assessment results, language and theme will stay.', resetTitle: 'Start over: clear route data', resetFailed: 'The route could not be cleared safely from your account. Check your connection and try again.',
   mastheadAdmissions: 'ADMISSIONS CONTROL CENTRE · KAZAKHSTAN / GLOBAL', mastheadCampus: 'TYSU ATLAS · UNIVERSITIES, COLLEGES AND OPEN SOURCES', mastheadCompass: 'TYSU COMPASS · THINKING AND CAREER DIRECTION',
-  mastheadAdmissionsLabel: 'TYSU AI admissions planning workspace', mastheadCampusLabel: 'TYSU AI university and college search workspace', mastheadCompassLabel: 'TYSU AI workspace for exploring thinking style and career directions',
+  mastheadAdmissionsLabel: 'TYSU admissions planning workspace', mastheadCampusLabel: 'TYSU university and college search workspace', mastheadCompassLabel: 'TYSU workspace for exploring thinking style and career directions',
   viewCampus: 'Find a university or college', footerTagline: 'A smarter admission route', privacy: 'Privacy', support: 'Support',
   verifiedRules: 'Catalogue: planning records with links for verification', scoringEngine: 'Rules-based scoring with AI explanations',
-  pageTitle: 'TYSU.AI — A smarter education and admissions route', pageDescription: 'TYSU.AI helps students choose a route after school or college, compare options and build a clear personal admissions plan.',
+  pageTitle: 'TYSU — A smarter education and admissions route', pageDescription: 'TYSU helps students choose a route after school or college, compare options and build a clear personal admissions plan.',
   compareLimit: 'You can compare up to {count} programmes at once. Remove one option before adding another.',
 } satisfies Dictionary;
 

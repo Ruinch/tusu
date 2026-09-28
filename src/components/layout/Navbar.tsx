@@ -67,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
         <button
           type="button"
           onClick={() => setCurrentStage(1)}
-          aria-label="TYSU.AI"
+          aria-label="TYSU"
           className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-3 cursor-pointer"
         >
           <div className="brand-lockup h-14 w-14 sm:h-16 sm:w-16">
@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             />
           </div>
           <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
-            TYSU<span className="text-emerald-400 font-semibold">.AI</span>
+            TYSU
           </span>
         </button>
 

@@ -8,7 +8,7 @@ export const Footer: React.FC = () => {
     <footer className="punch-footer w-full mt-auto bg-[#09090b] border-t border-zinc-800/80 py-5 px-4 sm:px-6 sm:py-6">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 text-xs text-zinc-400">
         <div className="flex flex-wrap items-center justify-center gap-3 text-center sm:justify-start sm:text-left">
-          <span className="font-semibold text-zinc-300">TYSU.AI</span>
+          <span className="font-semibold text-zinc-300">TYSU</span>
           <span className="text-zinc-600">•</span>
           <span>{t('footerTagline')}</span>
         </div>

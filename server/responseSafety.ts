@@ -709,21 +709,9 @@ function responseUrls(text: string) {
   return matches;
 }
 
-function isFirstPartyBrandReference(value: string, index: number, text: string) {
-  const cleaned = value.replace(/[\]),.;:!?]+$/u, '');
-  const before = text[index - 1] ?? '';
-  const after = text[index + value.length] ?? '';
-  return !/^(?:https?:\/\/|www\.)/iu.test(cleaned)
-    && cleaned.toLocaleLowerCase() === 'tysu.ai'
-    && before !== '@'
-    && after !== '@';
-}
-
 function hasUnsupportedUrl(text: string, context: SafeContext) {
   const allowed = new Set((context.officialSources ?? []).map(source => normalizedUrl(source.url)).filter(Boolean));
-  return responseUrls(text).some(({ raw, index, normalized }) => (
-    !isFirstPartyBrandReference(raw, index, text) && (!normalized || !allowed.has(normalized))
-  ));
+  return responseUrls(text).some(({ normalized }) => !normalized || !allowed.has(normalized));
 }
 
 function textWithoutUrls(text: string) {

@@ -1,8 +1,8 @@
 # TYSU Atlas module
 
-TYSU Atlas is the first-party research and evidence module of TYSU.AI. It searches universities through ROR/Wikidata and Kazakhstan colleges through the official Talap TVET map, including college specialty-code filtering. It also provides institution disambiguation, licensed Wikimedia collection, multilingual Wikipedia discovery, federated Openverse search and optional direct Flickr/Europeana adapters, evidence levels, duplicate filtering, category coverage, source-grounded questions, student voices, news, map data and comparisons.
+TYSU Atlas is the first-party research and evidence module of TYSU. It searches universities through ROR/Wikidata and Kazakhstan colleges through the official Talap TVET map, including college specialty-code filtering. It also provides institution disambiguation, licensed Wikimedia collection, multilingual Wikipedia discovery, federated Openverse search and optional direct Flickr/Europeana adapters, evidence levels, duplicate filtering, category coverage, source-grounded questions, student voices, news, map data and comparisons.
 
-The TYSU.AI React interface calls Atlas through relative `/api/...` routes. The repository-level `api/index.py` embeds the FastAPI application in the same Vercel project and domain as the Vite frontend; there is no second Atlas deployment or public service URL to configure.
+The TYSU React interface calls Atlas through relative `/api/...` routes. The repository-level `api/index.py` embeds the FastAPI application in the same Vercel project and domain as the Vite frontend; there is no second Atlas deployment or public service URL to configure.
 
 ## Local run
 

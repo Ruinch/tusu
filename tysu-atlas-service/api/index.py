@@ -1,7 +1,7 @@
 """ASGI entrypoint for direct Atlas development and smoke tests.
 
 The public deployment uses the repository-level ``api/index.py`` so Atlas and
-the TYSU.AI interface are shipped together. Vercel's filesystem is only an L1
+the TYSU interface are shipped together. Vercel's filesystem is only an L1
 cache; shared profile state is mirrored by ``app.db`` into Runtime Cache.
 """
 

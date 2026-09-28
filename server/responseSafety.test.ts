@@ -592,11 +592,12 @@ test('prioritizes complete dates and explicitly labelled target years', () => {
   );
 });
 
-test('allows the exact TYSU.AI brand token without trusting arbitrary domains', () => {
-  assert.deepEqual(validateGroundedResponse('Это внутренний индекс TYSU.AI.', {}, null, null), { ok: true });
+test('allows the exact TYSU brand token without trusting arbitrary domains', () => {
+  assert.deepEqual(validateGroundedResponse('Это внутренний индекс TYSU.', {}, null, null), { ok: true });
   for (const unsupported of [
     'Проверьте сведения на evil.example.',
-    'Visit TYSU.AI@evil.com for details.',
+    'Visit tysu.kz for details.',
+    'Visit tysu.kz.evil.example for details.',
   ]) {
     assert.deepEqual(
       validateGroundedResponse(unsupported, {}, null, null),

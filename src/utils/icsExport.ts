@@ -16,7 +16,7 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', l
     // Форматирование даты в формат YYYYMMDD
     const cleanDate = task.dueDate.replace(/-/g, '');
     const endDate = nextDate(cleanDate);
-    const uid = `tysu-${task.id}-${cleanDate}@tysu.ai`;
+    const uid = `tysu-${task.id}-${cleanDate}@tysu.kz`;
 
     return [
       'BEGIN:VEVENT',
@@ -34,7 +34,7 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', l
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    `PRODID:-//TYSU.AI//${copy.product}//${language.toUpperCase()}`,
+    `PRODID:-//TYSU//${copy.product}//${language.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeIcsText(`${copy.calendar} — ${displayName}`)}`,
@@ -47,7 +47,7 @@ export function exportTasksToICalendar(tasks: RoadmapTask[], studentName = '', l
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `tysu-ai-roadmap-${cleanFilename(displayName)}.ics`);
+  link.setAttribute('download', `tysu-roadmap-${cleanFilename(displayName)}.ics`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

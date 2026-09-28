@@ -1,4 +1,4 @@
-"""TYSU Atlas API: the research and evidence module of TYSU.AI."""
+"""TYSU Atlas API: the research and evidence module of TYSU."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="TYSU Atlas API",
-    description="First-party research and evidence service for TYSU.AI.",
+    description="First-party research and evidence service for TYSU.",
     version=PIPELINE_VERSION,
     lifespan=lifespan,
 )
@@ -157,7 +157,7 @@ async def index() -> FileResponse:
     # or a visitor keeps yesterday's scripts after a deploy.
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
-        raise HTTPException(404, "TYSU Atlas is available through the TYSU.AI interface")
+        raise HTTPException(404, "TYSU Atlas is available through the TYSU interface")
     return FileResponse(index_file, headers={"Cache-Control": "no-cache"})
 
 
@@ -166,7 +166,7 @@ async def health() -> dict[str, Any]:
     return {
         "ok": True,
         "service": "TYSU Atlas",
-        "product": "TYSU.AI",
+        "product": "TYSU",
         "database": "sqlite",
         "version": app.version,
     }

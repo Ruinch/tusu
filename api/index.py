@@ -1,4 +1,4 @@
-"""Embedded TYSU Atlas entrypoint for the main TYSU.AI deployment.
+"""Embedded TYSU Atlas entrypoint for the main TYSU deployment.
 
 Vercel sends the unmatched ``/api/*`` routes to this FastAPI application;
 ``/api/chach`` remains the more specific TypeScript function beside it.

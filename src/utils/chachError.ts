@@ -48,7 +48,7 @@ const SAFE_REQUEST_ID = /^[a-z0-9_:.-]{1,160}$/i;
 
 const COPY = {
   ru: {
-    network: 'Не удалось связаться с TYSU.AI. Проверьте интернет и повторите запрос.',
+    network: 'Не удалось связаться с TYSU. Проверьте интернет и повторите запрос.',
     authentication: 'Сессия истекла. Войдите снова и повторите запрос.',
     privacyConsent: 'Политика конфиденциальности обновилась. Подтвердите согласие и повторите запрос.',
     rateLimit: (seconds?: number) => seconds
@@ -69,12 +69,12 @@ const COPY = {
     providerRejected: 'AI-сервис не смог обработать запрос. Если ошибка повторится, обратитесь в поддержку.',
     providerQuota: 'Лимит AI-проекта исчерпан или заблокирован, даже если на аккаунте есть баланс. Владельцу проекта нужно проверить бюджет и квоту проекта OpenAI.',
     outputLimit: 'Ответ достиг внутреннего лимита длины и не был показан. Сократите запрос или разделите его на части.',
-    internalService: 'Внутренняя ошибка TYSU.AI. Повторите позже; если ошибка сохранится, обратитесь в поддержку.',
+    internalService: 'Внутренняя ошибка TYSU. Повторите позже; если ошибка сохранится, обратитесь в поддержку.',
     unknown: 'Не удалось получить ответ Chach. Повторите запрос; если ошибка сохранится, обратитесь в поддержку.',
     requestId: 'Код запроса',
   },
   kk: {
-    network: 'TYSU.AI сервисімен байланысу мүмкін болмады. Интернетті тексеріп, сұрауды қайталаңыз.',
+    network: 'TYSU сервисімен байланысу мүмкін болмады. Интернетті тексеріп, сұрауды қайталаңыз.',
     authentication: 'Сессияның мерзімі аяқталды. Қайта кіріп, сұрауды қайталаңыз.',
     privacyConsent: 'Құпиялылық саясаты жаңартылды. Келісімді қайта растаңыз да, сұрауды қайталаңыз.',
     rateLimit: (seconds?: number) => seconds
@@ -95,12 +95,12 @@ const COPY = {
     providerRejected: 'AI сервисі сұрауды өңдей алмады. Қате қайталанса, қолдау қызметіне хабарласыңыз.',
     providerQuota: 'Аккаунтта баланс болса да, AI жобасының лимиті таусылған немесе бұғатталған. Жоба иесі OpenAI жобасының бюджеті мен квотасын тексеруі керек.',
     outputLimit: 'Жауап ішкі ұзындық шегіне жетіп, көрсетілмеді. Сұрауды қысқартыңыз немесе бірнеше бөлікке бөліңіз.',
-    internalService: 'TYSU.AI ішінде қате орын алды. Кейінірек қайталаңыз; қате сақталса, қолдау қызметіне хабарласыңыз.',
+    internalService: 'TYSU ішінде қате орын алды. Кейінірек қайталаңыз; қате сақталса, қолдау қызметіне хабарласыңыз.',
     unknown: 'Chach жауабын алу мүмкін болмады. Сұрауды қайталаңыз; қате сақталса, қолдау қызметіне хабарласыңыз.',
     requestId: 'Сұрау коды',
   },
   en: {
-    network: 'Could not reach TYSU.AI. Check your connection and try again.',
+    network: 'Could not reach TYSU. Check your connection and try again.',
     authentication: 'Your session expired. Sign in again and resend the request.',
     privacyConsent: 'The Privacy Policy changed. Confirm consent again, then resend the request.',
     rateLimit: (seconds?: number) => seconds
@@ -121,7 +121,7 @@ const COPY = {
     providerRejected: 'The AI service could not process the request. Contact support if this keeps happening.',
     providerQuota: 'The AI project quota is exhausted or blocked even if the account has credit. The project owner must check the OpenAI project budget and quota.',
     outputLimit: 'The answer reached the internal length limit and was not shown. Shorten the request or split it into smaller parts.',
-    internalService: 'TYSU.AI encountered an internal error. Try again later; contact support if it continues.',
+    internalService: 'TYSU encountered an internal error. Try again later; contact support if it continues.',
     unknown: 'Chach could not return an answer. Try again; contact support if the error continues.',
     requestId: 'Request ID',
   },
