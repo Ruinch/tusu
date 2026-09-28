@@ -150,6 +150,21 @@ export const Stage5Compare: React.FC = () => {
     () => comparedRecommendations.map(rec => rec.university),
     [comparedRecommendations],
   );
+  const isTipoRoute = (profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full';
+  const tvetCopy = language === 'kk' ? {
+    title: 'Колледжден кейінгі маршруттарды салыстыру',
+    safety: 'Бұл сәйкестік индексі, түсу ықтималдығы емес. Туыстықты, мерзімді және пәндерді қайта есептеуді ЖОО жазбаша растауы тиіс.',
+    steps: 'Қадамдар', source: 'Ресми маршрут', noRoute: 'ЖОО растауы қажет', group: 'Бағдарлама тобы',
+  } : language === 'en' ? {
+    title: 'Compare after-college routes',
+    safety: 'This is a fit index, not admission probability. The university must confirm relatedness, duration and recognised credits in writing.',
+    steps: 'Steps', source: 'Official route', noRoute: 'University confirmation needed', group: 'Programme group',
+  } : {
+    title: 'Сравнение маршрутов после колледжа',
+    safety: 'Это индекс соответствия, а не вероятность поступления. Родственность, срок и перезачёт дисциплин вуз должен подтвердить письменно.',
+    steps: 'Шаги', source: 'Официальный маршрут', noRoute: 'Нужно подтверждение вуза', group: 'Группа программы',
+  };
   const [comparisonPriority, setComparisonPriority] = useState<ComparisonPriority>('funding');
   const [aiVerdict, setAiVerdict] = useState<{ key: string; text: string; sources: Array<{ title: string; url: string }>; groundingFallback?: boolean } | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -186,7 +201,7 @@ export const Stage5Compare: React.FC = () => {
       .map(item => [item.id, item])),
     [researchResult, researchRequestKey],
   );
-  const needsResearch = comparedUnis.some(university => (
+  const needsResearch = !isTipoRoute && comparedUnis.some(university => (
     !comparisonEstimates.get(university.id)?.exactForTargetCycle
     && !publishedEvidence.has(university.id)
   ));
@@ -358,10 +373,26 @@ export const Stage5Compare: React.FC = () => {
               {copy.verdict}
             </div>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              GPA {profile.gpa.toFixed(2)}, {profile.ielts !== null ? `IELTS ${profile.ielts.toFixed(1)}` : copy.preparing}; {profile.budget === 'grant_only' ? copy.grant : copy.family}.{' '}
+              {!isTipoRoute && <>GPA {profile.gpa.toFixed(2)}, {profile.ielts !== null ? `IELTS ${profile.ielts.toFixed(1)}` : copy.preparing}; {profile.budget === 'grant_only' ? copy.grant : copy.family}.{' '}</>}
               {hasClearLeader ? <><strong className="text-white">{bestOption?.name}</strong> {copy.verdictText} <strong className="text-white">{nextBestOption?.name}</strong> {copy.then}</> : <><strong className="text-white">{bestOption?.name}</strong> {language === 'en' ? 'and' : language === 'kk' ? 'және' : 'и'} <strong className="text-white">{nextBestOption?.name}</strong> {tieText}</>}
             </p>
           </div>
+
+          {isTipoRoute && <section className="rounded-2xl border border-sky-900/70 bg-sky-950/10 p-4 sm:p-6">
+            <h2 className="text-lg font-bold text-sky-100">{tvetCopy.title}</h2>
+            <p className="mt-1 text-[11px] leading-relaxed text-amber-300">{tvetCopy.safety}</p>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              {comparedRecommendations.map(({ university, tvetPathway, matchScore }) => <article key={university.id} className="rounded-xl border border-zinc-800 bg-zinc-950/55 p-4">
+                <div className="flex items-start justify-between gap-3"><div><h3 className="text-sm font-semibold text-white">{university.name}</h3><p className="mt-0.5 text-xs text-zinc-400">{university.programName}</p></div><span className="rounded-lg border border-zinc-700 px-2 py-1 text-[10px] font-mono text-zinc-300">{language === 'kk' ? 'сәйкестік' : language === 'en' ? 'fit' : 'индекс'} {matchScore}</span></div>
+                <p className="mt-3 text-sm font-semibold text-sky-200">{tvetPathway?.title ?? tvetCopy.noRoute}</p>
+                {tvetPathway?.programmeGroup && <p className="mt-1 text-xs text-zinc-400"><span className="text-zinc-500">{tvetCopy.group}: </span>{tvetPathway.programmeGroup}</p>}
+                <div className="mt-3 text-[10px] font-mono uppercase tracking-wider text-zinc-500">{tvetCopy.steps}</div>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-300">{(tvetPathway?.selectionSteps ?? []).map((step, index) => <li key={index} className="flex gap-2"><span className="text-sky-400">{index + 1}.</span>{step}</li>)}</ul>
+                {tvetPathway?.languageBenefit && <p className="mt-3 rounded-lg border border-sky-900/60 bg-sky-950/20 p-2.5 text-[11px] leading-relaxed text-sky-200">{tvetPathway.languageBenefit}</p>}
+                {tvetPathway && <a href={tvetPathway.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 underline underline-offset-2">{tvetCopy.source}<ExternalLink className="h-3 w-3" /></a>}
+              </article>)}
+            </div>
+          </section>}
 
           <section className="rounded-2xl border border-emerald-900/60 bg-zinc-950/20 p-5 sm:p-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">

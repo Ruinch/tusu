@@ -25,7 +25,7 @@ const [{ handleChachRequest }, { PRIVACY_POLICY_VERSION }] = await Promise.all([
   import('../src/config/privacyConstants.ts'),
 ]);
 
-type Action = 'contextual_chat' | 'comparison_verdict' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
+type Action = 'contextual_chat' | 'compass_analysis' | 'comparison_verdict' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
 
 const validProfile = {
   name: 'Test Applicant',
@@ -178,6 +178,152 @@ test('keeps the fixed Luna-none Responses API contract', async () => {
   assert.match(String(result.openAIPayload.instructions), /For a roadmap review/u);
   assert.equal(result.logs.length, 0);
   assert.equal(result.warnings.length, 0);
+});
+
+test('uses the dedicated in-depth contract for a Compass profile review', async () => {
+  const result = await invoke('compass_analysis', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: JSON.stringify({
+          portrait: 'В профиле сочетаются предметная инициативность, интерес к практическому результату и внимательный стиль взаимодействия с людьми.',
+          decisions: 'Решения легче принимать после самостоятельной подготовки, когда ответственность понятна, а влияние не требует постоянной публичности.',
+          environment: 'Лучше всего проверять себя в небольшой команде с ясной задачей, видимым результатом и возможностью обсудить обратную связь.',
+          directions: [{
+            recommendationId: 'aitu-se',
+            fit: 'Прикладные цифровые задачи позволяют соединить инициативу, логику и работу над осязаемым продуктом.',
+            tension: 'Постоянные презентации и неопределённая роль могут утомлять сильнее, чем предметная координация.',
+            test: 'Соберите небольшой рабочий прототип и возьмите на себя согласование требований с пользователем.',
+          }],
+          drains: 'Может мешать среда без ясной ответственности, где нужно непрерывно знакомиться с людьми или выполнять однообразные действия без результата.',
+          trials: [{
+            title: 'Прототип сервиса',
+            task: 'Соберите небольшой цифровой прототип для понятной пользовательской проблемы.',
+            artifact: 'Рабочий экран или программа с коротким описанием решения.',
+            observe: 'Отмечайте интерес к логике, исправлению ошибок и обсуждению обратной связи.',
+            evidence: 'Желание улучшать продукт поддержит гипотезу; устойчивое раздражение самим процессом её ослабит.',
+          }, {
+            title: 'Практическая автоматизация',
+            task: 'Смоделируйте простую автоматизированную систему с понятным входом и результатом.',
+            artifact: 'Схема процесса и работающая модель поведения системы.',
+            observe: 'Сравните интерес к настройке, поиску неисправностей и объяснению решения.',
+            evidence: 'Устойчивое внимание к устройству системы поддержит направление; интерес только к презентации ослабит его.',
+          }, {
+            title: 'Координация задачи',
+            task: 'Организуйте небольшую совместную учебную задачу и согласуйте роли с участниками.',
+            artifact: 'Краткий план, распределение ответственности и общий итог работы.',
+            observe: 'Заметьте, комфортнее ли влиять через подготовку и договорённости, чем через публичное лидерство.',
+            evidence: 'Спокойная ответственность за общий результат поддержит гипотезу; сильное истощение от координации её ослабит.',
+          }],
+          bottomLine: 'Сначала стоит проверять прикладные цифровые и технические роли с предметным влиянием, а затем сравнивать их с соседними вариантами маршрута.',
+          caveat: 'Это интерпретация ответов для самонаблюдения, а не диагноз или оценка способностей.',
+        }),
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'compass_analysis',
+    messages: [{
+      role: 'user',
+      text: 'Сделай расширенный разбор профиля TYSU Compass. Big Five: openness 38, conscientiousness 59, extraversion 31, agreeableness 69, emotionalStability 53. RIASEC: enterprising 82, realistic 68, investigative 57, artistic 57, social 50, conventional 46. Предложи 3 учебные пробы.',
+    }],
+    context: {
+      profile: {
+        ...validProfile,
+        personalization: {
+          personality: 'Big Five: openness=38, conscientiousness=59, extraversion=31, agreeableness=69, emotionalStability=53.',
+          career: 'RIASEC: enterprising=82, realistic=68, investigative=57, artistic=57, social=50, conventional=46. Leading pair E-R; third position I/A is tied.',
+        },
+      },
+      recommendations: [{ id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal('max_output_tokens' in result.openAIPayload, false);
+  assert.equal((result.openAIPayload.text as Record<string, unknown>).verbosity, 'medium');
+  assert.equal(((result.openAIPayload.text as Record<string, unknown>).format as Record<string, unknown>).name, 'compass_analysis');
+  const instructions = String(result.openAIPayload.instructions);
+  assert.match(instructions, /required JSON schema/u);
+  assert.match(instructions, /exact id in recommendationId/u);
+  assert.match(instructions, /exactly three distinct learning trials/u);
+  assert.match(instructions, /without a preference for constant visibility/u);
+  assert.match(instructions, /do not call the whole profile balanced/u);
+  assert.match(String(result.body.text), /Портрет в работе/u);
+  assert.match(String(result.body.text), /Как я действую и принимаю решения/u);
+  assert.match(String(result.body.text), /Основной вариант/u);
+  assert.match(String(result.body.text), /Учебные пробы/u);
+  assert.match(String(result.body.text), /Прототип сервиса/u);
+  assert.match(String(result.body.text), /Практическая автоматизация/u);
+  assert.match(String(result.body.text), /Координация задачи/u);
+  assert.deepEqual(result.body.sources, []);
+  assert.equal(result.logs.length, 0);
+});
+
+test('rejects an incomplete Compass report instead of accepting a shallow answer', async () => {
+  const result = await invoke('compass_analysis', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{ type: 'output_text', text: JSON.stringify({ portrait: 'A short generic portrait.' }) }],
+    }],
+  }), {
+    version: 1,
+    language: 'en',
+    action: 'compass_analysis',
+    messages: [{ role: 'user', text: 'Give me a complete Compass profile review.' }],
+    context: { profile: validProfile, recommendations: [{ id: 'aitu-se' }] },
+  });
+
+  assert.equal(result.response.status, 502);
+  assert.equal(result.body.code, 'invalid_structured_response');
+});
+
+test('uses a Compass-specific fallback when a structured report contains an unsafe claim', async () => {
+  const result = await invoke('compass_analysis', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: JSON.stringify({
+          portrait: 'This profile combines practical initiative with a preference for thoughtful collaboration and visible work products.',
+          decisions: 'The applicant is likely to prepare independently before taking ownership of a clearly bounded decision.',
+          environment: 'A small project team with clear responsibility and concrete feedback is the best setting to test the pattern.',
+          directions: [{
+            recommendationId: 'aitu-se',
+            fit: 'Astana IT University guarantees admission with IELTS 9.9 for this route.',
+            tension: 'The public-facing parts of the work may be more draining than the technical coordination itself.',
+            test: 'Build a small prototype and compare interest in implementation with interest in presenting the result.',
+          }],
+          drains: 'Unclear ownership and continuous networking may be more tiring than focused technical discussion in a small group.',
+          trials: [{
+            title: 'Product prototype', task: 'Build a small digital product for a real need.', artifact: 'A working prototype and a short rationale.', observe: 'Notice which parts sustain attention.', evidence: 'Desire to iterate would support the hypothesis.',
+          }, {
+            title: 'Automation model', task: 'Model a simple automated process.', artifact: 'A diagram and a working simulation.', observe: 'Notice interest in diagnosis and adjustment.', evidence: 'Sustained troubleshooting would support the hypothesis.',
+          }, {
+            title: 'Team coordination', task: 'Coordinate one bounded collaborative task.', artifact: 'A shared plan and completed result.', observe: 'Notice energy during negotiation and follow-through.', evidence: 'Calm ownership would support the hypothesis.',
+          }],
+          bottomLine: 'Test applied digital work first and compare it with adjacent route options through real tasks.',
+          caveat: 'This self-report interpretation is not a diagnosis or an ability assessment.',
+        }),
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'en',
+    action: 'compass_analysis',
+    messages: [{ role: 'user', text: 'Give me a complete Compass profile review.' }],
+    context: { profile: validProfile, recommendations: [{ id: 'aitu-se' }] },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.match(String(result.body.text), /Compass review contained an unsupported claim/u);
+  assert.doesNotMatch(String(result.body.text), /requirements, costs, funding/u);
 });
 
 test('researches comparison gaps with Luna-none web search and returns only provider-backed links', async () => {

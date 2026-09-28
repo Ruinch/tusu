@@ -57,10 +57,14 @@ const riasecDetail: Record<Language, Record<RiasecDimension, { environment: stri
 
 const copy = {
   ru: {
-    pattern: 'Ведущий стиль ответов', balance: 'Баланс профиля', less: 'Менее привычный режим', check: 'Как проверить вывод',
+    pattern: 'Ведущий стиль ответов', balance: 'Баланс профиля', quality: 'Качество ответов', less: 'Менее привычный режим', check: 'Как проверить вывод',
     planning: 'Организация работы', interaction: 'Общение и сотрудничество', pressure: 'Работа под нагрузкой',
-    cluster: 'Ведущий кластер интересов', definition: 'Насколько профиль определён', third: 'Дополнительный интерес', lowerInterest: 'Что привлекает меньше', environment: 'Подходящая пробная среда', route: 'Связка поведения и интересов', rhythm: 'Подходящий формат обучения', tension: 'Что важно проверить',
+    cluster: 'Ведущий кластер интересов', definition: 'Насколько профиль определён', third: 'Дополнительный интерес', lowerInterest: 'Что привлекает меньше', environment: 'Подходящая пробная среда', portrait: 'Цельный рабочий портрет', influenceStyle: 'Как проявляется инициатива', appliedCooperation: 'Практическая роль в команде', route: 'Связка поведения и интересов', rhythm: 'Подходящий формат обучения', tension: 'Что важно проверить',
     balanced: 'Разрыв между шкалами небольшой: профиль не сводится к одной яркой черте. Сравнивайте себя в разных реальных задачах.',
+    lowConfidence: 'Однотипные или преимущественно нейтральные ответы снижают точность профиля. Различия между шкалами можно показывать только как предварительный сигнал, а не как устойчивый вывод.',
+    lowConfidenceDefined: (leaders: string) => `Предварительно выделяется связка ${leaders}, но качество ответов пока недостаточно для уверенной интерпретации.`,
+    qualityCheck: 'Повторите анкету позже в спокойном темпе и сравните результат с поведением в нескольких непохожих реальных задачах.',
+    combinedLowConfidence: 'Одна или обе анкеты слабо различают привычные способы и интересы. Не ранжируйте маршрут по этому результату, пока не повторите анкету или не проверите вывод реальными задачами.',
     scoreHigh: (label: string, score: number, pattern: string, watch: string) => `${label}: ${score}/100. В этих ответах такой способ проявляется часто: ${pattern}. Возможная зона перегрузки: ${watch}.`,
     scoreMid: (label: string, score: number, trial: string) => `${label}: ${score}/100. Выраженного перекоса нет: поведение может заметно зависеть от ситуации. Для проверки: ${trial}.`,
     scoreLow: (label: string, score: number, pattern: string, trial: string) => `${label}: ${score}/100. Такой способ проявляется реже, поэтому нельзя уверенно считать, что ${pattern}. Проверьте противоположные условия на практике: ${trial}.`,
@@ -74,17 +78,26 @@ const copy = {
     lessText: (label: string, watch: string) => `${label} выражен слабее остальных ответов. Это не недостаток; просто ${watch}.`,
     pair: (first: string, second: string) => `Сильнее всего проявились «${first}» и «${second}».`,
     clusterText: (labels: string) => `Ответы сильнее тянутся к сочетанию: ${labels}. Смотрите на общий кластер, а не на одно название профессии.`,
+    portraitText: (primary: string, secondary: string, behaviour: string, support: string) => `В ответах сочетаются интерес к задачам «${primary}» и «${secondary}» со способами действовать «${behaviour}» и «${support}». Это рабочая гипотеза о подходящей роли и среде, а не оценка способностей.`,
+    quietInfluence: 'Интерес к инициативе, переговорам и ответственности не требует постоянной публичности. При менее выраженной социальной активности стоит проверить роли, где можно влиять через подготовку, предметную экспертизу, разговор один на один или небольшую команду, а не через непрерывный нетворкинг.',
+    practicalTeamRole: 'Сочетание практико-технического интереса и выраженного сотрудничества похоже на запрос на осязаемый результат, который создаётся вместе с людьми. Проверьте координацию технической задачи, работу с обратной связью и объяснение решения пользователю или команде.',
     combined: (career: string, behaviour: string) => `Интерес к направлению «${career}» лучше проверять в условиях, где проявляется «${behaviour}».`,
-    defined: (code: string) => code ? `Кластер ${code} выделился достаточно отчётливо, но это рабочая гипотеза о предпочтениях, а не готовая профессия.` : 'Несколько направлений получили близкие ответы. Это не отсутствие результата: сравнивайте их через разные реальные задачи.',
+    defined: (code: string) => `Кластер ${code} выделился достаточно отчётливо, но это рабочая гипотеза о предпочтениях, а не готовая профессия.`,
+    partialDefined: (leaders: string) => `Ведущая связка ${leaders} заметно отделяется от нижней части профиля. Трёхбуквенный код не присвоен только из-за равенства соседних позиций; это не делает весь профиль «сбалансированным».`,
+    ambiguousThirdText: (labels: string) => `Следующая позиция разделена между «${labels}». Ни одно направление не повышается искусственно только из-за порядка в списке.`,
     lowerInterestText: (label: string) => `«${label}» сейчас вызывает меньше интереса, чем другие типы задач. Это не запрет: результат может измениться после нового опыта.`,
     rhythmText: (environment: string, pattern: string) => `Полезнее искать обучение, где есть ${environment}, и одновременно наблюдать, насколько вам подходит ситуация, в которой ${pattern}.`,
     tensionText: (watch: string, lower: string) => `Проверьте на практике две границы: ${watch}; отдельно не исключайте «${lower}» только по анкете.`,
   },
   kk: {
-    pattern: 'Жетекші жауап стилі', balance: 'Профиль теңгерімі', less: 'Сирек қолданылатын режим', check: 'Қорытындыны қалай тексеруге болады',
+    pattern: 'Жетекші жауап стилі', balance: 'Профиль теңгерімі', quality: 'Жауап сапасы', less: 'Сирек қолданылатын режим', check: 'Қорытындыны қалай тексеруге болады',
     planning: 'Жұмысты ұйымдастыру', interaction: 'Қарым-қатынас және ынтымақтастық', pressure: 'Жүктеме кезіндегі жұмыс',
-    cluster: 'Жетекші қызығушылық кластері', definition: 'Профильдің айқындылығы', third: 'Қосымша қызығушылық', lowerInterest: 'Аз қызықтыратын тұс', environment: 'Сынауға қолайлы орта', route: 'Мінез-құлық пен қызығушылық байланысы', rhythm: 'Қолайлы оқу форматы', tension: 'Нені тексеру маңызды',
+    cluster: 'Жетекші қызығушылық кластері', definition: 'Профильдің айқындылығы', third: 'Қосымша қызығушылық', lowerInterest: 'Аз қызықтыратын тұс', environment: 'Сынауға қолайлы орта', portrait: 'Тұтас жұмыс портреті', influenceStyle: 'Бастаманың көріну тәсілі', appliedCooperation: 'Командадағы практикалық рөл', route: 'Мінез-құлық пен қызығушылық байланысы', rhythm: 'Қолайлы оқу форматы', tension: 'Нені тексеру маңызды',
     balanced: 'Шкалалар арасындағы айырма аз: профиль бір ғана айқын қасиетке тірелмейді. Өзіңізді әртүрлі нақты тапсырмада салыстырыңыз.',
+    lowConfidence: 'Біртекті немесе негізінен бейтарап жауаптар профиль дәлдігін төмендетеді. Шкалалар айырмасын тұрақты қорытынды емес, тек алдын ала белгі ретінде қарастыруға болады.',
+    lowConfidenceDefined: (leaders: string) => `${leaders} байланысы алдын ала көрінеді, бірақ сенімді түсіндіру үшін жауап сапасы әзірге жеткіліксіз.`,
+    qualityCheck: 'Сауалнаманы кейін тыныш жағдайда қайталап, нәтижені бірнеше ұқсамайтын нақты тапсырмадағы әрекетіңізбен салыстырыңыз.',
+    combinedLowConfidence: 'Бір немесе екі сауалнама әдеттегі әрекет пен қызығушылықтарды нашар ажыратады. Сауалнаманы қайталамай немесе қорытындыны нақты тапсырмамен тексермей, маршрутты осы нәтижемен реттемеңіз.',
     scoreHigh: (label: string, score: number, pattern: string, watch: string) => `${label}: ${score}/100. Бұл жауаптарда осы тәсіл жиі көрінеді: ${pattern}. Артық жүктеме аймағы: ${watch}.`,
     scoreMid: (label: string, score: number, trial: string) => `${label}: ${score}/100. Айқын ауытқу жоқ: мінез-құлық жағдайға қарай өзгеруі мүмкін. Тексеру үшін: ${trial}.`,
     scoreLow: (label: string, score: number, pattern: string, trial: string) => `${label}: ${score}/100. Бұл тәсіл сирек көрінеді, сондықтан ${pattern} деп сенімді айтуға болмайды. Қарама-қарсы жағдайды тәжірибеде тексеріңіз: ${trial}.`,
@@ -98,17 +111,26 @@ const copy = {
     lessText: (label: string, watch: string) => `${label} басқа жауаптарға қарағанда төменірек. Бұл кемшілік емес; тек ${watch}.`,
     pair: (first: string, second: string) => `«${first}» және «${second}» ең айқын көрінді.`,
     clusterText: (labels: string) => `Жауаптар мына үйлесімге көбірек тартылады: ${labels}. Бір мамандық атауына емес, жалпы кластерге қараңыз.`,
+    portraitText: (primary: string, secondary: string, behaviour: string, support: string) => `Жауаптарда «${primary}» және «${secondary}» тапсырмаларына қызығушылық «${behaviour}» және «${support}» әрекет тәсілдерімен ұштасады. Бұл қабілет бағасы емес, қолайлы рөл мен орта туралы жұмыс гипотезасы.`,
+    quietInfluence: 'Бастамаға, келіссөзге және жауапкершілікке қызығу үнемі көпшілік алдында болуды талап етпейді. Әлеуметтік белсенділік төменірек болса, ықпалды дайындық, пәндік сараптама, жеке әңгіме немесе шағын команда арқылы көрсетуге болатын рөлдерді тексерген дұрыс.',
+    practicalTeamRole: 'Практикалық-техникалық қызығушылық пен айқын ынтымақтастық нақты нәтижені адамдармен бірге жасауға деген сұранысқа ұқсайды. Техникалық тапсырманы үйлестіруді, кері байланыспен жұмыс істеуді және шешімді пайдаланушыға не командаға түсіндіруді тексеріңіз.',
     combined: (career: string, behaviour: string) => `«${career}» бағытына қызығушылықты «${behaviour}» көрінетін жағдайда тексерген дұрыс.`,
-    defined: (code: string) => code ? `${code} кластері жеткілікті айқын көрінді, бірақ бұл дайын мамандық емес, қызығушылық туралы жұмыс гипотезасы.` : 'Бірнеше бағыттың жауаптары жақын. Бұл нәтиже жоқ деген сөз емес: оларды әртүрлі нақты тапсырма арқылы салыстырыңыз.',
+    defined: (code: string) => `${code} кластері жеткілікті айқын көрінді, бірақ бұл дайын мамандық емес, қызығушылық туралы жұмыс гипотезасы.`,
+    partialDefined: (leaders: string) => `${leaders} жетекші байланысы профильдің төменгі бөлігінен айқын бөлінеді. Үш әріпті код көршілес орындардың теңдігіне байланысты ғана берілмеді; бұл бүкіл профиль теңгерілген дегенді білдірмейді.`,
+    ambiguousThirdText: (labels: string) => `Келесі орын «${labels}» арасында бөлінді. Тізімдегі ретке бола ешбір бағыт жасанды түрде жоғары қойылмайды.`,
     lowerInterestText: (label: string) => `«${label}» қазір басқа тапсырмаларға қарағанда азырақ қызықтырады. Бұл тыйым емес: жаңа тәжірибеден кейін нәтиже өзгеруі мүмкін.`,
     rhythmText: (environment: string, pattern: string) => `${environment} бар оқу форматын іздеп, сонымен бірге ${pattern} жағдайының қаншалықты сәйкес екенін бақылаңыз.`,
     tensionText: (watch: string, lower: string) => `Екі шекті тәжірибеде тексеріңіз: ${watch}; «${lower}» бағытын тек сауалнамаға сүйеніп алып тастамаңыз.`,
   },
   en: {
-    pattern: 'Leading response pattern', balance: 'Profile balance', less: 'Less habitual mode', check: 'How to test the finding',
+    pattern: 'Leading response pattern', balance: 'Profile balance', quality: 'Response quality', less: 'Less habitual mode', check: 'How to test the finding',
     planning: 'How you organise work', interaction: 'Communication and cooperation', pressure: 'Working under pressure',
-    cluster: 'Leading interest cluster', definition: 'How defined the profile is', third: 'Additional interest', lowerInterest: 'What currently attracts you less', environment: 'A useful trial environment', route: 'Behaviour–interest connection', rhythm: 'A suitable learning format', tension: 'What needs checking',
+    cluster: 'Leading interest cluster', definition: 'How defined the profile is', third: 'Additional interest', lowerInterest: 'What currently attracts you less', environment: 'A useful trial environment', portrait: 'Whole working portrait', influenceStyle: 'How initiative may show up', appliedCooperation: 'Practical role in a team', route: 'Behaviour–interest connection', rhythm: 'A suitable learning format', tension: 'What needs checking',
     balanced: 'The scales are close together, so the profile does not reduce to one strong trait. Compare yourself across different real tasks.',
+    lowConfidence: 'Uniform or mostly neutral responses reduce the profile precision. Any scale differences should be treated as a provisional signal rather than a stable conclusion.',
+    lowConfidenceDefined: (leaders: string) => `The ${leaders} pair appears provisionally, but the response quality is not yet strong enough for a confident interpretation.`,
+    qualityCheck: 'Repeat the questionnaire later at an unhurried pace and compare the result with your behaviour in several contrasting real tasks.',
+    combinedLowConfidence: 'One or both questionnaires do not distinguish working patterns or interests reliably. Do not rank the route from this result until you retake the questionnaire or test the finding through real tasks.',
     scoreHigh: (label: string, score: number, pattern: string, watch: string) => `${label}: ${score}/100. This mode appears often in these answers: ${pattern}. A possible overuse risk is that ${watch}.`,
     scoreMid: (label: string, score: number, trial: string) => `${label}: ${score}/100. There is no strong tilt, so behaviour may vary substantially by situation. To check it: ${trial}.`,
     scoreLow: (label: string, score: number, pattern: string, trial: string) => `${label}: ${score}/100. This mode appears less often, so it would be unsafe to assume that ${pattern}. Test contrasting conditions in practice: ${trial}.`,
@@ -122,15 +144,20 @@ const copy = {
     lessText: (label: string, watch: string) => `${label} is less prominent than the other responses. That is not a weakness; it simply means ${watch}.`,
     pair: (first: string, second: string) => `${first} and ${second} are the clearest response patterns.`,
     clusterText: (labels: string) => `Your answers lean most toward this combination: ${labels}. Use the cluster rather than one job title.`,
+    portraitText: (primary: string, secondary: string, behaviour: string, support: string) => `Your answers combine interest in ${primary} and ${secondary} tasks with ${behaviour} and ${support} ways of working. This is a working hypothesis about role and environment, not an ability score.`,
+    quietInfluence: 'Interest in initiative, negotiation, and responsibility does not require constant public visibility. With lower social activity, test roles where influence comes through preparation, subject knowledge, one-to-one conversations, or a small team rather than continuous networking.',
+    practicalTeamRole: 'The combination of realistic interests and strong cooperation suggests testing tangible work produced with other people. Try coordinating a technical task, using feedback, and explaining a solution to a user or team.',
     combined: (career: string, behaviour: string) => `Test your interest in ${career} in a setting where ${behaviour} can be observed.`,
-    defined: (code: string) => code ? `The ${code} cluster emerged clearly enough to use as a working interest hypothesis, not as a ready-made occupation.` : 'Several directions received close responses. That is still a result: compare them through different real tasks.',
+    defined: (code: string) => `The ${code} cluster emerged clearly enough to use as a working interest hypothesis, not as a ready-made occupation.`,
+    partialDefined: (leaders: string) => `The leading ${leaders} pair is clearly separated from the lower part of the profile. A three-letter code was withheld only because adjacent positions are tied; that does not make the whole profile balanced.`,
+    ambiguousThirdText: (labels: string) => `The next position is tied between ${labels}. Neither direction is promoted artificially just because of array order.`,
     lowerInterestText: (label: string) => `${label} currently attracts you less than the other task types. It is not a prohibition; new experience may change the pattern.`,
     rhythmText: (environment: string, pattern: string) => `Look for learning that includes ${environment}, while observing how well you fit situations where ${pattern}.`,
     tensionText: (watch: string, lower: string) => `Test two boundaries in practice: ${watch}; and do not exclude ${lower} from a questionnaire alone.`,
   },
 } as const;
 
-function hasLowConfidence(profile: BigFiveProfile | RiasecProfile) {
+export function hasLowResponseQuality(profile: BigFiveProfile | RiasecProfile) {
   return profile.quality.straightLine || profile.quality.neutralShare >= 70;
 }
 
@@ -143,16 +170,16 @@ function bigFiveScoreText(profile: BigFiveProfile, dimension: BigFiveDimension, 
   return copy[language].scoreMid(label, score, detail.trial);
 }
 
-function bigFiveIsBalanced(profile: BigFiveProfile) {
+export function isBigFiveProfileBalanced(profile: BigFiveProfile) {
   const first = profile.ranking[0];
   const last = profile.ranking.at(-1) ?? first;
-  return hasLowConfidence(profile) || profile.scores[first] - profile.scores[last] <= 12;
+  return profile.scores[first] - profile.scores[last] <= 12;
 }
 
-function riasecIsBalanced(profile: RiasecProfile) {
+export function isRiasecProfileBalanced(profile: RiasecProfile) {
   const first = profile.ranking[0];
   const last = profile.ranking.at(-1) ?? first;
-  return hasLowConfidence(profile) || !profile.code || profile.scores[first] - profile.scores[last] <= 12;
+  return profile.scores[first] - profile.scores[last] <= 12;
 }
 
 export function buildBigFiveInsights(profile: BigFiveProfile, language: Language): DiscoveryInsight[] {
@@ -160,7 +187,13 @@ export function buildBigFiveInsights(profile: BigFiveProfile, language: Language
   const first = profile.ranking[0];
   const second = profile.ranking[1];
   const last = profile.ranking.at(-1) ?? first;
-  const balanced = bigFiveIsBalanced(profile);
+  const balanced = isBigFiveProfileBalanced(profile);
+  if (hasLowResponseQuality(profile)) {
+    return [
+      { title: copy[language].quality, text: copy[language].lowConfidence },
+      { title: copy[language].check, text: copy[language].qualityCheck },
+    ];
+  }
   return [
     balanced
       ? { title: copy[language].balance, text: copy[language].balanced }
@@ -175,12 +208,25 @@ export function buildBigFiveInsights(profile: BigFiveProfile, language: Language
 
 export function buildRiasecInsights(profile: RiasecProfile, language: Language): DiscoveryInsight[] {
   const labels = assessmentDimensionCopy[language].riasec;
-  const leaders = profile.ranking.slice(0, 3);
+  const leaders = profile.ranking.slice(0, 2);
   const primary = leaders[0];
   const secondary = leaders[1];
-  const third = leaders[2];
+  const third = profile.ranking[2];
   const last = profile.ranking.at(-1) ?? third;
-  if (riasecIsBalanced(profile)) {
+  const balanced = isRiasecProfileBalanced(profile);
+  const thirdScore = profile.scores[third];
+  const nextGroup = profile.ranking.filter((item, index) => index >= 2 && profile.scores[item] === thirdScore);
+  if (hasLowResponseQuality(profile)) {
+    return [
+      { title: copy[language].quality, text: copy[language].lowConfidence },
+      ...(!balanced ? [
+        { title: copy[language].cluster, text: copy[language].clusterText(leaders.map(item => labels[item].label).join(' + ')) },
+        { title: copy[language].definition, text: copy[language].lowConfidenceDefined(leaders.map(item => labels[item].code).join('–')) },
+      ] : []),
+      { title: copy[language].check, text: copy[language].qualityCheck },
+    ];
+  }
+  if (balanced) {
     return [
       { title: copy[language].definition, text: copy[language].interestBalanced },
       { title: copy[language].environment, text: copy[language].interestBalancedEnvironment },
@@ -190,16 +236,26 @@ export function buildRiasecInsights(profile: RiasecProfile, language: Language):
   }
   return [
     { title: copy[language].cluster, text: copy[language].clusterText(leaders.map(item => labels[item].label).join(' + ')) },
-    { title: copy[language].definition, text: copy[language].defined(profile.code) },
+    { title: copy[language].definition, text: profile.code
+      ? copy[language].defined(profile.code)
+      : copy[language].partialDefined(leaders.slice(0, 2).map(item => labels[item].code).join('–')) },
     { title: copy[language].environment, text: `${riasecDetail[language][primary].environment}; ${riasecDetail[language][secondary].environment}.` },
-    { title: copy[language].third, text: `${labels[third].label}: ${labels[third].description}` },
+    { title: copy[language].third, text: nextGroup.length > 1
+      ? copy[language].ambiguousThirdText(nextGroup.map(item => labels[item].label).join(' / '))
+      : `${labels[third].label}: ${labels[third].description}` },
     { title: copy[language].lowerInterest, text: copy[language].lowerInterestText(labels[last].label) },
     { title: copy[language].check, text: `${riasecDetail[language][primary].trial}; ${riasecDetail[language][secondary].trial}.` },
   ];
 }
 
 export function buildCombinedInsights(thinking: BigFiveProfile, career: RiasecProfile, language: Language): DiscoveryInsight[] {
-  if (bigFiveIsBalanced(thinking) || riasecIsBalanced(career)) {
+  if (hasLowResponseQuality(thinking) || hasLowResponseQuality(career)) {
+    return [
+      { title: copy[language].quality, text: copy[language].combinedLowConfidence },
+      { title: copy[language].check, text: copy[language].qualityCheck },
+    ];
+  }
+  if (isBigFiveProfileBalanced(thinking) || isRiasecProfileBalanced(career)) {
     return [
       { title: copy[language].route, text: copy[language].combinedBalanced },
       { title: copy[language].tension, text: copy[language].interestBalancedBoundary },
@@ -211,8 +267,21 @@ export function buildCombinedInsights(thinking: BigFiveProfile, career: RiasecPr
   const lowerBehaviour = thinking.ranking.at(-1) ?? behaviour;
   const lowerInterest = career.ranking.at(-1) ?? interest;
   const behaviourLabel = assessmentDimensionCopy[language].bigFive[behaviour].label;
+  const supportBehaviour = thinking.ranking[1] ?? behaviour;
+  const supportBehaviourLabel = assessmentDimensionCopy[language].bigFive[supportBehaviour].label;
   const interestLabel = assessmentDimensionCopy[language].riasec[interest].label;
+  const secondaryInterest = career.ranking[1] ?? interest;
+  const secondaryInterestLabel = assessmentDimensionCopy[language].riasec[secondaryInterest].label;
+  const focusedBridges: DiscoveryInsight[] = [];
+  if (career.ranking.slice(0, 2).includes('enterprising') && thinking.scores.extraversion <= 35) {
+    focusedBridges.push({ title: copy[language].influenceStyle, text: copy[language].quietInfluence });
+  }
+  if (career.ranking.slice(0, 2).includes('realistic') && thinking.scores.agreeableness >= 65) {
+    focusedBridges.push({ title: copy[language].appliedCooperation, text: copy[language].practicalTeamRole });
+  }
   return [
+    { title: copy[language].portrait, text: copy[language].portraitText(interestLabel, secondaryInterestLabel, behaviourLabel, supportBehaviourLabel) },
+    ...focusedBridges,
     { title: copy[language].route, text: copy[language].combined(interestLabel, behaviourLabel) },
     { title: copy[language].rhythm, text: copy[language].rhythmScoreText(riasecDetail[language][interest].environment, bigFiveScoreText(thinking, behaviour, language)) },
     { title: copy[language].interaction, text: `${bigFiveScoreText(thinking, 'extraversion', language)} ${bigFiveScoreText(thinking, 'agreeableness', language)}` },

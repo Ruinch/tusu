@@ -90,25 +90,54 @@ const STAGE2_COPY = {
   },
 } satisfies Record<AppLanguage, Record<string, unknown>>;
 
+const TVET_PROFILE_COPY = {
+  ru: {
+    title: 'Диплом колледжа / ТиПО', field: 'Направление вашей специальности', specialty: 'Точное название специальности или квалификации',
+    placeholder: 'Например: 06130100 — Программное обеспечение',
+    hint: 'TYSU сделает предварительное сопоставление по крупной группе. Окончательную родственность, срок и перезачёт дисциплин подтверждает только выбранный вуз.',
+    required: 'Выберите направление диплома — без него нельзя честно подобрать сокращённые маршруты.',
+    kzIelts: 'Для Казахстана IELTS не является универсальным требованием, но может быть требованием англоязычной программы или давать конкретную льготу. Например, в AITU IELTS 5.5+ освобождает от английского модуля AET; он не заменяет ЕНТ и не гарантирует грант.',
+  },
+  kk: {
+    title: 'Колледж / ТжКБ дипломы', field: 'Мамандығыңыздың бағыты', specialty: 'Мамандықтың немесе біліктіліктің нақты атауы',
+    placeholder: 'Мысалы: 06130100 — Бағдарламалық қамтамасыз ету',
+    hint: 'TYSU кең топ бойынша алдын ала сәйкестендіреді. Нақты туыстықты, оқу мерзімін және пәндерді қайта есептеуді тек таңдалған ЖОО растайды.',
+    required: 'Диплом бағытын таңдаңыз — онсыз қысқартылған маршруттарды дұрыс ұсыну мүмкін емес.',
+    kzIelts: 'Қазақстанда IELTS жалпыға ортақ талап емес, бірақ ағылшын бағдарламасының талабы немесе нақты жеңілдік болуы мүмкін. Мысалы, AITU-да IELTS 5.5+ AET ағылшын модулінен босатады; ол ҰБТ-ны алмастырмайды және грантқа кепілдік бермейді.',
+  },
+  en: {
+    title: 'College / TVET diploma', field: 'Your diploma field', specialty: 'Exact specialty or qualification title',
+    placeholder: 'For example: 06130100 — Software',
+    hint: 'TYSU performs only a broad-field pre-check. The chosen university alone confirms exact relatedness, duration and credit recognition.',
+    required: 'Select the diploma field; otherwise shortened-route matching cannot be reliable.',
+    kzIelts: 'IELTS is not a universal Kazakhstan requirement, but an English-taught programme may require it or grant a specific exemption. At AITU, IELTS 5.5+ exempts the AET English module; it does not replace UNT or guarantee a grant.',
+  },
+} as const;
+
 export const Stage2Profile: React.FC = () => {
   const { profile, updateProfile, setCurrentStage } = useApp();
   const { language, t } = useLanguage();
   const copy = STAGE2_COPY[language];
+  const tvetCopy = TVET_PROFILE_COPY[language];
   const targetYears = Array.from({ length: 3 }, (_, index) => getEarliestTargetYear() + index);
   const educationGoal = profile.educationGoal ?? 'university';
   const isTipoApplicant = profile.level === 'college_student' || profile.level === 'college_graduate';
   const universityRouteVariant = profile.universityRouteVariant ?? 'full';
+  const isUniversityRoute = educationGoal === 'university';
   const isStandardUniversityRoute = educationGoal === 'university' && (!isTipoApplicant || universityRouteVariant === 'full');
+  const isShortenedUniversityRoute = isUniversityRoute && isTipoApplicant && universityRouteVariant !== 'full';
   const isCollegeRoute = educationGoal === 'college';
   const isDecisionRoute = educationGoal === 'decide_after_grade_9';
   const admissionScope = profile.admissionScope ?? (profile.targetCountries.includes('kz') && profile.targetCountries.some(country => country !== 'kz') ? 'both' : profile.targetCountries.includes('kz') ? 'kz' : 'international');
-  const isKzOnly = isStandardUniversityRoute && admissionScope === 'kz';
+  const isKzOnly = isUniversityRoute && admissionScope === 'kz';
   const isInternationalOnly = isStandardUniversityRoute && admissionScope === 'international';
   const selectedEntCombination = getEntCombination(profile.entCombination);
   const basicProfileComplete = profile.name.trim().length > 0 && profile.fields.length > 0;
   const isProfileComplete = basicProfileComplete && (
-    !isStandardUniversityRoute
-    || (profile.targetCountries.length > 0 && (!profile.targetCountries.includes('kz') || Boolean(profile.entCombination)))
+    !isUniversityRoute
+    || (isShortenedUniversityRoute
+      ? Boolean(profile.tvetField)
+      : (profile.targetCountries.length > 0 && (!profile.targetCountries.includes('kz') || Boolean(profile.entCombination))))
   );
   // Старые сохранения иногда содержали строку вместо числа. Нормализуем значение
   // перед выводом, чтобы 6.0 / 7.0 / 8.0 всегда были видны в интерфейсе.
@@ -174,7 +203,13 @@ export const Stage2Profile: React.FC = () => {
     const leavingGrade9Decision = level !== 'grade_9' && educationGoal === 'decide_after_grade_9';
     updateProfile({
       level,
-      ...(enteringTipo ? { educationGoal: 'university' as const, universityRouteVariant: profile.universityRouteVariant ?? 'shortened_grant' } : {}),
+      ...(enteringTipo ? {
+        educationGoal: 'university' as const,
+        universityRouteVariant: profile.universityRouteVariant === 'full' ? 'shortened_grant' as const : (profile.universityRouteVariant ?? 'shortened_grant' as const),
+        targetCountries: ['kz'] as TargetCountry[],
+        admissionScope: 'kz' as const,
+        entCombination: undefined,
+      } : {}),
       ...(leavingGrade9Decision ? { educationGoal: 'university' as const } : {}),
     });
   };
@@ -318,6 +353,27 @@ export const Stage2Profile: React.FC = () => {
           {(isCollegeRoute || isDecisionRoute) && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4 text-xs leading-relaxed text-zinc-300">{isCollegeRoute ? copy.collegeNotice : copy.decisionNotice}</div>}
         </div>
 
+        {isShortenedUniversityRoute && <div className="space-y-4 rounded-2xl border border-sky-900/70 bg-sky-950/15 p-4 sm:p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-sky-100">{tvetCopy.title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{tvetCopy.hint}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-zinc-300">{tvetCopy.field}</span>
+              <select value={profile.tvetField ?? ''} onChange={(event) => updateProfile({ tvetField: event.target.value ? event.target.value as StudyField : undefined })} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-600">
+                <option value="">—</option>
+                {STUDY_FIELD_IDS.map(field => <option key={field} value={field}>{studyFieldLabels[language][field]}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-zinc-300">{tvetCopy.specialty}</span>
+              <input type="text" maxLength={160} value={profile.tvetSpecialty ?? ''} onChange={(event) => updateProfile({ tvetSpecialty: event.target.value })} placeholder={tvetCopy.placeholder} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-sky-600" />
+            </label>
+          </div>
+          {!profile.tvetField && <p className="text-xs text-amber-300">{tvetCopy.required}</p>}
+        </div>}
+
         {/* Section 2: Сценарий поступления */}
         {isStandardUniversityRoute && <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
@@ -409,7 +465,7 @@ export const Stage2Profile: React.FC = () => {
               </select>
             </div>
 
-            {isStandardUniversityRoute && !isKzOnly && <>
+            {isUniversityRoute && <>
             {/* IELTS */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
@@ -430,6 +486,9 @@ export const Stage2Profile: React.FC = () => {
               </select>
             </div>
 
+            </>}
+
+            {isStandardUniversityRoute && !isKzOnly && <>
             {/* TOEFL */}
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between">
@@ -496,6 +555,8 @@ export const Stage2Profile: React.FC = () => {
               <div className="text-[10px] leading-relaxed text-sky-300">{copy.shortenedEntHint}</div>
             </div>}
           </div>
+
+          {isUniversityRoute && isKzOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-3 text-[11px] leading-relaxed text-sky-100">{tvetCopy.kzIelts}</div>}
 
           {isStandardUniversityRoute && <div className="rounded-2xl border border-zinc-800 bg-zinc-950/45 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -656,7 +717,11 @@ export const Stage2Profile: React.FC = () => {
 
       {!isProfileComplete && (
         <p role="status" className="rounded-xl border border-amber-900/60 bg-amber-950/25 px-4 py-3 text-xs leading-relaxed text-amber-300">
-          {isStandardUniversityRoute ? (profile.targetCountries.includes('kz') ? copy.incompleteKz : copy.incompleteGlobal) : copy.incompleteAlternative}
+          {isShortenedUniversityRoute && !profile.tvetField
+            ? tvetCopy.required
+            : isStandardUniversityRoute
+              ? (profile.targetCountries.includes('kz') ? copy.incompleteKz : copy.incompleteGlobal)
+              : copy.incompleteAlternative}
         </p>
       )}
 

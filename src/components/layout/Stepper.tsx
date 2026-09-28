@@ -12,17 +12,18 @@ interface StepInfo {
 export const Stepper: React.FC = () => {
   const { currentStage, setCurrentStage, profile } = useApp();
   const { t, language } = useLanguage();
-  const alternative = (profile.educationGoal ?? 'university') !== 'university'
-    || ((profile.level === 'college_student' || profile.level === 'college_graduate') && (profile.universityRouteVariant ?? 'full') !== 'full');
+  const tipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full';
+  const alternative = (profile.educationGoal ?? 'university') !== 'university';
   const routeStepCopy = language === 'kk'
-    ? { options: 'Бағыттар', compare: 'Бағыттарды салыстыру' }
+    ? { options: 'Бағыттар', compare: 'Бағыттарды салыстыру', tipoOptions: 'Колледжден кейінгі ЖОО', tipoCompare: 'ЖОО маршруттарын салыстыру' }
     : language === 'en'
-      ? { options: 'Pathways', compare: 'Pathway comparison' }
-      : { options: 'Траектории', compare: 'Сравнение маршрутов' };
+      ? { options: 'Pathways', compare: 'Pathway comparison', tipoOptions: 'Universities after college', tipoCompare: 'Compare university routes' }
+      : { options: 'Траектории', compare: 'Сравнение маршрутов', tipoOptions: 'Вузы после колледжа', tipoCompare: 'Сравнение маршрутов вузов' };
   const steps: StepInfo[] = [
     { number: 1, title: t('login'), subtitle: t('service') }, { number: 2, title: t('profile'), subtitle: t('form') },
-    { number: 3, title: t('diagnostics'), subtitle: t('audit') }, { number: 4, title: t('recommendations'), subtitle: alternative ? routeStepCopy.options : t('universities') },
-    { number: 5, title: t('comparison'), subtitle: alternative ? routeStepCopy.compare : t('matrix') }, { number: 6, title: t('roadmap'), subtitle: t('plan') },
+    { number: 3, title: t('diagnostics'), subtitle: t('audit') }, { number: 4, title: t('recommendations'), subtitle: tipo ? routeStepCopy.tipoOptions : alternative ? routeStepCopy.options : t('universities') },
+    { number: 5, title: t('comparison'), subtitle: tipo ? routeStepCopy.tipoCompare : alternative ? routeStepCopy.compare : t('matrix') }, { number: 6, title: t('roadmap'), subtitle: t('plan') },
     { number: 7, title: t('nextStep'), subtitle: t('focus') }
   ];
 

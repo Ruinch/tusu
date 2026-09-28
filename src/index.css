@@ -841,6 +841,29 @@ html[data-theme="dark"] body { background: #09090b; }
 .theme-light.oxide-shell [class*="decoration-emerald-"],
 .theme-light.oxide-shell [class*="decoration-sky-"],
 .theme-light.oxide-shell [class*="decoration-blue-"] { text-decoration-color: var(--oxide-accent-border) !important; }
+.theme-light.oxide-shell .college-specialty-card--selected :is([class~="text-zinc-400"], [class~="text-zinc-500"]) {
+  color: #334155 !important;
+}
+.theme-light.oxide-shell .college-specialty-card--selected [class*="bg-zinc-950"] {
+  border-color: #93c5fd !important;
+  background: rgba(255, 255, 255, .78) !important;
+}
+.theme-light.oxide-shell .college-specialty-card--selected .college-specialty-card__atlas {
+  color: #0f172a !important;
+  border: 1px solid #60a5fa !important;
+  background: #ffffff !important;
+}
+.theme-light.oxide-shell .college-specialty-card--selected .college-specialty-card__atlas:hover {
+  background: #eff6ff !important;
+}
+.theme-light.oxide-shell .college-specialty-card--selected .college-specialty-card__compare {
+  color: #0f172a !important;
+  border: 1px solid #3b82f6 !important;
+  background: #bfdbfe !important;
+}
+.theme-light.oxide-shell .college-specialty-card--selected .college-specialty-card__compare:hover {
+  background: #93c5fd !important;
+}
 .theme-light.oxide-shell .theme-accent-panel {
   border-color: var(--oxide-accent-border) !important;
   background-color: #f8fbff !important;

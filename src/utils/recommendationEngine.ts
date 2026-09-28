@@ -3,6 +3,7 @@ import { UNIVERSITIES } from '../data/universities.js';
 import { getEntCombination } from '../data/entCombinations.js';
 import { getLocalizedUniversityData, studyFieldLabels } from '../i18n/localizedData.js';
 import { isSourceCheckedForTargetCycle } from './catalogEvidence.js';
+import { getAituIeltsBenefit, getTvetAdmissionAssessment, isTvetUniversityApplicant } from '../data/kzUniversityPathways.js';
 
 type AppLanguage = 'ru' | 'kk' | 'en';
 
@@ -56,6 +57,126 @@ export function calculateReadinessScore(profile: UserProfile): number {
   return Math.min(95, Math.max(35, readiness));
 }
 
+function computeTvetUniversityRecommendations(
+  profile: UserProfile,
+  universities: UniversityProgram[],
+  language: AppLanguage,
+): ScoredRecommendation[] {
+  const targetProgrammes = universities.filter(university => (
+    university.country === 'kz' && profile.fields.includes(university.field)
+  ));
+
+  return targetProgrammes.map(university => {
+    const localizedUniversity = getLocalizedUniversityData(university, language);
+    const pathway = getTvetAdmissionAssessment(profile, university, language);
+    const reasons: string[] = [localized(language, {
+      ru: `Целевая программа совпадает с выбранным направлением: ${localizedUniversity.programName}`,
+      kk: `Мақсатты бағдарлама таңдалған бағытпен сәйкес: ${localizedUniversity.programName}`,
+      en: `The target programme matches your chosen direction: ${localizedUniversity.programName}`,
+    })];
+    const risks: string[] = [];
+    let score = 58;
+
+    if (pathway.relatedness === 'preliminary_match') {
+      score += 12;
+      reasons.push(localized(language, {
+        ru: 'Направление диплома предварительно совпадает; точную родственность всё равно подтверждает вуз.',
+        kk: 'Диплом бағыты алдын ала сәйкес; нақты туыстықты ЖОО растайды.',
+        en: 'The broad diploma field is a preliminary match; the university still confirms exact relatedness.',
+      }));
+    } else if (pathway.relatedness === 'unknown') {
+      score -= 8;
+      risks.push(localized(language, {
+        ru: 'Не указано направление диплома колледжа — родственность пока неизвестна.',
+        kk: 'Колледж дипломының бағыты көрсетілмеген — туыстық әзірге белгісіз.',
+        en: 'The college diploma field is missing, so relatedness is still unknown.',
+      }));
+    } else {
+      score -= 25;
+      risks.push(localized(language, {
+        ru: 'Диплом относится к другой крупной группе: сокращённый срок не подтверждён, рассматривайте полный маршрут.',
+        kk: 'Диплом басқа кең топқа жатады: қысқартылған мерзім расталмаған, толық бағытты қарастырыңыз.',
+        en: 'The diploma belongs to a different broad field: shortened study is not confirmed, so consider the full route.',
+      }));
+    }
+
+    if (pathway.routeStatus === 'source_backed') {
+      score += 10;
+      reasons.push(localized(language, {
+        ru: 'У вуза опубликован отдельный маршрут поступления после колледжа.',
+        kk: 'ЖОО колледжден кейінгі жеке қабылдау бағытын жариялаған.',
+        en: 'The university publishes a dedicated after-college admission route.',
+      }));
+    } else if (pathway.routeStatus === 'institution_check') {
+      risks.push(localized(language, {
+        ru: 'TYSU не нашёл подтверждённой карточки сокращённого маршрута этого вуза: запросите письменный ответ приёмной комиссии.',
+        kk: 'TYSU бұл ЖОО-ның расталған қысқартылған бағытын таппады: қабылдау комиссиясынан жазбаша жауап сұраңыз.',
+        en: 'TYSU has no verified shortened-route record for this university; request a written answer from admissions.',
+      }));
+    }
+
+    if ((profile.universityRouteVariant ?? 'full') === 'shortened_grant') {
+      const required = pathway.requiredTvetUntScore;
+      if (required !== undefined && profile.tvetUntScore !== null && profile.tvetUntScore !== undefined) {
+        if (profile.tvetUntScore >= required) {
+          score += 10;
+          reasons.push(localized(language, {
+            ru: `ЕНТ ТиПО ${profile.tvetUntScore}/70 закрывает опубликованный порог ${required}/70; конкурс грантов остаётся отдельным.`,
+            kk: `ТжКБ ҰБТ ${profile.tvetUntScore}/70 жарияланған ${required}/70 шегін жабады; грант конкурсы бөлек қалады.`,
+            en: `TVET UNT ${profile.tvetUntScore}/70 meets the published ${required}/70 threshold; grant competition remains separate.`,
+          }));
+        } else {
+          score -= 15;
+          risks.push(localized(language, {
+            ru: `ЕНТ ТиПО ${profile.tvetUntScore}/70 ниже опубликованного порога вуза ${required}/70.`,
+            kk: `ТжКБ ҰБТ ${profile.tvetUntScore}/70 ЖОО жариялаған ${required}/70 шегінен төмен.`,
+            en: `TVET UNT ${profile.tvetUntScore}/70 is below the university's published ${required}/70 threshold.`,
+          }));
+        }
+      } else if (required !== undefined) {
+        risks.push(localized(language, {
+          ru: `Для грантового маршрута нужен результат ЕНТ ТиПО; опубликованный ориентир этого вуза — ${required}/70.`,
+          kk: `Грант бағыты үшін ТжКБ ҰБТ нәтижесі керек; осы ЖОО жариялаған шек — ${required}/70.`,
+          en: `The grant route needs a TVET UNT result; this university publishes a ${required}/70 threshold.`,
+        }));
+      } else {
+        risks.push(localized(language, {
+          ru: 'Порог ЕНТ ТиПО для этой конкретной программы нужно подтвердить у вуза.',
+          kk: 'Осы нақты бағдарламаға арналған ТжКБ ҰБТ шегін ЖОО-дан растау керек.',
+          en: 'Confirm the programme-specific TVET UNT threshold with the university.',
+        }));
+      }
+    }
+
+    if (pathway.languageBenefit) reasons.push(pathway.languageBenefit);
+    const cap = pathway.routeStatus === 'source_backed' ? 92 : pathway.routeStatus === 'institution_check' ? 76 : 55;
+    const finalScore = Math.max(20, Math.min(cap, Math.round(score)));
+
+    return {
+      university,
+      tier: finalScore >= 65 ? 'target' : 'dream',
+      matchScore: finalScore,
+      chanceCategory: 'competition_uncertain',
+      whyItFits: {
+        title: localized(language, { ru: 'Почему программа попала в shortlist:', kk: 'Бағдарлама shortlist-ке неге кірді:', en: 'Why this programme is on the shortlist:' }),
+        points: reasons.slice(0, 4),
+        academicFit: `${pathway.summary}${pathway.languageBenefit ? ` ${pathway.languageBenefit}` : ''}`,
+        financialFit: (profile.universityRouteVariant ?? 'full') === 'shortened_grant'
+          ? localized(language, { ru: 'Выбран государственный грант: нужен ЕНТ ТиПО и отдельный конкурс; минимальный порог не означает зачисление.', kk: 'Мемлекеттік грант таңдалды: ТжКБ ҰБТ және бөлек конкурс қажет; ең төменгі шек түсуге кепілдік бермейді.', en: 'State grant selected: TVET UNT and a separate competition apply; meeting the minimum does not mean admission.' })
+          : localized(language, { ru: 'Выбрано платное обучение: стоимость, собеседование и договор проверяются у конкретного вуза.', kk: 'Ақылы оқу таңдалды: құн, сұхбат және шарт нақты ЖОО-да тексеріледі.', en: 'Paid study selected: verify tuition, interview and contract with the university.' }),
+        careerFit: localizedUniversity.careerProspects,
+      },
+      risksAndBottlenecks: risks.length ? risks : [localized(language, {
+        ru: 'Даже опубликованный маршрут не заменяет подтверждение родственности диплома и итоговый конкурс.',
+        kk: 'Жарияланған бағыттың өзі диплом туыстығын растау мен қорытынды конкурсты алмастырмайды.',
+        en: 'A published route still does not replace diploma-relatedness confirmation or final competition.',
+      })],
+      scholarshipOpportunities: [],
+      tvetPathway: pathway,
+    } satisfies ScoredRecommendation;
+  }).sort((a, b) => b.matchScore - a.matchScore);
+}
+
 /**
  * Анализ профиля и расчет скоринга рекомендаций
  */
@@ -67,7 +188,11 @@ export function computeRecommendations(
   // Direction and geography are the minimum inputs needed to call catalogue
   // rows recommendations. Without them, showing the entire catalogue is
   // misleading and also pollutes the context sent to the assistant.
-  if (profile.fields.length === 0 || profile.targetCountries.length === 0) return [];
+  if (profile.fields.length === 0) return [];
+  if (isTvetUniversityApplicant(profile)) {
+    return computeTvetUniversityRecommendations(profile, universities, language);
+  }
+  if (profile.targetCountries.length === 0) return [];
 
   const normGpa = normalizeGpa(profile.gpa, profile.gpaScale);
   const languageTest = getBestLanguageTest(profile);
@@ -101,6 +226,13 @@ export function computeRecommendations(
       }));
     } else {
       score -= 15;
+    }
+
+    // AITU publishes IELTS as an AET-module exemption, not as a generic
+    // admission-score bonus. Keep it visible even when the rest of the
+    // catalogue record is planning-only.
+    if (uni.id.startsWith('aitu-')) {
+      matchReasons.push(getAituIeltsBenefit(profile, language));
     }
 
     // 2. Совпадение по стране
@@ -300,7 +432,13 @@ export function computeRecommendations(
       whyItFits: {
         title: localized(language, { ru: `Почему ${uni.name} подходит под ваш профиль:`, kk: `${uni.name} профиліңізге неге сәйкес келеді:`, en: `Why ${uni.name} fits your profile:` }),
         points: matchReasons.length > 0 ? matchReasons.slice(0, 3) : [localized(language, { ru: 'Совпадение по профилю и академическому треку', kk: 'Профиль мен академиялық бағытқа сәйкес келеді', en: 'Matches your profile and academic pathway' })],
-        academicFit: !sourceCheckedForTargetCycle
+        academicFit: uni.id.startsWith('aitu-')
+          ? `${getAituIeltsBenefit(profile, language)} ${sourceCheckedForTargetCycle
+            ? (normGpa >= uni.minGpa
+              ? localized(language, { ru: 'Каталоговый академический порог закрыт.', kk: 'Каталогтағы академиялық шек орындалды.', en: 'The catalogue academic threshold is met.' })
+              : localized(language, { ru: 'Академический средний балл стоит усилить.', kk: 'Академиялық орташа балды күшейткен жөн.', en: 'The academic average should be strengthened.' }))
+            : localized(language, { ru: `Остальные числовые требования цикла ${profile.targetYear} нужно перепроверить.`, kk: `${profile.targetYear} циклінің басқа сандық талаптарын қайта тексеру керек.`, en: `Recheck the other numeric requirements for the ${profile.targetYear} cycle.` })}`
+          : !sourceCheckedForTargetCycle
           ? localized(language, {
             ru: `Числовые требования для цикла ${profile.targetYear} не используются до повторной проверки источника.`,
             kk: `${profile.targetYear} цикліне арналған сандық талаптар дереккөз қайта тексерілгенше қолданылмайды.`,

@@ -484,7 +484,10 @@ export async function withAtlasGrounding(
   requestCookie = '',
   requestUserId = '',
 ): Promise<SafeContext> {
-  if (action === 'profile_intake') return context;
+  // Compass already receives the server-rebuilt route and self-report data.
+  // Institution web evidence would add latency and distract from this focused
+  // interpretation without improving its grounding.
+  if (action === 'profile_intake' || action === 'compass_analysis') return context;
   const names = prioritizedInstitutionNames(context, messages);
   const baseUrl = atlasBaseUrl(environment, requestOrigin);
   if (!baseUrl || !names.length) return context;

@@ -88,6 +88,8 @@ const DEFAULT_PROFILE: UserProfile = {
   level: 'grade_11',
   educationGoal: 'university',
   universityRouteVariant: 'full',
+  tvetField: undefined,
+  tvetSpecialty: '',
   collegeFundingIntent: 'either',
   targetYear: getEarliestTargetYear(),
   fields: [],
@@ -127,7 +129,7 @@ export const isEducationRouteComplete = (profile: UserProfile) => {
   const goal = profile.educationGoal ?? 'university';
   if (goal !== 'university') return true;
   if ((profile.level === 'college_student' || profile.level === 'college_graduate')
-    && (profile.universityRouteVariant ?? 'full') !== 'full') return true;
+    && (profile.universityRouteVariant ?? 'full') !== 'full') return Boolean(profile.tvetField);
   if (profile.targetCountries.length === 0) return false;
   return !profile.targetCountries.includes('kz') || Boolean(profile.entCombination);
 };
@@ -159,6 +161,7 @@ const ROADMAP_INPUT_KEYS: (keyof UserProfile)[] = [
   'level', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries', 'admissionScope', 'entCombination', 'budget',
   'ielts', 'sat', 'ent', 'tvetUntScore', 'toefl', 'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects',
   'educationGoal', 'universityRouteVariant', 'collegeFundingIntent',
+  'tvetField', 'tvetSpecialty',
 ];
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -427,9 +430,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Реактивный пересчет рекомендаций
   const recommendations = useMemo(() => {
-    const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
-      && (profile.universityRouteVariant ?? 'full') !== 'full';
-    return (profile.educationGoal ?? 'university') === 'university' && !isShortenedTipo
+    return (profile.educationGoal ?? 'university') === 'university'
       ? computeRecommendations(profile, UNIVERSITIES, language)
       : [];
   }, [profile, language]);
@@ -445,7 +446,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const goal = profile.educationGoal ?? 'university';
     const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
       && (profile.universityRouteVariant ?? 'full') !== 'full';
-    if (isShortenedTipo) return generateTipoDiagnostics(profile, language);
+    if (isShortenedTipo) return generateTipoDiagnostics(profile, language, recommendations);
     if (goal === 'decide_after_grade_9') return generateGrade9DecisionDiagnostics(profile, language);
     return goal === 'university'
       ? generateDiagnostics(profile, recommendations, language)

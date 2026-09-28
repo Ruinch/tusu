@@ -71,6 +71,8 @@ function parseProfile(value: unknown): UserProfile | null {
     || (value.admissionScope !== undefined && !isEnum(scopes, value.admissionScope))
     || (value.educationGoal !== undefined && !isEnum(educationGoals, value.educationGoal))
     || (value.universityRouteVariant !== undefined && !isEnum(universityRoutes, value.universityRouteVariant))
+    || (value.tvetField !== undefined && !isEnum(fields, value.tvetField))
+    || (value.tvetSpecialty !== undefined && (typeof value.tvetSpecialty !== 'string' || value.tvetSpecialty.length > 160))
     || (value.collegeFundingIntent !== undefined && !isEnum(collegeFunding, value.collegeFundingIntent))
     || (value.entCombination !== undefined && !isEnum(entCombinations, value.entCombination))
     || !isEnum(budgets, value.budget)
@@ -92,6 +94,8 @@ function parseProfile(value: unknown): UserProfile | null {
     level: value.level as UserProfile['level'],
     educationGoal: value.educationGoal as UserProfile['educationGoal'],
     universityRouteVariant: value.universityRouteVariant as UserProfile['universityRouteVariant'],
+    tvetField: value.tvetField as UserProfile['tvetField'],
+    tvetSpecialty: typeof value.tvetSpecialty === 'string' ? value.tvetSpecialty : '',
     collegeFundingIntent: value.collegeFundingIntent as UserProfile['collegeFundingIntent'],
     targetYear: value.targetYear,
     fields: value.fields as UserProfile['fields'],
@@ -234,15 +238,13 @@ export function buildTrustedAdmissionsContext(context: SafeContext, language: Ap
   const isShortenedTipo = (profile.level === 'college_student' || profile.level === 'college_graduate')
     && (profile.universityRouteVariant ?? 'full') !== 'full';
   const roadmapState = requestedRoadmapState(context.roadmap);
-  if (goal !== 'university' || isShortenedTipo) {
-    const computedCollege = goal === 'university' ? [] : computeCollegeRecommendations(profile, language);
+  if (goal !== 'university') {
+    const computedCollege = computeCollegeRecommendations(profile, language);
     const requestedIds = requestedRecommendationIds(context.recommendations);
     const selectedCollege = requestedIds.length
       ? computedCollege.filter(item => requestedIds.includes(item.pathway.id)).slice(0, 8)
       : computedCollege.slice(0, 8);
-    const diagnostics = isShortenedTipo
-      ? generateTipoDiagnostics(profile, language)
-      : goal === 'decide_after_grade_9'
+    const diagnostics = goal === 'decide_after_grade_9'
         ? generateGrade9DecisionDiagnostics(profile, language)
         : generateCollegeDiagnostics(profile, computedCollege, language);
     const generated = generatePersonalRoadmap(profile, [], [], language, selectedCollege.map(item => item.pathway.id))
@@ -259,7 +261,9 @@ export function buildTrustedAdmissionsContext(context: SafeContext, language: Ap
   ])].slice(0, 8);
   const selected = (requested.length ? requested.map(id => byId.get(id)).filter(Boolean) : computed.slice(0, 8))
     .slice(0, 8) as typeof computed;
-  const diagnostics = generateDiagnostics(profile, computed, language);
+  const diagnostics = isShortenedTipo
+    ? generateTipoDiagnostics(profile, language, computed)
+    : generateDiagnostics(profile, computed, language);
   const roadmapUniversityIds = roadmapState.universityIds.filter(id => byId.has(id)).slice(0, 8);
   const generatedRoadmap = generatePersonalRoadmap(
     profile,

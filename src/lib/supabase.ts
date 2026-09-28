@@ -178,6 +178,7 @@ export type ComparisonResearchResult = {
 };
 type ChachAction =
   | 'contextual_chat'
+  | 'compass_analysis'
   | 'comparison_verdict'
   | 'diagnostic_explanation'
   | 'document_review'
@@ -699,6 +700,25 @@ export async function requestChach(
 ): Promise<ChachTextResult> {
   const data = await requestChachResponse(messages, language, onTrace, {
     action: 'contextual_chat',
+    context,
+  });
+  return {
+    text: data.text as string,
+    sources: readSources(data.sources),
+    partial: data.partial === true,
+    groundingFallback: data.groundingFallback === true,
+    incompleteReason: typeof data.incompleteReason === 'string' ? data.incompleteReason : undefined,
+  };
+}
+
+export async function requestCompassAnalysis(
+  messages: ChachMessage[],
+  language: 'ru' | 'kk' | 'en',
+  context: ChachContext,
+  onTrace?: (event: ChachTraceEvent) => void,
+): Promise<ChachTextResult> {
+  const data = await requestChachResponse(messages, language, onTrace, {
+    action: 'compass_analysis',
     context,
   });
   return {

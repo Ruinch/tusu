@@ -26,6 +26,7 @@ export function buildAdmissionsAiContext(
   const compactRecommendations = selectedRecommendations.map((recommendation) => {
     const localizedUniversity = getLocalizedUniversityData(recommendation.university, language);
     const sourceCheckedForTargetCycle = hasTargetCycleEvidence(recommendation, profile.targetYear);
+    const tvetPathway = recommendation.tvetPathway;
     return {
       id: recommendation.university.id,
       university: recommendation.university.name,
@@ -42,6 +43,18 @@ export function buildAdmissionsAiContext(
         ? 'source_checked_for_target_cycle'
         : 'planning_only_verify_at_source',
       chanceCategory: sourceCheckedForTargetCycle ? recommendation.chanceCategory : undefined,
+      tvetPathway: tvetPathway ? {
+        routeStatus: tvetPathway.routeStatus,
+        relatedness: tvetPathway.relatedness,
+        programmeGroup: tvetPathway.programmeGroup,
+        studyMode: tvetPathway.studyMode,
+        routeTitle: compactText(tvetPathway.title, 240),
+        summary: compactText(tvetPathway.summary, 600),
+        requiredTvetUntScore: tvetPathway.requiredTvetUntScore,
+        selectionSteps: tvetPathway.selectionSteps.slice(0, 4).map(item => compactText(item, 300)),
+        languageBenefit: compactText(tvetPathway.languageBenefit, 400),
+        sourceCycle: tvetPathway.sourceCycle,
+      } : undefined,
       tuitionUsdPerYear: sourceCheckedForTargetCycle ? recommendation.university.tuitionUsdPerYear : undefined,
       livingCostUsdPerYear: sourceCheckedForTargetCycle ? recommendation.university.livingCostUsdPerYear : undefined,
       scholarship: sourceCheckedForTargetCycle ? recommendation.university.scholarshipName : undefined,
@@ -58,9 +71,9 @@ export function buildAdmissionsAiContext(
         minSat: sourceCheckedForTargetCycle ? recommendation.university.minSat : undefined,
         minEnt: sourceCheckedForTargetCycle ? recommendation.university.minEnt : undefined,
       },
-      fitReasons: (sourceCheckedForTargetCycle ? recommendation.whyItFits.points : []).slice(0, 3)
+      fitReasons: (sourceCheckedForTargetCycle || tvetPathway ? recommendation.whyItFits.points : []).slice(0, 3)
         .map((item) => compactText(item, 300)).filter((item): item is string => Boolean(item)),
-      risks: (sourceCheckedForTargetCycle ? recommendation.risksAndBottlenecks : []).slice(0, 3)
+      risks: (sourceCheckedForTargetCycle || tvetPathway ? recommendation.risksAndBottlenecks : []).slice(0, 3)
         .map((item) => compactText(item, 300)).filter((item): item is string => Boolean(item)),
     };
   });
@@ -72,8 +85,10 @@ export function buildAdmissionsAiContext(
       : 'источник о поступлении';
   const officialSources = selectedRecommendations.map((recommendation) => ({
     title: `${recommendation.university.name} — ${admissionsSourceLabel}`,
-    url: recommendation.university.officialSourceUrl,
-    excerpt: hasTargetCycleEvidence(recommendation, profile.targetYear)
+    url: recommendation.tvetPathway?.sourceUrl ?? recommendation.university.officialSourceUrl,
+    excerpt: recommendation.tvetPathway
+      ? `Published/verification route context for TVET applicants: ${recommendation.tvetPathway.sourceLabel}. Exact diploma relatedness still requires university confirmation.`
+      : hasTargetCycleEvidence(recommendation, profile.targetYear)
       ? 'The catalogue fields supplied to AI were source-checked for the applicant target cycle.'
       : 'Planning catalogue link only. Numeric requirements, costs, funding and deadlines are not supplied as facts for this target cycle.',
     authority: 'institution' as const,
@@ -120,6 +135,8 @@ export function buildAdmissionsAiContext(
       level: profile.level,
       educationGoal: profile.educationGoal,
       universityRouteVariant: profile.universityRouteVariant,
+      tvetField: profile.tvetField,
+      tvetSpecialty: compactText(profile.tvetSpecialty, 160),
       collegeFundingIntent: profile.collegeFundingIntent,
       targetYear: profile.targetYear,
       fields: profile.fields,

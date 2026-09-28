@@ -26,6 +26,7 @@ import {
 import {
   isSupabaseConfigured,
   requestChach,
+  requestCompassAnalysis,
   requestDocumentReview,
   saveUserProfile,
   storeSession,
@@ -48,8 +49,7 @@ import {
   readThinkingType,
 } from '../../utils/discoveryProfile';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
-import { assessmentDimensionCopy, BIG_FIVE_DIMENSIONS } from '../../data/discoveryAssessments';
-import { buildBigFiveInsights, buildCombinedInsights, buildRiasecInsights } from '../../utils/discoveryInterpretation';
+import { buildCompassAiSignals, getBigFiveProfileLabel, getRiasecProfileLabel } from '../../utils/compassAnalysis';
 
 type Account = {
   firstName: string;
@@ -61,6 +61,7 @@ type Account = {
 };
 
 type ChatUiMessage = ChachMessage & { sources?: ChachTextResult['sources']; isError?: boolean };
+type ChatRequestMode = 'contextual_chat' | 'compass_analysis';
 
 type Portfolio = {
   cvText: string;
@@ -401,6 +402,7 @@ export const AccountHub: React.FC = () => {
   const [messages, setMessages] = useState<ChatUiMessage[]>([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [question, setQuestion] = useState('');
+  const [chatRequestMode, setChatRequestMode] = useState<ChatRequestMode>('contextual_chat');
   const [loading, setLoading] = useState(false);
   const [cvReview, setCvReview] = useState<DocumentReviewResult | null>(null);
   const [cvReviewLoading, setCvReviewLoading] = useState(false);
@@ -409,22 +411,10 @@ export const AccountHub: React.FC = () => {
   const [passwordDraft, setPasswordDraft] = useState('');
 
   const primaryCareer = careerSignal?.primary ?? career;
-  const dimensionCopy = assessmentDimensionCopy[language];
-  const personalityInsights = thinkingProfile
-    ? buildBigFiveInsights(thinkingProfile, language).slice(0, 4).map(item => `${item.title}: ${item.text}`).join(' ')
-    : undefined;
-  const interestInsights = riasecProfile
-    ? buildRiasecInsights(riasecProfile, language).slice(0, 4).map(item => `${item.title}: ${item.text}`).join(' ')
-    : undefined;
-  const combinedInsights = thinkingProfile && riasecProfile
-    ? buildCombinedInsights(thinkingProfile, riasecProfile, language).slice(0, 3).map(item => `${item.title}: ${item.text}`).join(' ')
-    : undefined;
-  const personalityContext = thinkingProfile
-    ? `Big Five: ${BIG_FIVE_DIMENSIONS.map(dimension => `${({ openness: 'O', conscientiousness: 'C', extraversion: 'E', agreeableness: 'A', emotionalStability: 'ES' })[dimension]} ${thinkingProfile.scores[dimension]}`).join(', ')}. ${personalityInsights ?? ''}${combinedInsights ? ` Combined reading: ${combinedInsights}` : ''} Self-report guidance profile; not a diagnosis or ability score.`
-    : undefined;
-  const careerContext = riasecProfile
-    ? `RIASEC${riasecProfile.code ? ` ${riasecProfile.code}` : ' (balanced cluster without an unambiguous three-letter code)'}: ${riasecProfile.ranking.map(dimension => `${dimensionCopy.riasec[dimension].code} ${riasecProfile.scores[dimension]}`).join(', ')}. ${interestInsights ?? ''} Interest profile; not an ability score.`
-    : primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined;
+  const compassSignals = buildCompassAiSignals(thinkingProfile, riasecProfile, language);
+  const personalityContext = compassSignals.personality;
+  const careerContext = compassSignals.career
+    ?? (primaryCareer ? accountContent[language].careerTracks[primaryCareer] : undefined);
 
   const admissionsAiContext = useMemo(
     () => buildAdmissionsAiContext(profile, diagnostics, recommendations, roadmapTasks, language, {
@@ -458,19 +448,19 @@ export const AccountHub: React.FC = () => {
   const portfolioPercentage = Math.round((completedPortfolioFields / PORTFOLIO_TEXT_KEYS.length) * 100);
   const mbtiDetails = mbti ? copy.mbtiInfo[mbti] : null;
   const thinkingLabel = thinkingProfile
-    ? thinkingProfile.ranking.slice(0, 2).map(dimension => dimensionCopy.bigFive[dimension].label).join(' + ')
+    ? getBigFiveProfileLabel(thinkingProfile, language)
     : mbti ? `${mbti}${mbtiDetails?.title ? ` · ${mbtiDetails.title}` : ''}` : null;
   const careerLabel = riasecProfile
-    ? riasecProfile.code
-      ? `${riasecProfile.code} · ${dimensionCopy.riasec[riasecProfile.ranking[0]].label}`
-      : `${language === 'kk' ? 'Теңгерімді профиль' : language === 'en' ? 'Balanced profile' : 'Сбалансированный профиль'} · ${riasecProfile.ranking.slice(0, 2).map(dimension => dimensionCopy.riasec[dimension].label).join(' + ')}`
+    ? getRiasecProfileLabel(riasecProfile, language)
     : primaryCareer ? copy.careerTracks[primaryCareer] : null;
-  const secondaryCareerLabel = riasecProfile
-    ? dimensionCopy.riasec[riasecProfile.ranking[1]].label
-    : careerSignal?.secondary && careerSignal.secondary !== primaryCareer
+  const secondaryCareerLabel = !riasecProfile && careerSignal?.secondary && careerSignal.secondary !== primaryCareer
       ? copy.careerTracks[careerSignal.secondary]
       : null;
-  const returnToHub = () => setView(account ? 'hub' : 'auth');
+  const returnToHub = () => {
+    setQuestion('');
+    setChatRequestMode('contextual_chat');
+    setView(account ? 'hub' : 'auth');
+  };
 
   useEffect(() => {
     if (view === 'chat') chatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -501,16 +491,29 @@ export const AccountHub: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const openHub = () => { setPasswordDraft(''); setView(account ? 'hub' : 'auth'); };
-    const openLogin = () => { setPasswordDraft(''); setView('login'); };
+    const openHub = () => {
+      setPasswordDraft('');
+      setQuestion('');
+      setChatRequestMode('contextual_chat');
+      setView(account ? 'hub' : 'auth');
+    };
+    const openLogin = () => {
+      setPasswordDraft('');
+      setQuestion('');
+      setChatRequestMode('contextual_chat');
+      setView('login');
+    };
     const openChach = (event: Event) => {
-      const prompt = (event as CustomEvent<{ prompt?: unknown }>).detail?.prompt;
+      const detail = (event as CustomEvent<{ prompt?: unknown; action?: unknown }>).detail;
+      const prompt = detail?.prompt;
       if (typeof prompt === 'string') setQuestion(prompt.trim().slice(0, 2000));
+      setChatRequestMode(detail?.action === 'compass_analysis' ? 'compass_analysis' : 'contextual_chat');
       setView('chat');
     };
     const clearRouteConversation = () => {
       setMessages([]);
       setQuestion('');
+      setChatRequestMode('contextual_chat');
       setCvReview(null);
       setCvReviewError(null);
     };
@@ -621,17 +624,26 @@ export const AccountHub: React.FC = () => {
     if (!text || loading) return;
     setQuestion('');
     const nextMessages: ChatUiMessage[] = [...visibleMessages, { role: 'user', text }];
+    const requestMessages = chatRequestMode === 'compass_analysis'
+      ? [{ role: 'user' as const, text }]
+      : nextMessages
+        .filter(message => !message.isError)
+        .map(({ role, text: messageText }) => ({ role, text: messageText }));
     setMessages(nextMessages);
     setLoading(true);
     try {
-      const answer = await requestChach(
-        nextMessages
-          .filter(message => !message.isError)
-          .map(({ role, text: messageText }) => ({ role, text: messageText })),
-        language,
-        undefined,
-        admissionsAiContext,
-      );
+      const answer = chatRequestMode === 'compass_analysis'
+        ? await requestCompassAnalysis(
+          requestMessages,
+          language,
+          admissionsAiContext,
+        )
+        : await requestChach(
+          requestMessages,
+          language,
+          undefined,
+          admissionsAiContext,
+        );
       setMessages([...nextMessages, { role: 'assistant', text: answer.text, sources: answer.sources }]);
     } catch (error) {
       setMessages([...nextMessages, {
@@ -640,6 +652,7 @@ export const AccountHub: React.FC = () => {
         isError: true,
       }]);
     } finally {
+      setChatRequestMode('contextual_chat');
       setLoading(false);
     }
   };
@@ -743,7 +756,13 @@ export const AccountHub: React.FC = () => {
                   [MessageCircle, copy.botSection, 'chat'],
                   [BriefcaseBusiness, copy.portfolio, 'profile'],
                 ].map(([Icon, label, destination]) => (
-                  <button key={String(destination)} type="button" onClick={() => setView(destination as AccountView)} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[11px] leading-tight transition lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
+                  <button key={String(destination)} type="button" onClick={() => {
+                    if (destination === 'chat') {
+                      setQuestion('');
+                      setChatRequestMode('contextual_chat');
+                    }
+                    setView(destination as AccountView);
+                  }} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[11px] leading-tight transition lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
                     <Icon className="h-4 w-4 shrink-0" /><span className="line-clamp-2">{String(label)}</span>
                   </button>
                 ))}
@@ -915,7 +934,11 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'chat' && (
-        <Modal onClose={() => setView(null)}>
+        <Modal onClose={() => {
+          setQuestion('');
+          setChatRequestMode('contextual_chat');
+          setView(null);
+        }}>
           <div className="flex h-full min-h-0 flex-col">
           {account && <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 hover:text-white">
             <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}

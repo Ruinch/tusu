@@ -28,9 +28,10 @@ const THEME_STORAGE_KEY = 'tysu_theme_v1';
 const MainContent: React.FC = () => {
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
   const hasRoute = isEducationRouteComplete(profile);
-  const usesAlternativeAdmissionsFlow = (profile.educationGoal ?? 'university') !== 'university'
-    || ((profile.level === 'college_student' || profile.level === 'college_graduate')
-      && (profile.universityRouteVariant ?? 'full') !== 'full');
+  // University applicants coming from college use the real university
+  // recommendation and comparison screens. Only college/Grade 9 decisions use
+  // the alternative institution flow.
+  const usesAlternativeAdmissionsFlow = (profile.educationGoal ?? 'university') !== 'university';
 
   return (
     <main className="flex-1 w-full flex flex-col">

@@ -56,6 +56,10 @@ export interface UserProfile {
   educationGoal?: EducationGoal;
   /** Used for applicants coming from technical/vocational or post-secondary education. */
   universityRouteVariant?: UniversityRouteVariant;
+  /** Broad field of the current/finished TVET diploma. Used only for a preliminary relatedness check. */
+  tvetField?: StudyField;
+  /** Applicant-entered diploma specialty or qualification. The university remains the source of truth. */
+  tvetSpecialty?: string;
   collegeFundingIntent?: CollegeFundingIntent;
   targetYear: number; // e.g. 2026, 2027
   fields: StudyField[];
@@ -112,6 +116,26 @@ export interface ScoredCollegePathway {
 export type RecommendationTier = 'dream' | 'target' | 'safety';
 export type ChanceCategory = 'requirements_met' | 'requirements_missing' | 'competition_uncertain';
 
+export type TvetRouteStatus = 'source_backed' | 'institution_check' | 'full_route_only';
+export type TvetRelatedness = 'preliminary_match' | 'unknown' | 'different_field';
+
+export interface TvetAdmissionAssessment {
+  /** Whether an institution-specific after-college route is published. This is not an admission decision. */
+  routeStatus: TvetRouteStatus;
+  /** A broad-field pre-check only; exact diploma/programme relatedness must be confirmed by the university. */
+  relatedness: TvetRelatedness;
+  programmeGroup?: string;
+  requiredTvetUntScore?: number;
+  studyMode: 'shortened' | 'full' | 'to_confirm';
+  title: string;
+  summary: string;
+  selectionSteps: string[];
+  languageBenefit?: string;
+  sourceLabel: string;
+  sourceUrl: string;
+  sourceCycle: number;
+}
+
 export interface UniversityProgram {
   id: string;
   name: string;
@@ -166,6 +190,8 @@ export interface ScoredRecommendation {
   };
   risksAndBottlenecks: string[];
   scholarshipOpportunities: string[];
+  /** Present for applicants entering a Kazakhstan university after TVET/college. */
+  tvetPathway?: TvetAdmissionAssessment;
 }
 
 export interface DiagnosticReport {

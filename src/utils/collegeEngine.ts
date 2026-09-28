@@ -1,6 +1,6 @@
 import { COLLEGE_PATHWAYS } from '../data/collegePathways.js';
 import type { AppLanguage } from '../i18n/messages.js';
-import type { CollegeAdmissionRule, DiagnosticReport, ScoredCollegePathway, UserProfile } from '../types/index.js';
+import type { CollegeAdmissionRule, DiagnosticReport, ScoredCollegePathway, ScoredRecommendation, UserProfile } from '../types/index.js';
 
 const copy = {
   ru: {
@@ -83,14 +83,57 @@ export function generateGrade9DecisionDiagnostics(profile: UserProfile, language
   return { summary: localized.summary, educationalGoal: localized.goal, strengths: localized.strengths, limitations: localized.limits, readinessScore: Math.round(45 + Math.min(30, profile.fields.length * 6)), recommendedStrategy: localized.strategy };
 }
 
-export function generateTipoDiagnostics(profile: UserProfile, language: AppLanguage): DiagnosticReport {
+export function generateTipoDiagnostics(profile: UserProfile, language: AppLanguage, recommendations: ScoredRecommendation[] = []): DiagnosticReport {
   const route = profile.universityRouteVariant ?? 'full';
   const localized = {
     ru: { summary: route === 'shortened_grant' ? 'Выбран родственный сокращённый маршрут с конкурсом на государственный грант и отдельным ЕНТ ТиПО.' : 'Выбран платный сокращённый маршрут через правила и приёмную комиссию конкретного вуза.', goal: 'Подтвердить родственность диплома ТиПО и программы вуза до подготовки к экзаменам или оплаты', strengths: ['Диплом ТиПО даёт профессиональную базу', 'Сокращённый срок может уменьшить повторение изученного'], limitations: ['Не каждая программа признаётся родственной', 'Срок и внутренние испытания определяет вуз', 'Каталог не должен автоматически обещать сокращённый срок'], strategy: route === 'shortened_grant' ? 'Сначала подтвердите родственную группу программ, затем выберите две дисциплины ЕНТ и проверьте порог выбранного вуза.' : 'Запросите у 2–4 вузов письменные правила: родственность, срок, внутреннее испытание, стоимость и даты.' },
     kk: { summary: route === 'shortened_grant' ? 'Мемлекеттік грант конкурсы және бөлек ТжКБ ҰБТ-сы бар туыстас қысқартылған бағыт таңдалды.' : 'Нақты ЖОО ережесі мен қабылдау комиссиясы арқылы ақылы қысқартылған бағыт таңдалды.', goal: 'Емтиханға немесе төлемге дейін ТжКБ дипломы мен ЖОО бағдарламасының туыстығын растау', strengths: ['ТжКБ дипломы кәсіби база береді', 'Қысқартылған мерзім оқылған материалды қайталауды азайтуы мүмкін'], limitations: ['Әр бағдарлама туыстас болып саналмайды', 'Мерзім мен ішкі сынақты ЖОО анықтайды', 'Каталог қысқартылған мерзімді автоматты түрде уәде етпеуі керек'], strategy: route === 'shortened_grant' ? 'Алдымен туыстас бағдарлама тобын растаңыз, кейін ҰБТ-ның екі пәнін және ЖОО шегін тексеріңіз.' : '2–4 ЖОО-дан туыстық, мерзім, ішкі сынақ, құн және күндер туралы жазбаша ереже сұраңыз.' },
     en: { summary: route === 'shortened_grant' ? 'A related shortened route with a state-grant competition and separate TVET UNT has been selected.' : 'A paid shortened route through university-specific rules and its admissions office has been selected.', goal: 'Confirm that the TVET diploma and university programme are related before preparing for tests or paying', strengths: ['The TVET diploma provides a professional foundation', 'Shortened study can reduce repetition of prior learning'], limitations: ['Not every programme is recognised as related', 'The university controls duration and internal selection', 'A catalogue must not automatically promise shortened study'], strategy: route === 'shortened_grant' ? 'Confirm the related programme group first, then choose the two UNT disciplines and verify the university threshold.' : 'Ask two to four universities for written rules covering relatedness, duration, internal tests, fees and dates.' },
   }[language];
-  return { ...localized, educationalGoal: localized.goal, readinessScore: profile.fields.length ? 62 : 42, recommendedStrategy: localized.strategy };
+  const sourceBacked = recommendations.filter(item => item.tvetPathway?.routeStatus === 'source_backed').length;
+  const extra = language === 'kk' ? {
+    diploma: 'Колледж дипломының бағыты профильде көрсетілген',
+    candidates: `${recommendations.length} ЖОО бағдарламасы алдын ала shortlist-ке енгізілді`,
+    sourced: `${sourceBacked} маршрут ЖОО-ның ресми парағымен расталған`,
+    missingDiploma: 'Диплом бағытынсыз туыстықты алдын ала бағалау мүмкін емес',
+    sourceGap: 'Көп ЖОО үшін қысқартылған маршрутты қабылдау комиссиясынан жазбаша растау керек',
+    ielts: 'IELTS нәтижесі тілдік артықшылықтар мен босатуларды тексеруге қосылды',
+  } : language === 'en' ? {
+    diploma: 'The college diploma field is recorded in the profile',
+    candidates: `${recommendations.length} university programmes are in the preliminary shortlist`,
+    sourced: `${sourceBacked} route records are backed by an official university page`,
+    missingDiploma: 'Without the diploma field, relatedness cannot be assessed even preliminarily',
+    sourceGap: 'Most shortened routes still need written confirmation from the university admissions office',
+    ielts: 'The IELTS result is included when checking language requirements and exemptions',
+  } : {
+    diploma: 'Направление диплома колледжа зафиксировано в профиле',
+    candidates: `${recommendations.length} программ вузов вошли в предварительный shortlist`,
+    sourced: `${sourceBacked} маршрутов подтверждены официальной страницей вуза`,
+    missingDiploma: 'Без направления диплома нельзя даже предварительно оценить родственность',
+    sourceGap: 'Для большинства вузов сокращённый маршрут нужно письменно подтвердить у приёмной комиссии',
+    ielts: 'Результат IELTS включён в проверку языковых требований и освобождений',
+  };
+  const strengths = [
+    ...localized.strengths,
+    ...(profile.tvetField ? [extra.diploma] : []),
+    ...(recommendations.length ? [extra.candidates] : []),
+    ...(sourceBacked ? [extra.sourced] : []),
+    ...(profile.ielts ? [extra.ielts] : []),
+  ];
+  const limitations = [
+    ...localized.limitations,
+    ...(!profile.tvetField ? [extra.missingDiploma] : []),
+    ...(recommendations.length > sourceBacked ? [extra.sourceGap] : []),
+  ];
+  let readinessScore = 35;
+  if (profile.fields.length) readinessScore += 10;
+  if (profile.tvetField) readinessScore += 15;
+  if (profile.tvetSpecialty?.trim()) readinessScore += 5;
+  if (recommendations.length) readinessScore += 5;
+  if (sourceBacked) readinessScore += 10;
+  if (route === 'shortened_grant' && profile.tvetUntScore !== null && profile.tvetUntScore !== undefined) readinessScore += 10;
+  if (profile.ielts) readinessScore += 5;
+  return { ...localized, strengths, limitations, educationalGoal: localized.goal, readinessScore: Math.min(90, readinessScore), recommendedStrategy: localized.strategy };
 }
 
 export function generateCollegeDiagnostics(profile: UserProfile, recommendations: ScoredCollegePathway[], language: AppLanguage): DiagnosticReport {

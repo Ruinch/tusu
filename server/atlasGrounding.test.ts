@@ -87,6 +87,33 @@ test('does not send applicant profile data to Atlas', async () => {
   }
 });
 
+test('keeps focused Compass analysis independent from Atlas web lookups', async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = false;
+  globalThis.fetch = async () => {
+    requested = true;
+    return Response.json({ results: [] });
+  };
+  const context: SafeContext = {
+    profile: { personalization: { personality: 'Big Five self-report data' } },
+    recommendations: [{ university: 'Nazarbayev University' }],
+  };
+  try {
+    const grounded = await withAtlasGrounding(
+      context,
+      'compass_analysis',
+      [{ role: 'user', text: 'Review my Compass profile.' }],
+      'en',
+      {},
+      'https://tysu.kz',
+    );
+    assert.equal(requested, false);
+    assert.equal(grounded, context);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('prefers the public request origin over protected Vercel and local override URLs', async () => {
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];

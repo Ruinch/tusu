@@ -5,7 +5,7 @@ import { ChanceCategory, RecommendationTier, TargetCountry } from '../../types';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { getAdmissionRoute } from '../../utils/admissionRoute';
 import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
-import { countryLabels, formatDate, getLocalizedUniversityData } from '../../i18n/localizedData';
+import { countryLabels, formatDate, getLocalizedUniversityData, studyFieldLabels } from '../../i18n/localizedData';
 import { WhatIfSimulator } from '../recommendations/WhatIfSimulator';
 import {
   ExternalLink,
@@ -38,6 +38,9 @@ const STAGE4_COPY = {
     inComparison: 'В сравнении', addComparison: 'Добавить к сравнению', essayGuide: 'Гид по эссе', officialRules: 'Официальные правила приёма',
     loadMore: (count: number, left: number) => `Показать ещё ${count} из ${left}`, back: 'Назад к диагностике', forward: 'Сравнение вариантов (этап 5)',
     scholarship: { full: 'Полное финансирование', partial: 'Частичное финансирование', competitive: 'Конкурсное финансирование' },
+    tvetTitle: 'Вузы после колледжа — по реальным маршрутам', tvetDescription: 'Сначала TYSU сопоставляет направление диплома, затем отделяет опубликованные маршруты от тех, которые нужно подтвердить у приёмной комиссии.', tvetNotProbability: 'Индекс показывает соответствие профиля, а не вероятность зачисления. Минимальный порог не гарантирует грант.',
+    tvetStatus: { source_backed: 'Маршрут опубликован вузом', institution_check: 'Нужно подтверждение вуза', full_route_only: 'Полный маршрут безопаснее' },
+    diplomaDirection: 'Направление диплома', programmeGroup: 'Группа программы', routeSteps: 'Порядок поступления', routeSource: 'Источник маршрута', unknown: 'не указано',
   },
   kk: {
     code: '04 / БАҒДАРЛАМА ТАҢДАУ', mode: 'СӘЙКЕСТІК МАТРИЦАСЫ', type: 'Санат:', selectedSuffix: 'таңдалды',
@@ -50,6 +53,9 @@ const STAGE4_COPY = {
     inComparison: 'Салыстыруда', addComparison: 'Салыстыруға қосу', essayGuide: 'Эссе нұсқаулығы', officialRules: 'Ресми қабылдау ережелері',
     loadMore: (count: number, left: number) => `Тағы ${count} көрсету, қалғаны ${left}`, back: 'Диагностикаға оралу', forward: 'Нұсқаларды салыстыру (5-қадам)',
     scholarship: { full: 'Толық қаржыландыру', partial: 'Ішінара қаржыландыру', competitive: 'Конкурстық қаржыландыру' },
+    tvetTitle: 'Колледжден кейінгі ЖОО — нақты маршруттар бойынша', tvetDescription: 'TYSU алдымен диплом бағытын сәйкестендіреді, содан кейін жарияланған маршруттарды ЖОО-дан растауды қажет ететін нұсқалардан бөледі.', tvetNotProbability: 'Индекс профиль сәйкестігін көрсетеді, түсу ықтималдығын емес. Ең төменгі шек грантқа кепілдік бермейді.',
+    tvetStatus: { source_backed: 'Маршрутты ЖОО жариялаған', institution_check: 'ЖОО растауы қажет', full_route_only: 'Толық бағыт қауіпсіздеу' },
+    diplomaDirection: 'Диплом бағыты', programmeGroup: 'Бағдарлама тобы', routeSteps: 'Қабылдау тәртібі', routeSource: 'Маршрут дереккөзі', unknown: 'көрсетілмеген',
   },
   en: {
     code: '04 / PROGRAMME SELECTION', mode: 'FIT MATRIX', type: 'Type:', selectedSuffix: 'selected',
@@ -62,6 +68,9 @@ const STAGE4_COPY = {
     inComparison: 'In comparison', addComparison: 'Add to comparison', essayGuide: 'Essay guide', officialRules: 'Official admission rules',
     loadMore: (count: number, left: number) => `Show ${count} more of ${left}`, back: 'Back to diagnostics', forward: 'Compare options (Step 5)',
     scholarship: { full: 'Full funding', partial: 'Partial funding', competitive: 'Competitive funding' },
+    tvetTitle: 'University after college — route by route', tvetDescription: 'TYSU first checks the broad diploma field, then separates published pathways from options that still need written confirmation from admissions.', tvetNotProbability: 'The index measures profile fit, not admission probability. Meeting a minimum never guarantees a grant.',
+    tvetStatus: { source_backed: 'Route published by university', institution_check: 'University confirmation needed', full_route_only: 'Full route is safer' },
+    diplomaDirection: 'Diploma field', programmeGroup: 'Programme group', routeSteps: 'Admission steps', routeSource: 'Route source', unknown: 'not provided',
   },
 } satisfies Record<AppLanguage, Record<string, unknown>>;
 
@@ -96,6 +105,8 @@ export const Stage4Recommendations: React.FC = () => {
   const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>('all');
   const [expandedUniId, setExpandedUniId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(recommendationBatchSize);
+  const isTipoRoute = (profile.level === 'college_student' || profile.level === 'college_graduate')
+    && (profile.universityRouteVariant ?? 'full') !== 'full';
 
   const filteredRecommendations = recommendations.filter(rec => {
     const matchesTier = activeTierFilter === 'all' || rec.tier === activeTierFilter;
@@ -160,10 +171,25 @@ export const Stage4Recommendations: React.FC = () => {
         )}
       </div>
 
-      <WhatIfSimulator profile={profile} recommendations={recommendations} language={language} />
+      {isTipoRoute && <section className="rounded-2xl border border-sky-900/70 bg-sky-950/15 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-3xl">
+            <h2 className="text-lg font-bold text-sky-100">{copy.tvetTitle}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-300">{copy.tvetDescription}</p>
+          </div>
+          <div className="shrink-0 rounded-xl border border-sky-900 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-300">
+            <span className="text-zinc-500">{copy.diplomaDirection}: </span>
+            <span className="font-semibold text-zinc-100">{profile.tvetField ? studyFieldLabels[language][profile.tvetField] : copy.unknown}</span>
+          </div>
+        </div>
+        {profile.tvetSpecialty && <p className="mt-3 text-xs text-zinc-400">{profile.tvetSpecialty}</p>}
+        <p className="mt-3 text-[11px] leading-relaxed text-amber-300">{copy.tvetNotProbability}</p>
+      </section>}
+
+      {!isTipoRoute && <WhatIfSimulator profile={profile} recommendations={recommendations} language={language} />}
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
+      {!isTipoRoute && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
         {/* Tier Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <span className="text-xs text-zinc-400 mr-1 font-mono">{copy.type}</span>
@@ -194,7 +220,7 @@ export const Stage4Recommendations: React.FC = () => {
             {COUNTRY_FILTER_OPTIONS.map((id) => <option key={id} value={id}>{countryLabels[language][id]}{profile.targetCountries.includes(id) ? ` · ${copy.selectedSuffix}` : ''}</option>)}
           </select>
         </div>
-      </div>
+      </div>}
 
       {/* Compact catalogue: details are opened only for the programme the user is studying. */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -224,7 +250,9 @@ export const Stage4Recommendations: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-lg text-white">{uni.name}</h3>
                     <span className="text-xs text-zinc-400">({uni.nativeName})</span>
-                    {getTierBadge(rec.tier)}
+                    {rec.tvetPathway
+                      ? <span className={`rounded border px-2.5 py-0.5 text-[11px] font-mono font-medium ${rec.tvetPathway.routeStatus === 'source_backed' ? 'border-emerald-800/70 bg-emerald-950/40 text-emerald-300' : rec.tvetPathway.routeStatus === 'full_route_only' ? 'border-amber-800/70 bg-amber-950/30 text-amber-300' : 'border-sky-800/70 bg-sky-950/30 text-sky-300'}`}>{copy.tvetStatus[rec.tvetPathway.routeStatus]}</span>
+                      : getTierBadge(rec.tier)}
                   </div>
                   <div className="text-xs font-semibold text-zinc-300">
                     {localizedUniversity.programName}
@@ -234,7 +262,7 @@ export const Stage4Recommendations: React.FC = () => {
                     <span>•</span>
                     <span>{localizedUniversity.language}</span>
                     <span>•</span>
-                    <span>{sourceCheckedForTargetCycle ? copy.verifiedProgramme : evidenceCopy.planning}</span>
+                    <span>{rec.tvetPathway ? rec.tvetPathway.sourceLabel : sourceCheckedForTargetCycle ? copy.verifiedProgramme : evidenceCopy.planning}</span>
                   </div>
                 </div>
 
@@ -261,13 +289,13 @@ export const Stage4Recommendations: React.FC = () => {
                   </button>
                   <div className="hidden rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:block">
                     <div className="text-[11px] text-zinc-400 font-mono">
-                      {copy.requirementStatus} <span className="text-zinc-200 font-medium">{copy.chance[rec.chanceCategory as ChanceCategory]}</span>
+                      {copy.requirementStatus} <span className="text-zinc-200 font-medium">{rec.tvetPathway ? copy.tvetStatus[rec.tvetPathway.routeStatus] : copy.chance[rec.chanceCategory as ChanceCategory]}</span>
                     </div>
                   </div>
                 </div>
                 <div className="shrink-0 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:hidden">
                   <div className="text-[11px] text-zinc-400 font-mono">
-                    {copy.requirementStatus} <span className="text-zinc-200 font-medium">{copy.chance[rec.chanceCategory as ChanceCategory]}</span>
+                    {copy.requirementStatus} <span className="text-zinc-200 font-medium">{rec.tvetPathway ? copy.tvetStatus[rec.tvetPathway.routeStatus] : copy.chance[rec.chanceCategory as ChanceCategory]}</span>
                   </div>
                 </div>
               </div>
@@ -277,14 +305,17 @@ export const Stage4Recommendations: React.FC = () => {
                 <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                   <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-1.5">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{copy.applicationRoute}</div>
-                    <div className="text-sm font-semibold text-zinc-100">{admissionRoute.title}</div>
-                    <p className="text-xs leading-relaxed text-zinc-400">{admissionRoute.steps}</p>
-                    <p className="text-[11px] leading-relaxed text-amber-300">{admissionRoute.disclaimer}</p>
+                    <div className="text-sm font-semibold text-zinc-100">{rec.tvetPathway?.title ?? admissionRoute.title}</div>
+                    <p className="text-xs leading-relaxed text-zinc-400">{rec.tvetPathway?.summary ?? admissionRoute.steps}</p>
+                    {rec.tvetPathway ? <>
+                      {rec.tvetPathway.programmeGroup && <p className="text-[11px] text-sky-300"><span className="text-zinc-500">{copy.programmeGroup}: </span>{rec.tvetPathway.programmeGroup}</p>}
+                      <a href={rec.tvetPathway.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200">{copy.routeSource}: {rec.tvetPathway.sourceLabel}<ExternalLink className="h-3 w-3" /></a>
+                    </> : <p className="text-[11px] leading-relaxed text-amber-300">{admissionRoute.disclaimer}</p>}
                   </div>
                   <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{copy.nextActions}</div>
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{rec.tvetPathway ? copy.routeSteps : copy.nextActions}</div>
                     <ul className="mt-2 space-y-1.5 text-xs text-zinc-300">
-                      {rec.risksAndBottlenecks.slice(0, 3).map((risk, index) => <li key={index} className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />{risk}</li>)}
+                      {(rec.tvetPathway?.selectionSteps ?? rec.risksAndBottlenecks.slice(0, 3)).map((step, index) => <li key={index} className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />{step}</li>)}
                     </ul>
                   </div>
                 </div>
@@ -350,12 +381,14 @@ export const Stage4Recommendations: React.FC = () => {
                       <span>{copy.tests}</span>
                     </div>
                     <div className="font-semibold text-zinc-100">
-                      {sourceCheckedForTargetCycle
+                      {rec.tvetPathway
+                        ? <>{rec.tvetPathway.requiredTvetUntScore !== undefined ? `${language === 'en' ? 'TVET UNT' : language === 'kk' ? 'ТжКБ ҰБТ' : 'ЕНТ ТиПО'} ${rec.tvetPathway.requiredTvetUntScore}/70` : copy.tvetStatus[rec.tvetPathway.routeStatus]}</>
+                        : sourceCheckedForTargetCycle
                         ? <>{uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : copy.noLanguageTest} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${uni.minEnt}+` : ''}</>
                         : evidenceCopy.noNumbers}
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
-                      {sourceCheckedForTargetCycle ? <>{copy.minGpa} {uni.minGpa}</> : evidenceCopy.verify}
+                      {rec.tvetPathway?.languageBenefit ?? (sourceCheckedForTargetCycle ? <>{copy.minGpa} {uni.minGpa}</> : evidenceCopy.verify)}
                     </div>
                   </div>
 

@@ -24,6 +24,7 @@ import {
 } from '../../data/discoveryAssessments';
 import { scoreBigFive, scoreRiasec, type BigFiveProfile, type RiasecProfile } from '../../utils/discoveryScoring';
 import { buildBigFiveInsights, buildCombinedInsights, buildRiasecInsights, type DiscoveryInsight } from '../../utils/discoveryInterpretation';
+import { buildCompassAnalysisPrompt, getBigFiveProfileLabel, getRiasecProfileLabel } from '../../utils/compassAnalysis';
 import {
   DISCOVERY_CHANGED_EVENT,
   readCareerSignalProfile,
@@ -48,7 +49,7 @@ const discoveryCopy = {
     careerSubtitle: 'Оценивайте только интерес к деятельности — независимо от зарплаты, престижа, оценок и того, умеете ли вы это сейчас.',
     start: 'Начать', continue: 'Продолжить', completed: 'Результат сохранён', legacy: 'Есть результат старой версии — пройдите новую методику',
     combinedKicker: 'СОВМЕЩЁННЫЙ ПРОФИЛЬ', combinedTitle: 'Твой персональный компас', combinedEmpty: 'Пройди обе анкеты — Compass соединит привычный стиль поведения и профессиональные интересы в одну практическую карту.',
-    thinkingLabel: 'Психологический профиль', careerLabel: 'Профиль интересов', thinkingResultLabel: 'Профиль по пяти шкалам', careerNoCode: 'Сбалансированный профиль', detailedTitle: 'Что это говорит о вашем способе действовать', combinedDetailTitle: 'Совмещённый разбор двух анкет',
+    thinkingLabel: 'Психологический профиль', careerLabel: 'Профиль интересов', thinkingResultLabel: 'Профиль по пяти шкалам', detailedTitle: 'Что это говорит о вашем способе действовать', combinedDetailTitle: 'Совмещённый разбор двух анкет',
     programmeAction: 'При выборе программы', programmeText: 'Сопоставляй профиль не с названием профессии, а с реальными задачами, средой и форматом обучения.',
     portfolioAction: 'Проверка реальностью', portfolioText: 'Сделай два коротких проекта из ведущих направлений и сравни не успех, а устойчивый интерес к процессу.',
     chachAction: 'Для следующего шага', chachText: 'Попроси Chach сопоставить шкалы с твоим маршрутом, но не превращать их в жёсткий профессиональный вердикт.',
@@ -60,7 +61,6 @@ const discoveryCopy = {
     qualityWarning: 'Все ответы одинаковы, поэтому анкета почти не различает направления. Это допустимый результат; если вы отвечали на автомате, анкету можно пройти ещё раз.',
     qualityNeutral: 'Большая часть ответов нейтральна, поэтому различия между шкалами слабее. Результат сохранён, но практические пробы будут особенно важны.',
     qualityGood: 'Анкета заполнена полностью; шкалы рассчитаны с учётом прямых и обратных утверждений.',
-    prompt: (thinking: string, career: string) => `Разбери мой профиль Compass: Big Five — ${thinking}; интересы RIASEC — ${career}. Сопоставь его с моим маршрутом и предложи 3 небольшие учебные пробы, которые помогут проверить выводы на практике. Не трактуй шкалы как диагноз, способности или запрет на другие профессии.`,
   },
   kk: {
     kicker: 'TYSU COMPASS · ӨЗІН-ӨЗІ БАҚЫЛАУ ПРОФИЛІ',
@@ -72,7 +72,7 @@ const discoveryCopy = {
     careerSubtitle: 'Жалақыны, беделді, бағаларды және қазіргі дағдыңызды есептемей, тек әрекеттің өзіне қызығушылығыңызды бағалаңыз.',
     start: 'Бастау', continue: 'Жалғастыру', completed: 'Нәтиже сақталды', legacy: 'Ескі нұсқаның нәтижесі бар — жаңа әдістемеден өтіңіз',
     combinedKicker: 'БІРІККЕН ПРОФИЛЬ', combinedTitle: 'Сіздің жеке компасыңыз', combinedEmpty: 'Екі сауалнаманы да өтіңіз — Compass әдеттегі әрекет стилі мен кәсіби қызығушылықтарды бір практикалық картаға біріктіреді.',
-    thinkingLabel: 'Психологиялық профиль', careerLabel: 'Қызығушылық профилі', thinkingResultLabel: 'Бес шкала бойынша профиль', careerNoCode: 'Теңгерімді профиль', detailedTitle: 'Бұл сіздің әрекет ету тәсіліңіз туралы не айтады', combinedDetailTitle: 'Екі сауалнаманың біріктірілген талдауы',
+    thinkingLabel: 'Психологиялық профиль', careerLabel: 'Қызығушылық профилі', thinkingResultLabel: 'Бес шкала бойынша профиль', detailedTitle: 'Бұл сіздің әрекет ету тәсіліңіз туралы не айтады', combinedDetailTitle: 'Екі сауалнаманың біріктірілген талдауы',
     programmeAction: 'Бағдарлама таңдағанда', programmeText: 'Профильді мамандық атауымен емес, нақты міндеттермен, ортамен және оқу форматымен салыстырыңыз.',
     portfolioAction: 'Тәжірибемен тексеру', portfolioText: 'Жетекші бағыттар бойынша екі шағын жоба жасап, жетістікті емес, үдеріске тұрақты қызығушылықты салыстырыңыз.',
     chachAction: 'Келесі қадам үшін', chachText: 'Chach-тан шкалаларды маршрутыңызбен салыстыруды сұраңыз, бірақ оларды қатаң кәсіби үкімге айналдырмаңыз.',
@@ -84,7 +84,6 @@ const discoveryCopy = {
     qualityWarning: 'Барлық жауап бірдей болғандықтан, сауалнама бағыттарды ажырата алмайды. Бұл қалыпты нәтиже; егер автоматты түрде жауап берген болсаңыз, қайта өтуге болады.',
     qualityNeutral: 'Жауаптардың басым бөлігі бейтарап, сондықтан шкалалар арасындағы айырма әлсіз. Нәтиже сақталды, бірақ тәжірибелік сынақтар ерекше маңызды болады.',
     qualityGood: 'Сауалнама толық толтырылды; шкалалар тікелей және кері тұжырымдарды ескеріп есептелді.',
-    prompt: (thinking: string, career: string) => `Compass профилімді талда: Big Five — ${thinking}; RIASEC қызығушылықтары — ${career}. Оны маршрутыммен салыстырып, қорытындыларды тәжірибеде тексеретін 3 шағын оқу сынағын ұсын. Шкалаларды диагноз, қабілет немесе басқа мамандықтарға тыйым ретінде түсіндірме.`,
   },
   en: {
     kicker: 'TYSU COMPASS · SELF-REPORT PROFILE',
@@ -96,7 +95,7 @@ const discoveryCopy = {
     careerSubtitle: 'Rate your interest in the activity itself, regardless of salary, prestige, grades, or whether you already have the skill.',
     start: 'Start', continue: 'Continue', completed: 'Result saved', legacy: 'An old-version result exists—complete the new method',
     combinedKicker: 'COMBINED PROFILE', combinedTitle: 'Your personal compass', combinedEmpty: 'Complete both questionnaires and Compass will connect your usual behavioural style with your vocational interests in one practical map.',
-    thinkingLabel: 'Personality profile', careerLabel: 'Interest profile', thinkingResultLabel: 'Profile across five scales', careerNoCode: 'Balanced profile', detailedTitle: 'What this says about how you tend to act', combinedDetailTitle: 'Combined interpretation of both questionnaires',
+    thinkingLabel: 'Personality profile', careerLabel: 'Interest profile', thinkingResultLabel: 'Profile across five scales', detailedTitle: 'What this says about how you tend to act', combinedDetailTitle: 'Combined interpretation of both questionnaires',
     programmeAction: 'When choosing a programme', programmeText: 'Compare the profile with real tasks, environments, and learning formats—not just degree titles.',
     portfolioAction: 'Reality check', portfolioText: 'Try two short projects from your leading areas and compare sustained interest in the process, not just performance.',
     chachAction: 'For your next move', chachText: 'Ask Chach to compare the scales with your route without turning them into a rigid career verdict.',
@@ -108,7 +107,6 @@ const discoveryCopy = {
     qualityWarning: 'Every answer is the same, so the questionnaire cannot distinguish between areas. That can be a valid result; retake it only if you answered on autopilot.',
     qualityNeutral: 'Most answers are neutral, so the differences between scales are weaker. The result is saved, but practical trials will be especially important.',
     qualityGood: 'The questionnaire is complete; scoring accounts for both direct and reverse-keyed statements.',
-    prompt: (thinking: string, career: string) => `Review my Compass profile: Big Five — ${thinking}; RIASEC interests — ${career}. Compare it with my route and suggest three small learning trials that can test the conclusions in practice. Do not treat the scales as a diagnosis, ability score, or restriction on other careers.`,
   },
 } as const;
 
@@ -136,22 +134,8 @@ function useDiscoveryResults() {
   return { thinkingProfile, riasecProfile, hasLegacyThinking, hasLegacyCareer };
 }
 
-const bigFiveLabel = (profile: BigFiveProfile, language: 'ru' | 'kk' | 'en') => (
-  profile.ranking.slice(0, 2).map(dimension => assessmentDimensionCopy[language].bigFive[dimension].label).join(' + ')
-);
-
 const riasecLabel = (profile: RiasecProfile, language: 'ru' | 'kk' | 'en') => (
-  profile.code
-    ? `${profile.code} · ${profile.ranking.slice(0, 2).map(dimension => assessmentDimensionCopy[language].riasec[dimension].label).join(' + ')}`
-    : `${discoveryCopy[language].careerNoCode} · ${profile.ranking.slice(0, 2).map(dimension => assessmentDimensionCopy[language].riasec[dimension].label).join(' + ')}`
-);
-
-const bigFiveSummary = (profile: BigFiveProfile, language: 'ru' | 'kk' | 'en') => (
-  BIG_FIVE_DIMENSIONS.map(dimension => `${assessmentDimensionCopy[language].bigFive[dimension].label} ${profile.scores[dimension]}`).join(', ')
-);
-
-const riasecSummary = (profile: RiasecProfile, language: 'ru' | 'kk' | 'en') => (
-  `${profile.code ? `${profile.code}; ` : ''}${profile.ranking.map(dimension => `${assessmentDimensionCopy[language].riasec[dimension].code} ${profile.scores[dimension]}`).join(', ')}`
+  getRiasecProfileLabel(profile, language)
 );
 
 export function DiscoverySpotlight({ compact = false }: { compact?: boolean }) {
@@ -160,7 +144,7 @@ export function DiscoverySpotlight({ compact = false }: { compact?: boolean }) {
   const copy = discoveryCopy[language];
   const { thinkingProfile, riasecProfile, hasLegacyThinking, hasLegacyCareer } = useDiscoveryResults();
   const cards = [
-    { tool: 'thinking' as const, Icon: Brain, title: copy.thinkingTitle, text: copy.thinkingText, meta: copy.thinkingMeta, value: thinkingProfile ? bigFiveLabel(thinkingProfile, language) : hasLegacyThinking ? copy.legacy : null, completed: Boolean(thinkingProfile) },
+    { tool: 'thinking' as const, Icon: Brain, title: copy.thinkingTitle, text: copy.thinkingText, meta: copy.thinkingMeta, value: thinkingProfile ? getBigFiveProfileLabel(thinkingProfile, language) : hasLegacyThinking ? copy.legacy : null, completed: Boolean(thinkingProfile) },
     { tool: 'career' as const, Icon: BriefcaseBusiness, title: copy.careerTitle, text: copy.careerText, meta: copy.careerMeta, value: riasecProfile ? riasecLabel(riasecProfile, language) : hasLegacyCareer ? copy.legacy : null, completed: Boolean(riasecProfile) },
   ];
 
@@ -213,15 +197,18 @@ export function DiscoveryLab() {
     setRetaking(null);
   };
 
-  const thinkingLabel = thinkingProfile ? bigFiveLabel(thinkingProfile, language) : '—';
+  const thinkingLabel = thinkingProfile ? getBigFiveProfileLabel(thinkingProfile, language) : '—';
   const careerLabel = riasecProfile ? riasecLabel(riasecProfile, language) : '—';
   const activeResult = discoveryTool === 'thinking' ? thinkingProfile : discoveryTool === 'career' ? riasecProfile : null;
   const shouldQuiz = discoveryTool !== 'overview' && (!activeResult || retaking === discoveryTool);
 
   const askChach = () => {
-    const personality = thinkingProfile ? bigFiveSummary(thinkingProfile, language) : '—';
-    const interests = riasecProfile ? riasecSummary(riasecProfile, language) : '—';
-    window.dispatchEvent(new CustomEvent('open-chach', { detail: { prompt: copy.prompt(personality, interests) } }));
+    window.dispatchEvent(new CustomEvent('open-chach', {
+      detail: {
+        prompt: buildCompassAnalysisPrompt(thinkingProfile, riasecProfile, language),
+        action: 'compass_analysis',
+      },
+    }));
   };
 
   const activeProfile = discoveryTool === 'thinking' ? thinkingProfile : riasecProfile;

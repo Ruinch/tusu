@@ -10,6 +10,7 @@ import { COLLEGE_PATHWAYS } from '../data/collegePathways.js';
 
 type RoadmapDraft = Omit<RoadmapTask, 'isCompleted' | 'dateKind'> & Partial<Pick<RoadmapTask, 'dateKind'>>;
 const createTask = (data: RoadmapDraft): RoadmapTask => ({ dateKind: 'planning_target', ...data, isCompleted: false });
+const localized = <Value,>(language: AppLanguage, values: Record<AppLanguage, Value>) => values[language];
 
 function futurePlanningDate(idealDate: string, fallbackDays: number) {
   const now = new Date();
@@ -203,6 +204,8 @@ function generateAlternativeRoadmap(
   profile: UserProfile,
   language: AppLanguage,
   selectedCollegeIds: string[],
+  recommendations: ScoredRecommendation[],
+  selectedUniversityIds: string[],
 ): RoadmapTask[] | null {
   const goal = profile.educationGoal ?? 'university';
   const isTipoApplicant = profile.level === 'college_student' || profile.level === 'college_graduate';
@@ -251,16 +254,46 @@ function generateAlternativeRoadmap(
     return tasks;
   }
 
-  const tasks = [
-    task('tipo-related-programme', 'Q1', copy.related, copy.relatedText, 'documents', `${prepYear}-09-25`, 7, 'critical', UNIVERSITY_RULES_SOURCE),
-  ];
+  const selectedUniversitySet = new Set(selectedUniversityIds);
+  const selectedRoutes = recommendations.filter(item => selectedUniversitySet.has(item.university.id));
+  const verifyTitle = (name: string) => localized(language, {
+    ru: `Подтвердить маршрут после колледжа в ${name}`,
+    kk: `${name} университетінде колледжден кейінгі бағытты растау`,
+    en: `Confirm the after-college route at ${name}`,
+  });
+  const tasks = selectedRoutes.length > 0
+    ? selectedRoutes.map((item, index) => task(
+      `tipo-related-${item.university.id}`,
+      'Q1',
+      verifyTitle(item.university.name),
+      item.tvetPathway
+        ? `${item.tvetPathway.summary} ${item.tvetPathway.selectionSteps.join(' ')}`
+        : copy.relatedText,
+      'documents',
+      `${prepYear}-09-${String(Math.min(28, 20 + index * 2)).padStart(2, '0')}`,
+      7 + index * 3,
+      'critical',
+      item.tvetPathway?.sourceUrl ?? item.university.officialSourceUrl,
+    ))
+    : [task('tipo-related-programme', 'Q1', copy.related, copy.relatedText, 'documents', `${prepYear}-09-25`, 7, 'critical', UNIVERSITY_RULES_SOURCE)];
   if (route === 'shortened_grant') {
     tasks.push(task('tipo-ent-subjects', 'Q1', copy.shortenedEnt, copy.shortenedEntText, 'exams', `${prepYear}-10-20`, 14, 'critical', SHORTENED_UNT_SOURCE));
     tasks.push(task('tipo-ent-prep', 'Q2', copy.shortenedPrep, copy.shortenedPrepText, 'exams', `${targetYear}-02-15`, 28, 'critical', SHORTENED_UNT_SOURCE));
   } else {
     tasks.push(task('tipo-paid-rules', 'Q2', copy.paidRules, copy.paidRulesText, 'documents', `${prepYear}-12-15`, 21, 'critical', UNIVERSITY_RULES_SOURCE));
   }
-  tasks.push(task('tipo-university-application', 'Q3', copy.application, copy.applicationText, 'documents', `${targetYear}-06-10`, 49, 'critical', UNIVERSITY_RULES_SOURCE));
+  const selectedNames = selectedRoutes.map(item => item.university.name).join(', ');
+  tasks.push(task(
+    'tipo-university-application',
+    'Q3',
+    copy.application,
+    selectedNames ? `${copy.applicationText} ${localized(language, { ru: `Выбранные вузы: ${selectedNames}.`, kk: `Таңдалған ЖОО: ${selectedNames}.`, en: `Selected universities: ${selectedNames}.` })}` : copy.applicationText,
+    'documents',
+    `${targetYear}-06-10`,
+    49,
+    'critical',
+    selectedRoutes[0]?.tvetPathway?.sourceUrl ?? UNIVERSITY_RULES_SOURCE,
+  ));
   return tasks;
 }
 
@@ -272,7 +305,7 @@ export function generatePersonalRoadmap(
   language: AppLanguage = 'ru',
   selectedCollegeIds: string[] = [],
 ): RoadmapTask[] {
-  const alternativeRoadmap = generateAlternativeRoadmap(profile, language, selectedCollegeIds);
+  const alternativeRoadmap = generateAlternativeRoadmap(profile, language, selectedCollegeIds, recommendations, selectedUniversityIds);
   if (alternativeRoadmap) return alternativeRoadmap;
   const targetYear = profile.targetYear;
   const prepYear = targetYear - 1;

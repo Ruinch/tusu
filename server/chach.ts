@@ -18,6 +18,11 @@ import {
   extractWebResearchSources,
   validateComparisonResearch,
 } from './comparisonResearch.js';
+import {
+  COMPASS_ANALYSIS_FORMAT,
+  formatCompassAnalysis,
+  validateCompassAnalysis,
+} from './compassAnalysis.js';
 import { withAtlasGrounding } from './atlasGrounding.js';
 import { validateGroundedResponse } from './responseSafety.js';
 import { buildTrustedAdmissionsContext } from './trustedContext.js';
@@ -110,6 +115,7 @@ const partialResponseNotes: Record<AppLanguage, string> = {
 
 const groundingFallbackCopy: Record<AppLanguage, {
   generic: string;
+  compass: string;
   mentioned: (names: string) => string;
   mentionedWithoutValue: (names: string) => string;
   comparisonLead: string;
@@ -120,6 +126,7 @@ const groundingFallbackCopy: Record<AppLanguage, {
 }> = {
   ru: {
     generic: 'В сформированном ответе были неподтверждённые факты, поэтому я их не показываю. По переданным данным нельзя безопасно сделать более точный вывод. Проверьте требования, стоимость, финансирование и сроки по официальным источникам ниже.',
+    compass: 'Разбор Compass содержал неподтверждённое утверждение, поэтому он не показан. Профиль и маршрут сохранены — запустите разбор ещё раз, чтобы получить новый безопасный ответ.',
     mentioned: names => `Можно рассматривать ${names} как варианты для дальнейшей проверки. Указанный вами показатель пока считается пользовательским сценарием: уточните тип экзамена или шкалу и сверьте актуальные требования по официальным источникам ниже.`,
     mentionedWithoutValue: names => `${names} можно рассматривать как варианты для дальнейшей проверки. Сверьте актуальные требования и условия по официальным источникам ниже.`,
     comparisonLead: 'Подтверждённых данных по выбранному приоритету недостаточно для честного порядка вариантов.',
@@ -130,6 +137,7 @@ const groundingFallbackCopy: Record<AppLanguage, {
   },
   kk: {
     generic: 'Жасалған жауапта расталмаған деректер болды, сондықтан олар көрсетілмеді. Берілген деректер бойынша бұдан нақты қорытындыны қауіпсіз жасау мүмкін емес. Талаптарды, құнын, қаржыландыруды және мерзімдерді төмендегі ресми дереккөздерден тексеріңіз.',
+    compass: 'Compass талдауында расталмаған тұжырым болды, сондықтан ол көрсетілмеді. Профиль мен маршрут сақталды — жаңа қауіпсіз жауап алу үшін талдауды қайта іске қосыңыз.',
     mentioned: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Сіз көрсеткен мән әзірге пайдаланушы сценарийі болып саналады: емтихан түрін немесе шкаланы нақтылап, өзекті талаптарды төмендегі ресми дереккөздерден тексеріңіз.`,
     mentionedWithoutValue: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Өзекті талаптар мен шарттарды төмендегі ресми дереккөздерден тексеріңіз.`,
     comparisonLead: 'Таңдалған басымдық бойынша нұсқаларды сенімді реттеуге расталған дерек жеткіліксіз.',
@@ -140,6 +148,7 @@ const groundingFallbackCopy: Record<AppLanguage, {
   },
   en: {
     generic: 'The generated answer contained unverified claims, so they were not shown. The supplied evidence is not enough for a more specific safe conclusion. Verify requirements, costs, funding, and deadlines through the official sources below.',
+    compass: 'The Compass review contained an unsupported claim, so it was not shown. Your profile and route are still saved; run the review again to generate a new safe answer.',
     mentioned: names => `${names} can be considered as options for further verification. Treat the value you supplied as a user scenario for now: clarify the exam or scale and check the current requirements through the official sources below.`,
     mentionedWithoutValue: names => `${names} can be considered as an option for further verification. Check the current requirements and conditions through the official sources below.`,
     comparisonLead: 'There is not enough verified evidence to rank the options honestly for the selected priority.',
@@ -252,6 +261,8 @@ function groundedFallback(
     const diagnostic = diagnosticFallback(responseLanguage(latestUserText, language), context);
     if (diagnostic) candidates.push(diagnostic);
   }
+
+  if (action === 'compass_analysis') candidates.push(copy.compass);
 
   if (action === 'contextual_chat' && /(?:roadmap|unfinished|plan|план|незакрыт|жоспар|аяқталма)/iu.test(latestUserText)) {
     const unfinishedTasks = (Array.isArray(context.roadmap) ? context.roadmap : [])
@@ -474,6 +485,14 @@ function isSafelyFinishedPartial(text: string) {
 }
 
 function actionInstructions(action: ChachAction, document: ReviewDocument | null) {
+  if (action === 'compass_analysis') {
+    return `Produce a substantive vocational self-reflection report from the supplied Big Five and RIASEC self-report signals and the applicant's current TYSU route. Do not merely restate scores and do not make the answer mostly caveats. Synthesize how the scales interact, and support each interpretation with at least two supplied signals when possible.
+Populate every field in the required JSON schema with complete prose in the interface locale. The server will add localized headings and labels. Keep the caveat only in the caveat field.
+In directions, rank up to three recommendations supplied in context instead of treating every option as equally suitable. Use each recommendation's exact id in recommendationId, never invent an id, and include every available option when the context contains fewer than three. For each, state why its real task pattern fits, what may conflict, and what practical evidence would change the order. Never turn this fit order into an admission probability, programme requirement, or ability judgment.
+Interpret combinations rather than stereotypes. Enterprising RIASEC interest can coexist with lower Big Five extraversion: it may indicate interest in ownership, negotiation, decisions, or structured influence without a preference for constant visibility or networking. Big Five agreeableness describes interaction style and does not by itself imply Social RIASEC interests. Artistic RIASEC interest and Big Five openness measure different things. A missing three-letter RIASEC code can reflect a tie around the third position; do not call the whole profile balanced when the leading pair and score spread are differentiated.
+When straightLine is true or neutralShare is high, identify the reduced response quality and keep score-based interpretations provisional. Score distribution and response quality are separate: weak response quality does not by itself make the scores balanced.
+Give exactly three distinct learning trials. Each must contain a task, a concrete artefact, what to observe during the process, and a result that would strengthen or weaken the hypothesis. Do not invent durations, new scores, diagnoses, abilities, university facts, requirements, deadlines, or admission chances.`;
+  }
   if (action === 'comparison_verdict') {
     return `Compare only the programmes supplied in context for the user's selected priority. Give a concise practical order using unnumbered bullets. Distinguish verified facts from planning indices and unknowns, and label unsupported factors for separate verification. Never turn a profile-fit index into an admission probability, official ranking, or programme requirement. Cite only supplied source URLs and finish with a concrete next step.`;
   }
@@ -681,7 +700,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     return fail(400, 'invalid_action', 'validation');
   }
   const messages = body.messages === undefined ? null : parseMessages(body.messages);
-  if ((action === 'contextual_chat' || action === 'comparison_verdict' || action === 'profile_intake') && !messages) {
+  if ((action === 'contextual_chat' || action === 'compass_analysis' || action === 'comparison_verdict' || action === 'profile_intake') && !messages) {
     return fail(400, 'invalid_messages', 'validation');
   }
   if (body.messages !== undefined && !messages) return fail(400, 'invalid_messages', 'validation');
@@ -749,7 +768,8 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         reasoning: { effort: 'none' },
         ...(action === 'contextual_chat' ? { max_output_tokens: CHAT_OUTPUT_TOKENS } : {}),
         text: {
-          verbosity: 'low',
+          verbosity: action === 'compass_analysis' ? 'medium' : 'low',
+          ...(action === 'compass_analysis' ? { format: COMPASS_ANALYSIS_FORMAT } : {}),
           ...(action === 'profile_intake' ? { format: PROFILE_INTAKE_FORMAT } : {}),
           ...(action === 'comparison_research' ? { format: COMPARISON_RESEARCH_FORMAT } : {}),
         },
@@ -861,6 +881,36 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         providerStatus: response.status,
         providerRequestId,
       });
+    }
+    if (action === 'compass_analysis') {
+      const report = validateCompassAnalysis(text, groundedContext);
+      if (!report) {
+        return fail(502, 'invalid_structured_response', 'response', true, {
+          providerStatus: response.status,
+          providerRequestId,
+        });
+      }
+      const formatted = formatCompassAnalysis(report, body.language, groundedContext);
+      const safety = validateGroundedResponse(formatted, groundedContext, messages, document, action);
+      if (!safety.ok) {
+        console.warn('[chach] Compass response rejected', { requestId, reason: safety.reason });
+        const fallbackText = groundedFallback(body.language, groundedContext, messages, document, action);
+        complete('response');
+        return jsonResponse(200, {
+          text: fallbackText,
+          sources: [],
+          groundingFallback: true,
+          trace,
+          requestId,
+        }, { 'X-Request-ID': requestId });
+      }
+      complete('response');
+      return jsonResponse(200, {
+        text: formatted,
+        sources: [],
+        trace,
+        requestId,
+      }, { 'X-Request-ID': requestId });
     }
     if (action === 'profile_intake') {
       const applicantText = messages?.filter(message => message.role === 'user').at(-1)?.text;
