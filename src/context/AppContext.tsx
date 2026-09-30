@@ -33,6 +33,7 @@ import {
 import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/privacy';
 import { useLanguage } from './LanguageContext';
 import { clearLocalAdmissionRoute } from '../utils/routeReset';
+import { classifyRouteOwnerTransition, shouldClearAccountScopedRoute } from '../utils/routeOwnership';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type DiscoveryTool = 'overview' | 'thinking' | 'career';
@@ -144,8 +145,8 @@ const normalizeProfile = (value: Partial<UserProfile> | null | undefined): UserP
 const loadStoredProfile = (): UserProfile => {
   const sessionUserId = getStoredSession()?.user?.id;
   const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
-  if (routeOwnerId && routeOwnerId !== sessionUserId) return DEFAULT_PROFILE;
-  if (sessionUserId && routeOwnerId !== sessionUserId) return DEFAULT_PROFILE;
+  const ownership = classifyRouteOwnerTransition(routeOwnerId, sessionUserId ?? null);
+  if (shouldClearAccountScopedRoute(ownership)) return DEFAULT_PROFILE;
   const saved = getStoredValue(STORAGE_KEY_PROFILE, LEGACY_STORAGE_KEY_PROFILE);
   if (!saved) return DEFAULT_PROFILE;
 
@@ -178,7 +179,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentStage, setCurrentStageState] = useState<StageNumber>(() => {
     const sessionUserId = getStoredSession()?.user?.id;
     const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
-    if ((routeOwnerId && routeOwnerId !== sessionUserId) || (sessionUserId && routeOwnerId !== sessionUserId)) return 1;
+    const ownership = classifyRouteOwnerTransition(routeOwnerId, sessionUserId ?? null);
+    if (shouldClearAccountScopedRoute(ownership)) return 1;
     const saved = getStoredValue(STORAGE_KEY_STAGE, LEGACY_STORAGE_KEY_STAGE);
     if (saved) {
       const n = parseInt(saved);
@@ -194,7 +196,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(() => {
     const sessionUserId = getStoredSession()?.user?.id;
     const routeOwnerId = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER);
-    if ((routeOwnerId && routeOwnerId !== sessionUserId) || (sessionUserId && routeOwnerId !== sessionUserId)) return [];
+    const ownership = classifyRouteOwnerTransition(routeOwnerId, sessionUserId ?? null);
+    if (shouldClearAccountScopedRoute(ownership)) return [];
     const saved = getStoredValue(STORAGE_KEY_TASKS, LEGACY_STORAGE_KEY_TASKS);
     if (saved) {
       try {
@@ -267,12 +270,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isRouteResettingRef.current) return;
       const version = ++restoreVersion;
       let session: Awaited<ReturnType<typeof getActiveSession>> = null;
+      let sessionCheckFailed = false;
       try {
         session = await getActiveSession();
       } catch {
-        session = null;
+        sessionCheckFailed = true;
       }
       if (isRouteResettingRef.current) return;
+      // A temporary refresh/network failure is not a logout. Keep the route
+      // usable locally instead of erasing the user's work.
+      if (sessionCheckFailed) {
+        if (active && version === restoreVersion) setIsRemoteRouteReady(true);
+        return;
+      }
       if (!session || !isSupabaseConfigured || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) {
         if (active && version === restoreVersion) {
           if (!session) {
@@ -287,7 +297,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       setIsRemoteRouteReady(false);
-      const ownerChanged = localStorage.getItem(STORAGE_KEY_ROUTE_OWNER) !== session.user.id;
+      const ownerTransition = classifyRouteOwnerTransition(
+        localStorage.getItem(STORAGE_KEY_ROUTE_OWNER),
+        session.user.id,
+      );
+      const ownerChanged = ownerTransition === 'switch';
       if (ownerChanged) {
         setCurrentStageState(1);
         setProfile(DEFAULT_PROFILE);
@@ -302,14 +316,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (route) {
           setProfile(normalizeProfile(route.profile as Partial<UserProfile>));
           setCompletedTaskIds(sanitizeCompletedTaskIds(route.completed_task_ids));
-        } else {
+        } else if (ownerChanged) {
           setCurrentStageState(1);
           setProfile(DEFAULT_PROFILE);
           setCompletedTaskIds([]);
         }
-        // Не подхватываем исторический список сравнений из базы: это временный выбор.
-        setComparedUniIds([]);
-        setComparedCollegeIds([]);
+        // The shortlist is a temporary in-browser choice. A consent refresh
+        // or session refresh for the same person must not erase it; a real
+        // account switch was cleared above.
       } catch {
         // Локальная версия остается доступной, если таблица еще не создана или сеть недоступна.
       } finally {

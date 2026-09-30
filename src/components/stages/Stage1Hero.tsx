@@ -1,16 +1,14 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { DEMO_PRESETS } from '../../data/presets';
 import { DiscoverySpotlight } from '../discovery/DiscoveryLab';
 import {
   ArrowRight,
-  Building2,
-  Sparkles
+  Building2
 } from 'lucide-react';
 
 export const Stage1Hero: React.FC = () => {
-  const { setCurrentStage, loadPreset, setCampusExplorerOpen } = useApp();
+  const { setCurrentStage, setCampusExplorerOpen } = useApp();
   const { t } = useLanguage();
 
   return (
@@ -38,15 +36,8 @@ export const Stage1Hero: React.FC = () => {
           </button>
 
           <button
-            onClick={() => loadPreset(DEMO_PRESETS[0])}
-            className="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800/80 text-zinc-300 border border-zinc-800 hover:border-zinc-700 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-zinc-400" />
-            <span>Демо для жюри (1 клик)</span>
-          </button>
-          <button
             onClick={() => setCampusExplorerOpen(true)}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800/80 text-zinc-300 border border-zinc-800 hover:border-zinc-700 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 text-sm font-medium text-zinc-400 transition hover:text-zinc-100 sm:w-auto"
           >
             <Building2 className="w-4 h-4 text-emerald-400" />
             <span>{t('viewCampus')}</span>
@@ -56,29 +47,6 @@ export const Stage1Hero: React.FC = () => {
       </div>
 
       <DiscoverySpotlight compact />
-
-      {/* Compact Jury Presets Row */}
-      <div className="hidden anim-fade-in-up anim-delay-5 grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto">
-        {DEMO_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            onClick={() => loadPreset(preset)}
-            className="hover-lift text-left p-4 rounded-xl bg-zinc-900/50 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-zinc-200 group-hover:text-white transition-colors">
-                {preset.title.split('—')[0]}
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500">
-                {preset.profile.targetYear}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-500 mt-1 line-clamp-1">
-              {preset.tagline}
-            </p>
-          </button>
-        ))}
-      </div>
     </div>
   );
 };

@@ -161,16 +161,20 @@ export function DiscoverySpotlight({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
-        {cards.map(({ tool, Icon, title, text: cardText, meta, value, completed }) => (
-          <button key={tool} type="button" onClick={() => setDiscoveryLabOpen(true, tool)} className="discovery-tool-card group flex min-h-32 w-full items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/45 p-4 text-left transition hover:border-sky-500/70 hover:bg-zinc-900/80 sm:gap-4">
+        {cards.map(({ tool, Icon, title, text: cardText, meta, value, completed }) => {
+          const content = <>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-800/70 bg-sky-950/50 text-sky-300"><Icon className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-zinc-100">{title}</strong>{completed && <span className="rounded-full border border-emerald-800/70 bg-emerald-950/35 px-2 py-1 text-[10px] font-semibold text-emerald-300">{copy.completed}</span>}</span>
               <span className="mt-1 block text-xs leading-relaxed text-zinc-400">{value || cardText}</span>
               <span className="mt-3 flex items-center gap-1.5 font-mono text-[10px] text-zinc-500"><Timer className="h-3.5 w-3.5" />{meta}</span>
             </span>
-          </button>
-        ))}
+          </>;
+          const className = "discovery-tool-card group flex min-h-32 w-full items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/45 p-4 text-left sm:gap-4";
+          return compact
+            ? <article key={tool} className={className}>{content}</article>
+            : <button key={tool} type="button" onClick={() => setDiscoveryLabOpen(true, tool)} className={`${className} transition hover:border-sky-500/70 hover:bg-zinc-900/80`}>{content}</button>;
+        })}
       </div>
     </section>
   );

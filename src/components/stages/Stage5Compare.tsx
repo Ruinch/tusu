@@ -17,6 +17,7 @@ import {
   readComparisonResearchCache,
   writeComparisonResearchCache,
 } from '../../utils/comparisonResearchCache';
+import { PRIVACY_CONSENT_EVENT } from '../../config/privacy';
 import { AiRichText } from '../ai/AiRichText';
 import {
   ArrowRight,
@@ -205,6 +206,16 @@ export const Stage5Compare: React.FC = () => {
     !comparisonEstimates.get(university.id)?.exactForTargetCycle
     && !publishedEvidence.has(university.id)
   ));
+
+  useEffect(() => {
+    if (!researchError) return;
+    const retryAfterConsent = () => {
+      setResearchError(null);
+      setResearchRefresh(value => value + 1);
+    };
+    window.addEventListener(PRIVACY_CONSENT_EVENT, retryAfterConsent);
+    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, retryAfterConsent);
+  }, [researchError]);
 
   useEffect(() => {
     if (comparedUnis.length < 2 || !needsResearch) return;

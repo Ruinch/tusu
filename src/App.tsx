@@ -51,8 +51,9 @@ const MainContent: React.FC = () => {
 };
 
 const AppFrame: React.FC = () => {
-  const { isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
+  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
   const { t } = useLanguage();
+  const hasRoute = isEducationRouteComplete(profile);
   const [theme, setTheme] = useState<ColorTheme>(() => {
     const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
     return storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : 'light';
@@ -73,7 +74,7 @@ const AppFrame: React.FC = () => {
             <div className="punch-masthead-mark">◉</div>
             <div><div className="punch-system-title">TYSU</div><div className="punch-system-subtitle">{isDiscoveryLabOpen ? t('mastheadCompass') : isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
           </div>
-          {!isCampusExplorerOpen && !isDiscoveryLabOpen && <Stepper />}
+          {!isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute) && <Stepper />}
           <MainContent />
           <Footer />
           <AccountHub />
