@@ -23,7 +23,7 @@ const STUDY_FIELD_IDS: StudyField[] = [
 
 const STAGE2_COPY = {
   ru: {
-    code: '02 / АНКЕТА ПРОФИЛЯ', mode: 'ДИНАМИЧЕСКИЙ РАСЧЁТ', namePlaceholder: 'Имя', age: 'Возраст', agePlaceholder: 'Напр. 17',
+    code: 'АНКЕТА ПРОФИЛЯ', mode: 'ПЕРСОНАЛЬНЫЕ ДАННЫЕ', namePlaceholder: 'Имя', age: 'Возраст', agePlaceholder: 'Напр. 17',
     entLabel: 'ЕНТ (РК)', entAnnual: 'Баллы и конкурс на грант меняются ежегодно.', entSelectFirst: 'Сначала выберите комбинацию профильных предметов выше.',
     averageScore: 'Средний балл (GPA)', scale5: 'Шкала 5.0', scale4: 'Шкала 4.0', no: 'Нет', notTakenYet: 'Пока не сдавал',
     ieltsLevels: ['5.5 (B2 начальный)', '6.0 (B2 уверенный)', '6.5 (стандарт Европы)', '7.0 (C1 сильный)', '7.5 (отличный балл)', '8.0+ (near native)'],
@@ -38,14 +38,14 @@ const STAGE2_COPY = {
     globalBudgets: [
       ['grant_only', '100% грант / $0', 'Только программы со стипендией или бюджетом'], ['low_5k', 'До $5,000 / год', 'Доступный контракт: РК, Италия, Германия'], ['mid_15k', 'До $15,000 / год', 'Средний бюджет в Европе и Азии'], ['high_30k_plus', '$30,000+ / год', 'США и ведущие международные программы'],
     ],
-    incompleteKz: 'Укажите имя, направление и комбинацию ЕНТ, чтобы получить персональный расчёт.', incompleteGlobal: 'Укажите имя, направление и страну, чтобы получить персональный расчёт.', continue: 'Перейти к диагностике (этап 3)',
+    incompleteKz: 'Укажите имя, направление и комбинацию ЕНТ, чтобы получить персональный расчёт.', incompleteGlobal: 'Укажите имя, направление и страну, чтобы получить персональный расчёт.', continue: 'Проверить готовность',
     routeTitle: 'Какой маршрут строим?', universityGoal: 'Поступление в университет', universityGoalText: 'После 11 класса или по полному маршруту', collegeGoal: 'Поступление в колледж', collegeGoalText: 'После 9 или 11 класса: специальность, колледжи и подача', decideGoal: 'Сравнить 10–11 класс и колледж', decideGoalText: 'Без готового вердикта: профпробы, факты и решение',
     collegeStudent: 'Учусь в колледже / ТиПО', collegeGraduate: 'Выпускник колледжа / ТиПО', routeVariant: 'Маршрут в вуз после ТиПО', fullRoute: 'Полный срок обучения', fullRouteText: 'Обычное ЕНТ из 5 предметов и общий конкурс', shortGrant: 'Сокращённый срок + грант', shortGrantText: 'Родственная программа и отдельное ЕНТ из 2 дисциплин, максимум 70', shortPaid: 'Сокращённый срок + платно', shortPaidText: 'Правила и внутренний отбор конкретного вуза; ЕНТ не предполагается автоматически',
     collegeNotice: 'Для колледжа TYSU сопоставит специальности, покажет формат отбора и поможет собрать shortlist до 4 специальностей × 4 колледжей. Точные места госзаказа и сроки проверяются в текущем цикле.', decisionNotice: 'Система не решает за ученика. Она сравнит учебный формат, профессию, скорость выхода к квалификации, бюджет, переезд и дальнейший путь в вуз.',
     shortenedEntLabel: 'ЕНТ для сокращённого срока', shortenedEntHint: 'Максимум 70. Базовый порог для гранта — 25, для педагогических направлений — 35; вуз может установить выше.', fundingTitle: 'Формат финансирования колледжа', fundingOptions: [['state_order', 'Госзаказ', 'Проверять наличие мест по выбранной специальности'], ['paid', 'Платно', 'Сравнить стоимость и договор'], ['either', 'Рассмотрю оба', 'Сначала качество маршрута, затем финансирование']], incompleteAlternative: 'Укажите имя и хотя бы одно направление.',
   },
   kk: {
-    code: '02 / ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ДИНАМИКАЛЫҚ ЕСЕП', namePlaceholder: 'Атыңыз', age: 'Жасы', agePlaceholder: 'Мысалы, 17',
+    code: 'ТАЛАПКЕР САУАЛНАМАСЫ', mode: 'ЖЕКЕ ДЕРЕКТЕР', namePlaceholder: 'Атыңыз', age: 'Жасы', agePlaceholder: 'Мысалы, 17',
     entLabel: 'ҰБТ (ҚР)', entAnnual: 'Ұпайлар мен грант конкурсы жыл сайын өзгереді.', entSelectFirst: 'Алдымен жоғарыдан бейіндік пәндер комбинациясын таңдаңыз.',
     averageScore: 'Орташа балл (GPA)', scale5: '5.0 шкаласы', scale4: '4.0 шкаласы', no: 'Жоқ', notTakenYet: 'Әлі тапсырмадым',
     ieltsLevels: ['5.5 (бастапқы B2)', '6.0 (сенімді B2)', '6.5 (Еуропа стандарты)', '7.0 (жоғары C1)', '7.5 (өте жақсы балл)', '8.0+ (near native)'],
@@ -60,14 +60,14 @@ const STAGE2_COPY = {
     globalBudgets: [
       ['grant_only', '100% грант / $0', 'Тек толық шәкіртақысы немесе бюджеті бар бағдарламалар'], ['low_5k', 'Жылына $5,000 дейін', 'Қолжетімді оқу: Қазақстан, Италия, Германия'], ['mid_15k', 'Жылына $15,000 дейін', 'Еуропа мен Азиядағы орташа бюджет'], ['high_30k_plus', 'Жылына $30,000+', 'АҚШ және жетекші халықаралық бағдарламалар'],
     ],
-    incompleteKz: 'Жеке есепті алу үшін атыңызды, бағытыңызды және ҰБТ пәндер комбинациясын көрсетіңіз.', incompleteGlobal: 'Жеке есепті алу үшін атыңызды, бағытыңызды және елді көрсетіңіз.', continue: 'Диагностикаға өту (3-қадам)',
+    incompleteKz: 'Жеке есепті алу үшін атыңызды, бағытыңызды және ҰБТ пәндер комбинациясын көрсетіңіз.', incompleteGlobal: 'Жеке есепті алу үшін атыңызды, бағытыңызды және елді көрсетіңіз.', continue: 'Дайындықты тексеру',
     routeTitle: 'Қай бағытты құрамыз?', universityGoal: 'Университетке түсу', universityGoalText: '11-сыныптан кейін немесе толық оқу бағыты', collegeGoal: 'Колледжге түсу', collegeGoalText: '9 немесе 11-сыныптан кейін: мамандық, колледждер және өтініш', decideGoal: '10–11 сынып пен колледжді салыстыру', decideGoalText: 'Дайын үкімсіз: кәсіби сынақ, дерек және шешім',
     collegeStudent: 'Колледжде / ТжКБ-да оқимын', collegeGraduate: 'Колледж / ТжКБ түлегімін', routeVariant: 'ТжКБ-дан кейін ЖОО бағыты', fullRoute: 'Толық оқу мерзімі', fullRouteText: '5 пәндік кәдімгі ҰБТ және жалпы конкурс', shortGrant: 'Қысқартылған оқу + грант', shortGrantText: 'Туыстас бағдарлама және 2 пәндік бөлек ҰБТ, ең көбі 70', shortPaid: 'Қысқартылған оқу + ақылы', shortPaidText: 'Нақты ЖОО ережесі мен ішкі іріктеу; ҰБТ автоматты түрде талап етілмейді',
     collegeNotice: 'Колледж үшін TYSU мамандықтарды салыстырады, іріктеу форматын көрсетеді және 4 мамандық × 4 колледжге дейін shortlist жасауға көмектеседі. Мемлекеттік тапсырыс пен мерзімдер ағымдағы циклде тексеріледі.', decisionNotice: 'Жүйе оқушының орнына шешім қабылдамайды. Ол оқу форматын, мамандықты, біліктілікке жету жылдамдығын, бюджетті, көшуді және ЖОО-дағы жалғасын салыстырады.',
     shortenedEntLabel: 'Қысқартылған оқу үшін ҰБТ', shortenedEntHint: 'Ең көбі 70. Грантқа базалық шек — 25, педагогикаға — 35; ЖОО жоғары шек белгілей алады.', fundingTitle: 'Колледжді қаржыландыру форматы', fundingOptions: [['state_order', 'Мемлекеттік тапсырыс', 'Таңдалған мамандықтағы орындарды тексеру'], ['paid', 'Ақылы', 'Құны мен шартын салыстыру'], ['either', 'Екеуін де қараймын', 'Алдымен бағыт сапасы, кейін қаржы']], incompleteAlternative: 'Атыңызды және кемінде бір бағытты көрсетіңіз.',
   },
   en: {
-    code: '02 / APPLICANT PROFILE', mode: 'DYNAMIC ASSESSMENT', namePlaceholder: 'Name', age: 'Age', agePlaceholder: 'E.g. 17',
+    code: 'APPLICANT PROFILE', mode: 'PERSONAL DETAILS', namePlaceholder: 'Name', age: 'Age', agePlaceholder: 'E.g. 17',
     entLabel: 'UNT (KZ)', entAnnual: 'Scores and the state-grant competition change every year.', entSelectFirst: 'Choose your UNT subject combination above first.',
     averageScore: 'Grade point average (GPA)', scale5: '5.0 scale', scale4: '4.0 scale', no: 'No score', notTakenYet: 'Not taken yet',
     ieltsLevels: ['5.5 (early B2)', '6.0 (solid B2)', '6.5 (common European threshold)', '7.0 (strong C1)', '7.5 (excellent score)', '8.0+ (near native)'],
@@ -82,7 +82,7 @@ const STAGE2_COPY = {
     globalBudgets: [
       ['grant_only', '100% grant / $0', 'Only fully funded or tuition-free programmes'], ['low_5k', 'Up to $5,000 per year', 'Affordable tuition in Kazakhstan, Italy and Germany'], ['mid_15k', 'Up to $15,000 per year', 'Mid-range budget in Europe and Asia'], ['high_30k_plus', '$30,000+ per year', 'United States and leading international programmes'],
     ],
-    incompleteKz: 'Enter your name, study field and UNT subject combination to get a personalised assessment.', incompleteGlobal: 'Enter your name, study field and country to get a personalised assessment.', continue: 'Continue to diagnostics (Step 3)',
+    incompleteKz: 'Enter your name, study field and UNT subject combination to get a personalised assessment.', incompleteGlobal: 'Enter your name, study field and country to get a personalised assessment.', continue: 'Check readiness',
     routeTitle: 'Which route should we build?', universityGoal: 'University admission', universityGoalText: 'After Grade 11 or through the full-length route', collegeGoal: 'College admission', collegeGoalText: 'After Grade 9 or 11: specialty, colleges and application', decideGoal: 'Compare Grades 10–11 with college', decideGoalText: 'No automatic verdict: trials, facts and a decision',
     collegeStudent: 'Current college / TVET student', collegeGraduate: 'College / TVET graduate', routeVariant: 'University route after TVET', fullRoute: 'Full-length degree', fullRouteText: 'Standard five-subject UNT and the general competition', shortGrant: 'Shortened route + state grant', shortGrantText: 'Related programme and separate two-discipline UNT, maximum 70', shortPaid: 'Shortened route + paid study', shortPaidText: 'University-specific rules and internal selection; the UNT is not assumed automatically',
     collegeNotice: 'For college admission, TYSU matches specialties, explains the selection format and helps build a shortlist of up to 4 specialties × 4 colleges. Current state-order places and dates must be checked for the active cycle.', decisionNotice: 'The system does not decide for the student. It compares learning format, career goal, time to qualification, budget, relocation and the later university route.',

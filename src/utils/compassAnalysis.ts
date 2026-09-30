@@ -30,15 +30,7 @@ const copy = {
     balancedBigFiveLabel: 'Шкалы близки',
     balanced: 'Разброс шкал небольшой, поэтому ведущую пару выделять рано.',
     differentiated: (leaders: string, tied: string) => `Профиль различим: ведущая пара ${leaders}.${tied ? ` Следующая позиция разделена между ${tied}, поэтому искусственная третья буква не назначена.` : ''}`,
-    prompt: (thinking: string, career: string, shape: string) => `Сделай расширенный разбор моего профиля TYSU Compass и сопоставь его с вариантами моего текущего учебного маршрута.
-
-Данные самонаблюдения:
-Big Five — ${thinking}.
-RIASEC — ${career}. ${shape}
-
-Не пересказывай шкалы по очереди и не объявляй все направления одинаково подходящими. Объясняй сочетания показателей: где они усиливают друг друга, где создают напряжение и как это может проявляться в учёбе и работе. Интерес к лидерству не приравнивай к экстраверсии. Доброжелательность не приравнивай к интересу к помогающим профессиям. Отсутствие трёхбуквенного кода не называй балансом, если ведущие шкалы отделяются.
-
-Разбор должен включать: «Портрет в работе», «Как я действую и принимаю решения», «Среда, где я раскрываюсь», «Приоритетные направления из моего маршрута», «Что может утомлять или мешать», «Три учебные пробы», «Итог». В направлениях выбери основной, второй и запасной вариант из переданных TYSU рекомендаций; для каждого укажи почему подходит, что может не совпасть и что проверить. Для каждой пробы укажи задачу, конкретный артефакт, что наблюдать в процессе и какой результат поддержит или ослабит гипотезу. Не выдумывай способности, диагнозы, сроки, требования вузов или вероятность поступления. Один короткий дисклеймер оставь только в конце.`,
+    prompt: 'Разбери мой сохранённый профиль TYSU Compass: Big Five и модель Голланда RIASEC. Сопоставь сочетания шкал с моим текущим маршрутом, выдели основной, второй и запасной вариант, объясни подходящую рабочую среду и возможные зоны перегрузки. Предложи три конкретные учебные пробы с результатом для проверки. Не трактуй ответы как диагноз, способности или вероятность поступления.',
   },
   kk: {
     missingThinking: 'Big Five сауалнамасы өтпеген',
@@ -48,15 +40,7 @@ RIASEC — ${career}. ${shape}
     balancedBigFiveLabel: 'Шкалалар жақын',
     balanced: 'Шкалалар айырмасы аз, сондықтан жетекші жұпты бөлуге әлі ерте.',
     differentiated: (leaders: string, tied: string) => `Профиль ажыратылады: жетекші жұп — ${leaders}.${tied ? ` Келесі орын ${tied} арасында тең бөлінген, сондықтан жасанды үшінші әріп берілмеді.` : ''}`,
-    prompt: (thinking: string, career: string, shape: string) => `TYSU Compass профилімді кеңейтілген түрде талдап, қазіргі оқу маршрутымның нұсқаларымен салыстыр.
-
-Өзін-өзі бақылау деректері:
-Big Five — ${thinking}.
-RIASEC — ${career}. ${shape}
-
-Шкалаларды ретімен қайталама және барлық бағытты бірдей лайық деп көрсетпе. Көрсеткіштердің өзара байланысын түсіндір: қай жерде бірін-бірі күшейтеді, қай жерде қайшылық тудырады және оқу мен жұмыста қалай көрінуі мүмкін. Басшылыққа қызығуды экстраверсиямен теңестірме. Ынтымақтастықты көмектесуші мамандықтарға автоматты қызығумен шатастырма. Үш әріпті код жоқ болса да, жетекші шкалалар бөлінсе, бүкіл профильді теңгерілген деп атама.
-
-Талдау мына бөлімдерді қамтысын: «Жұмыстағы портрет», «Қалай әрекет етемін және шешім қабылдаймын», «Маған қолайлы орта», «Маршрутымдағы басым бағыттар», «Не шаршатуы немесе кедергі келтіруі мүмкін», «Үш оқу сынағы», «Қорытынды». Бағыттарда TYSU ұсынған нұсқалардан негізгі, екінші және қосалқы нұсқаны таңда; әрқайсысына сәйкестік себебін, ықтимал қайшылықты және тексеру жолын жаз. Әр сынақта тапсырма, нақты артефакт, үдерісте бақыланатын белгі және гипотезаны күшейтетін не әлсірететін нәтиже болсын. Қабілет, диагноз, мерзім, ЖОО талабы немесе түсу ықтималдығын ойдан шығарма. Бір қысқа ескертуді тек соңында қалдыр.`,
+    prompt: 'Сақталған TYSU Compass профилімді талда: Big Five және Холландтың RIASEC моделі. Шкалалар үйлесімін қазіргі оқу маршрутыммен салыстырып, негізгі, екінші және қосалқы нұсқаны, қолайлы жұмыс ортасын және ықтимал шаршау аймақтарын көрсет. Нәтижесі тексерілетін үш нақты оқу сынағын ұсын. Жауаптарды диагноз, қабілет немесе оқуға түсу ықтималдығы ретінде түсіндірме.',
   },
   en: {
     missingThinking: 'Big Five questionnaire not completed',
@@ -66,32 +50,9 @@ RIASEC — ${career}. ${shape}
     balancedBigFiveLabel: 'Closely grouped scales',
     balanced: 'The score spread is small, so it is too early to name a leading pair.',
     differentiated: (leaders: string, tied: string) => `The profile is differentiated: the leading pair is ${leaders}.${tied ? ` The next position is tied between ${tied}, so no artificial third letter was assigned.` : ''}`,
-    prompt: (thinking: string, career: string, shape: string) => `Give me an in-depth TYSU Compass analysis and compare it with the options in my current education route.
-
-Self-report data:
-Big Five — ${thinking}.
-RIASEC — ${career}. ${shape}
-
-Do not repeat each scale in sequence or present every direction as equally suitable. Explain combinations: where signals reinforce each other, where they create tension, and how that may appear in study and work. Do not equate enterprising interest with extraversion, or cooperation with automatic interest in helping professions. Do not call the whole profile balanced merely because a three-letter code is unavailable when leading scales are separated.
-
-The review must cover: “Working portrait”, “How I act and decide”, “Environment where I work best”, “Priority directions from my route”, “What may drain or hinder me”, “Three learning trials”, and “Bottom line”. From the supplied TYSU route options, choose a primary, second, and reserve direction; for each state why it fits, what may conflict, and what to test. For every trial include the task, a concrete artefact, what to observe while working, and what result would strengthen or weaken the hypothesis. Do not invent abilities, diagnoses, timelines, university requirements, or admission probability. Keep one short caveat only at the end.`,
+    prompt: 'Review my saved TYSU Compass profile using Big Five and the Holland RIASEC model. Connect the scale combinations with my current education route, identify a primary, second, and reserve option, and explain a suitable work environment and likely drain points. Give three concrete learning trials with evidence to check. Do not treat the answers as a diagnosis, ability score, or admission probability.',
   },
 } as const;
-
-function bigFiveSummary(profile: BigFiveProfile | null, language: Language) {
-  if (!profile) return copy[language].missingThinking;
-  return BIG_FIVE_DIMENSIONS.map(dimension => (
-    `${assessmentDimensionCopy[language].bigFive[dimension].label} ${profile.scores[dimension]}`
-  )).join(', ');
-}
-
-function riasecSummary(profile: RiasecProfile | null, language: Language) {
-  if (!profile) return copy[language].missingCareer;
-  return profile.ranking.map(dimension => {
-    const dimensionCopy = assessmentDimensionCopy[language].riasec[dimension];
-    return `${dimensionCopy.code} · ${dimensionCopy.label} ${profile.scores[dimension]}`;
-  }).join(', ');
-}
 
 function riasecShape(profile: RiasecProfile | null, language: Language) {
   if (!profile) return copy[language].missingCareer;
@@ -133,15 +94,11 @@ export function getBigFiveProfileLabel(profile: BigFiveProfile, language: Langua
 }
 
 export function buildCompassAnalysisPrompt(
-  thinking: BigFiveProfile | null,
-  career: RiasecProfile | null,
+  _thinking: BigFiveProfile | null,
+  _career: RiasecProfile | null,
   language: Language,
 ) {
-  return copy[language].prompt(
-    bigFiveSummary(thinking, language),
-    riasecSummary(career, language),
-    riasecShape(career, language),
-  ).slice(0, 2_000);
+  return copy[language].prompt;
 }
 
 export function buildCompassAiSignals(

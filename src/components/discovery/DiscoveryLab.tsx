@@ -18,6 +18,7 @@ import {
   assessmentDimensionCopy,
   BIG_FIVE_DIMENSIONS,
   BIG_FIVE_ITEMS,
+  RIASEC_DIMENSIONS,
   RIASEC_ITEMS,
   type BigFiveDimension,
   type RiasecDimension,
@@ -44,7 +45,8 @@ const discoveryCopy = {
     title: 'Пойми свои привычные способы действовать — и проверь их на практике.',
     description: 'Две расширенные анкеты соединяют привычное поведение и профессиональные интересы в один подробный, проверяемый на практике профиль.',
     thinkingTitle: 'Психотест', thinkingText: 'Расширенный профиль по пяти шкалам: как вы исследуете новое, организуете работу, общаетесь, сотрудничаете и справляетесь с нагрузкой.', thinkingMeta: '40 утверждений · 9–12 минут',
-    careerTitle: 'Профориентация', careerText: '42 реальные учебные и рабочие ситуации по шести направлениям интересов — от техники и исследований до помощи людям и управления.', careerMeta: '42 ситуации · 9–12 минут',
+    careerTitle: 'Профориентация по модели Голланда', careerText: '42 реальные учебные и рабочие ситуации раскрывают профиль RIASEC: что именно вам интересно делать, в какой среде и в какой роли.', careerMeta: '42 ситуации · 6 типов интереса · 9–12 минут',
+    hollandKicker: 'МОДЕЛЬ ГОЛЛАНДА · RIASEC', hollandTitle: 'Шесть профессиональных сред — одна ведущая комбинация', hollandText: 'Результат показывает не «единственную профессию», а сочетание интересов к практическим, исследовательским, творческим, социальным, инициативным и организационным задачам.', hollandCode: 'Код интересов', hollandMethod: '42 авторские ситуации TYSU: по 7 на каждую шкалу. Считается интерес к самой деятельности, а не текущие навыки, оценки или престиж.',
     psychSubtitle: 'Оцените, как часто вы действительно ведёте себя так в последние 6–12 месяцев. Выбирайте обычное поведение, а не идеальный образ.',
     careerSubtitle: 'Оценивайте только интерес к деятельности — независимо от зарплаты, престижа, оценок и того, умеете ли вы это сейчас.',
     start: 'Начать', continue: 'Продолжить', completed: 'Результат сохранён', legacy: 'Есть результат старой версии — пройдите новую методику',
@@ -67,7 +69,8 @@ const discoveryCopy = {
     title: 'Әдеттегі әрекет ету тәсіліңізді түсініп, оны тәжірибеде тексеріңіз.',
     description: 'Екі кеңейтілген сауалнама әдеттегі мінез-құлық пен кәсіби қызығушылықтарды бір егжей-тегжейлі, тәжірибеде тексерілетін профильге біріктіреді.',
     thinkingTitle: 'Психологиялық тест', thinkingText: 'Бес шкала бойынша кеңейтілген профиль: жаңаны зерттеу, жұмысты ұйымдастыру, қарым-қатынас, ынтымақтастық және жүктемеге төзімділік.', thinkingMeta: '40 тұжырым · 9–12 минут',
-    careerTitle: 'Кәсіби бағдар', careerText: 'Қызығушылықтың алты бағыты бойынша 42 нақты оқу және жұмыс жағдайы.', careerMeta: '42 жағдай · 9–12 минут',
+    careerTitle: 'Холланд моделі бойынша кәсіби бағдар', careerText: '42 нақты оқу және жұмыс жағдайы RIASEC профилін көрсетеді: қандай әрекет, орта және рөл сізге қызығырақ.', careerMeta: '42 жағдай · 6 қызығушылық түрі · 9–12 минут',
+    hollandKicker: 'ХОЛЛАНД МОДЕЛІ · RIASEC', hollandTitle: 'Алты кәсіби орта — бір жетекші комбинация', hollandText: 'Нәтиже «жалғыз мамандықты» емес, практикалық, зерттеушілік, шығармашылық, әлеуметтік, бастамашыл және ұйымдастырушылық міндеттерге қызығушылық үйлесімін көрсетеді.', hollandCode: 'Қызығушылық коды', hollandMethod: 'TYSU әзірлеген 42 жағдай: әр шкалаға 7-ден. Қазіргі дағды, баға немесе бедел емес, әрекеттің өзіне қызығушылық есептеледі.',
     psychSubtitle: 'Соңғы 6–12 айда шынымен қаншалықты жиі осылай әрекет ететініңізді бағалаңыз. Мінсіз бейнені емес, әдеттегі мінез-құлықты таңдаңыз.',
     careerSubtitle: 'Жалақыны, беделді, бағаларды және қазіргі дағдыңызды есептемей, тек әрекеттің өзіне қызығушылығыңызды бағалаңыз.',
     start: 'Бастау', continue: 'Жалғастыру', completed: 'Нәтиже сақталды', legacy: 'Ескі нұсқаның нәтижесі бар — жаңа әдістемеден өтіңіз',
@@ -90,7 +93,8 @@ const discoveryCopy = {
     title: 'Understand your usual ways of acting—and test them in practice.',
     description: 'Two extended questionnaires connect usual behaviour and vocational interests into one detailed profile designed for practical checking.',
     thinkingTitle: 'Psychological test', thinkingText: 'An extended five-scale profile: how you explore, organise work, communicate, cooperate, and respond to pressure.', thinkingMeta: '40 statements · 9–12 minutes',
-    careerTitle: 'Career guidance', careerText: '42 realistic study and work situations across six interest directions.', careerMeta: '42 activities · 9–12 minutes',
+    careerTitle: 'Holland-model career guidance', careerText: '42 realistic study and work situations reveal your RIASEC profile: the activities, environments, and roles that interest you.', careerMeta: '42 activities · 6 interest types · 9–12 minutes',
+    hollandKicker: 'HOLLAND MODEL · RIASEC', hollandTitle: 'Six work environments, one leading combination', hollandText: 'The result does not prescribe one career. It shows a combination of interest in practical, investigative, creative, social, enterprising, and organising tasks.', hollandCode: 'Interest code', hollandMethod: '42 original TYSU situations, seven per scale. Scoring reflects interest in the activity itself—not current skill, grades, or prestige.',
     psychSubtitle: 'Rate how often you have actually behaved this way during the last 6–12 months. Choose your usual behaviour, not an ideal version of yourself.',
     careerSubtitle: 'Rate your interest in the activity itself, regardless of salary, prestige, grades, or whether you already have the skill.',
     start: 'Start', continue: 'Continue', completed: 'Result saved', legacy: 'An old-version result exists—complete the new method',
@@ -203,6 +207,11 @@ export function DiscoveryLab() {
 
   const thinkingLabel = thinkingProfile ? getBigFiveProfileLabel(thinkingProfile, language) : '—';
   const careerLabel = riasecProfile ? riasecLabel(riasecProfile, language) : '—';
+  const hollandCode = riasecProfile
+    ? riasecProfile.code || riasecProfile.ranking.slice(0, 2)
+      .map(dimension => dimensions.riasec[dimension].code)
+      .join('–')
+    : '';
   const activeResult = discoveryTool === 'thinking' ? thinkingProfile : discoveryTool === 'career' ? riasecProfile : null;
   const shouldQuiz = discoveryTool !== 'overview' && (!activeResult || retaking === discoveryTool);
 
@@ -276,6 +285,23 @@ export function DiscoveryLab() {
           <CheckCircle2 className="h-10 w-10 text-emerald-400" />
           <div className="mt-5 font-mono text-[10px] uppercase tracking-wider text-emerald-400">{copy.savedTitle}</div>
           <h1 className="mt-2 break-words text-2xl font-bold text-white sm:text-3xl">{discoveryTool === 'thinking' ? thinkingLabel : careerLabel}</h1>
+          {discoveryTool === 'career' && riasecProfile && <div className="mt-5 rounded-2xl border border-sky-800/70 bg-sky-950/30 p-4 sm:p-5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-sky-300">{copy.hollandKicker}</div>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="max-w-xl">
+                <h2 className="text-lg font-bold text-zinc-100">{copy.hollandTitle}</h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400 sm:text-sm">{copy.hollandText}</p>
+              </div>
+              <div className="shrink-0 rounded-xl border border-sky-700/70 bg-zinc-950/55 px-4 py-3">
+                <div className="font-mono text-[10px] uppercase text-zinc-500">{copy.hollandCode}</div>
+                <div className="mt-1 font-mono text-xl font-bold tracking-[0.12em] text-sky-200">{hollandCode}</div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {RIASEC_DIMENSIONS.map(dimension => <div key={dimension} className="rounded-lg border border-zinc-800 bg-zinc-950/45 px-3 py-2 text-xs text-zinc-300"><span className="mr-2 font-mono font-bold text-sky-300">{dimensions.riasec[dimension].code}</span>{dimensions.riasec[dimension].label}</div>)}
+            </div>
+            <p className="mt-4 text-[11px] leading-relaxed text-zinc-500 sm:text-xs">{copy.hollandMethod}</p>
+          </div>}
           {discoveryTool === 'thinking' && thinkingProfile && <AssessmentBars<BigFiveDimension> ranking={BIG_FIVE_DIMENSIONS} scores={thinkingProfile.scores} getLabel={dimension => dimensions.bigFive[dimension].label} />}
           {discoveryTool === 'career' && riasecProfile && <AssessmentBars<RiasecDimension> ranking={riasecProfile.ranking} scores={riasecProfile.scores} getLabel={dimension => `${dimensions.riasec[dimension].code} · ${dimensions.riasec[dimension].label}`} />}
           <h2 className="mt-7 text-lg font-bold text-zinc-100">{copy.detailedTitle}</h2>

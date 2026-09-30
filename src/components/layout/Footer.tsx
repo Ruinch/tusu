@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageCircle, ShieldCheck, Info } from 'lucide-react';
+import { MessageCircle, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const Footer: React.FC = () => {
@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
           <span>{t('footerTagline')}</span>
         </div>
 
-        <div className="mobile-footer-actions grid grid-cols-2 gap-1 text-xs text-zinc-400 sm:flex sm:flex-wrap sm:items-center sm:gap-4 sm:text-[11px]">
+        <div className="mobile-footer-actions grid grid-cols-2 gap-1 text-xs text-zinc-400 sm:flex sm:flex-wrap sm:items-center sm:gap-4 sm:text-xs">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('open-privacy-policy'))}
@@ -27,16 +27,6 @@ export const Footer: React.FC = () => {
             <MessageCircle className="w-3.5 h-3.5" />
             <span>{t('support')}</span>
           </a>
-          <span className="hidden sm:inline text-zinc-700">•</span>
-          <div className="flex min-h-11 items-center gap-2 px-2 sm:min-h-0 sm:p-0">
-            <ShieldCheck className="w-3.5 h-3.5 text-zinc-400" />
-            <span>{t('verifiedRules')}</span>
-          </div>
-          <span className="hidden sm:inline text-zinc-700">•</span>
-          <div className="flex min-h-11 items-center gap-2 px-2 sm:min-h-0 sm:p-0">
-            <Info className="w-3.5 h-3.5 text-zinc-400" />
-            <span>{t('scoringEngine')}</span>
-          </div>
         </div>
       </div>
     </footer>

@@ -19,6 +19,7 @@ import {
   validateComparisonResearch,
 } from './comparisonResearch.js';
 import {
+  buildCompassFallback,
   COMPASS_ANALYSIS_FORMAT,
   formatCompassAnalysis,
   validateCompassAnalysis,
@@ -74,6 +75,7 @@ const DEFAULT_MODEL = 'gpt-6-luna';
 const MAX_BODY_BYTES = 72 * 1024;
 const CHAT_OUTPUT_TOKENS = 1_200;
 const REQUEST_TIMEOUT_MS = 20_000;
+const COMPASS_REQUEST_TIMEOUT_MS = 36_000;
 const RESEARCH_REQUEST_TIMEOUT_MS = 33_000;
 const REQUESTS_PER_MINUTE = 8;
 const RATE_WINDOW_MS = 60_000;
@@ -262,7 +264,11 @@ function groundedFallback(
     if (diagnostic) candidates.push(diagnostic);
   }
 
-  if (action === 'compass_analysis') candidates.push(copy.compass);
+  if (action === 'compass_analysis') {
+    const compassFallback = buildCompassFallback(context, responseLanguage(latestUserText, language));
+    if (compassFallback) candidates.push(compassFallback);
+    candidates.push(copy.compass);
+  }
 
   if (action === 'contextual_chat' && /(?:roadmap|unfinished|plan|план|незакрыт|жоспар|аяқталма)/iu.test(latestUserText)) {
     const unfinishedTasks = (Array.isArray(context.roadmap) ? context.roadmap : [])
@@ -732,6 +738,27 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
 
   activeUsers.add(auth.userId);
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  const compassFallbackResponse = (
+    reason: string,
+    providerRequestId?: string,
+    openAiFailed = false,
+  ) => {
+    if (openAiFailed) trace.push({ stage: 'openai', status: 'failed' });
+    const fallbackText = groundedFallback(body.language as AppLanguage, context, messages, document, 'compass_analysis');
+    complete('response');
+    return jsonResponse(200, {
+      text: fallbackText,
+      sources: [],
+      groundingFallback: true,
+      partial: true,
+      fallbackReason: reason,
+      trace,
+      requestId,
+    }, {
+      'X-Request-ID': requestId,
+      ...(providerRequestId ? { 'X-Provider-Request-ID': providerRequestId } : {}),
+    });
+  };
 
   try {
     const groundedContext = action === 'comparison_research'
@@ -749,7 +776,11 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     const controller = new AbortController();
     timeout = setTimeout(
       () => controller.abort(),
-      action === 'comparison_research' ? RESEARCH_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+      action === 'comparison_research'
+        ? RESEARCH_REQUEST_TIMEOUT_MS
+        : action === 'compass_analysis'
+          ? COMPASS_REQUEST_TIMEOUT_MS
+          : REQUEST_TIMEOUT_MS,
     );
     const safetyIdentifier = await createSafetyIdentifier(auth.userId);
     const researchDomains = action === 'comparison_research'
@@ -807,6 +838,9 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         });
       }
       if (response.status >= 500) {
+        if (action === 'compass_analysis') {
+          return compassFallbackResponse('provider_unavailable', providerRequestId, true);
+        }
         return fail(503, 'provider_unavailable', 'openai', true, details);
       }
       return fail(502, 'provider_error', 'openai', false, details);
@@ -821,6 +855,9 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
       const incompleteReason = typeof data.incomplete_details?.reason === 'string'
         ? data.incomplete_details.reason
         : undefined;
+      if (action === 'compass_analysis') {
+        return compassFallbackResponse(incompleteReason ?? 'incomplete_response', providerRequestId);
+      }
       if (incompleteReason === 'max_output_tokens') {
         if (action === 'contextual_chat' && isSafelyFinishedPartial(text)) {
           const safety = validateGroundedResponse(text, groundedContext, messages, document, action);
@@ -877,6 +914,9 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
       });
     }
     if (!text) {
+      if (action === 'compass_analysis') {
+        return compassFallbackResponse('empty_response', providerRequestId);
+      }
       return fail(502, 'empty_response', 'response', true, {
         providerStatus: response.status,
         providerRequestId,
@@ -885,10 +925,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     if (action === 'compass_analysis') {
       const report = validateCompassAnalysis(text, groundedContext);
       if (!report) {
-        return fail(502, 'invalid_structured_response', 'response', true, {
-          providerStatus: response.status,
-          providerRequestId,
-        });
+        return compassFallbackResponse('invalid_structured_response', providerRequestId);
       }
       const formatted = formatCompassAnalysis(report, body.language, groundedContext);
       const safety = validateGroundedResponse(formatted, groundedContext, messages, document, action);
@@ -989,8 +1026,10 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     }, { 'X-Request-ID': requestId });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
+      if (action === 'compass_analysis') return compassFallbackResponse('timeout', undefined, true);
       return fail(504, 'timeout', 'openai', true);
     }
+    if (action === 'compass_analysis') return compassFallbackResponse('provider_unavailable', undefined, true);
     return fail(502, 'provider_unavailable', 'openai', true);
   } finally {
     if (timeout) clearTimeout(timeout);

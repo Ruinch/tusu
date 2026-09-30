@@ -263,7 +263,7 @@ test('uses the dedicated in-depth contract for a Compass profile review', async 
   assert.equal(result.logs.length, 0);
 });
 
-test('rejects an incomplete Compass report instead of accepting a shallow answer', async () => {
+test('returns a substantive local Compass fallback for an incomplete structured report', async () => {
   const result = await invoke('compass_analysis', () => Response.json({
     status: 'completed',
     output: [{
@@ -278,8 +278,13 @@ test('rejects an incomplete Compass report instead of accepting a shallow answer
     context: { profile: validProfile, recommendations: [{ id: 'aitu-se' }] },
   });
 
-  assert.equal(result.response.status, 502);
-  assert.equal(result.body.code, 'invalid_structured_response');
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.equal(result.body.partial, true);
+  assert.equal(result.body.fallbackReason, 'invalid_structured_response');
+  assert.match(String(result.body.text), /Working portrait/u);
+  assert.match(String(result.body.text), /Learning trials/u);
+  assert.match(String(result.body.text), /Holland RIASEC model/u);
 });
 
 test('uses a Compass-specific fallback when a structured report contains an unsafe claim', async () => {
@@ -322,8 +327,41 @@ test('uses a Compass-specific fallback when a structured report contains an unsa
 
   assert.equal(result.response.status, 200);
   assert.equal(result.body.groundingFallback, true);
-  assert.match(String(result.body.text), /Compass review contained an unsupported claim/u);
+  assert.match(String(result.body.text), /Working portrait/u);
+  assert.match(String(result.body.text), /Learning trials/u);
   assert.doesNotMatch(String(result.body.text), /requirements, costs, funding/u);
+});
+
+test('uses one provider call and returns the local Compass analysis when OpenAI times out', async () => {
+  let providerCalls = 0;
+  const result = await invoke('compass_analysis', () => {
+    providerCalls += 1;
+    throw new DOMException('The operation was aborted', 'AbortError');
+  }, {
+    version: 1,
+    language: 'ru',
+    action: 'compass_analysis',
+    messages: [{ role: 'user', text: 'Разбери мой Compass и предложи практические пробы.' }],
+    context: {
+      profile: {
+        ...validProfile,
+        personalization: {
+          personality: 'Big Five self-report scores by unambiguous full key: openness=38, conscientiousness=59, extraversion=31, agreeableness=69, emotionalStability=53.',
+          career: 'RIASEC self-report interest scores: enterprising=82, realistic=68, investigative=57, artistic=57, social=50, conventional=46.',
+        },
+      },
+      recommendations: [{ id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(providerCalls, 1);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.equal(result.body.fallbackReason, 'timeout');
+  assert.match(String(result.body.text), /Портрет в работе/u);
+  assert.match(String(result.body.text), /постоянная публичность/u);
+  assert.match(String(result.body.text), /Учебные пробы/u);
+  assert.doesNotMatch(String(result.body.text), /вероятност/u);
 });
 
 test('researches comparison gaps with Luna-none web search and returns only provider-backed links', async () => {

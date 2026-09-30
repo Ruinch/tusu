@@ -206,15 +206,14 @@ test('Compass analysis combines cross-scale signals and asks for a substantive r
     buildCompassAnalysisPrompt(thinking, career, 'en'),
   ];
   prompts.forEach(prompt => {
-    assert.ok(prompt.length <= 2_000);
+    assert.ok(prompt.length <= 600);
     assert.match(prompt, /Big Five/u);
     assert.match(prompt, /RIASEC/u);
+    assert.doesNotMatch(prompt, /openness=|enterprising=|Открытость новому 38/u);
   });
-  assert.match(prompts[0], /Портрет в работе/u);
-  assert.match(prompts[0], /Приоритетные направления из моего маршрута/u);
-  assert.match(prompts[0], /Три учебные пробы/u);
-  assert.match(prompts[0], /третья буква/u);
-  assert.doesNotMatch(prompts[0], /профиль действительно сбалансирован/u);
+  assert.match(prompts[0], /основной, второй и запасной вариант/u);
+  assert.match(prompts[0], /три конкретные учебные пробы/u);
+  assert.match(prompts[0], /модель Голланда/u);
 });
 
 test('saved balanced RIASEC results remain readable after the last question', () => {

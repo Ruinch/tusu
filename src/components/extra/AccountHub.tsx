@@ -178,7 +178,7 @@ const commandCenterCopy = {
     signalTitle: 'Психотест и профориентация',
     signalEmpty: 'Пройди психотест Big Five и профориентацию RIASEC, чтобы сопоставить привычный стиль поведения с интересом к реальным задачам.',
     thinking: 'Психотест · Big Five',
-    career: 'Профориентация · RIASEC',
+    career: 'Профориентация · модель Голланда RIASEC',
     secondary: 'Второе направление',
     openCompass: 'Открыть TYSU Compass',
     portfolioTitle: 'Банк доказательств',
@@ -226,7 +226,7 @@ const commandCenterCopy = {
     signalTitle: 'Психологиялық тест және кәсіби бағдар',
     signalEmpty: 'Әдеттегі әрекет стилін нақты міндеттерге қызығушылықпен салыстыру үшін Big Five психологиялық тесті мен RIASEC кәсіби бағдарынан өтіңіз.',
     thinking: 'Психологиялық тест · Big Five',
-    career: 'Кәсіби бағдар · RIASEC',
+    career: 'Кәсіби бағдар · Холланд моделі RIASEC',
     secondary: 'Екінші бағыт',
     openCompass: 'TYSU Compass ашу',
     portfolioTitle: 'Дәлелдер банкі',
@@ -274,7 +274,7 @@ const commandCenterCopy = {
     signalTitle: 'Psychological test and career guidance',
     signalEmpty: 'Complete the Big Five psychological test and RIASEC career guidance to connect your usual behaviour with interest in real tasks.',
     thinking: 'Psychological test · Big Five',
-    career: 'Career guidance · RIASEC',
+    career: 'Career guidance · Holland RIASEC model',
     secondary: 'Second interest area',
     openCompass: 'Open TYSU Compass',
     portfolioTitle: 'Evidence bank',
@@ -622,9 +622,10 @@ export const AccountHub: React.FC = () => {
   const askChach = async () => {
     const text = question.trim();
     if (!text || loading) return;
+    const requestMode = chatRequestMode;
     setQuestion('');
     const nextMessages: ChatUiMessage[] = [...visibleMessages, { role: 'user', text }];
-    const requestMessages = chatRequestMode === 'compass_analysis'
+    const requestMessages = requestMode === 'compass_analysis'
       ? [{ role: 'user' as const, text }]
       : nextMessages
         .filter(message => !message.isError)
@@ -632,7 +633,7 @@ export const AccountHub: React.FC = () => {
     setMessages(nextMessages);
     setLoading(true);
     try {
-      const answer = chatRequestMode === 'compass_analysis'
+      const answer = requestMode === 'compass_analysis'
         ? await requestCompassAnalysis(
           requestMessages,
           language,
@@ -645,14 +646,15 @@ export const AccountHub: React.FC = () => {
           admissionsAiContext,
         );
       setMessages([...nextMessages, { role: 'assistant', text: answer.text, sources: answer.sources }]);
+      setChatRequestMode('contextual_chat');
     } catch (error) {
+      const presentation = describeChachError(error, language);
       setMessages([...nextMessages, {
         role: 'assistant',
-        text: describeChachError(error, language).message,
+        text: presentation.message,
         isError: true,
       }]);
     } finally {
-      setChatRequestMode('contextual_chat');
       setLoading(false);
     }
   };

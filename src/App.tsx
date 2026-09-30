@@ -16,7 +16,7 @@ import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
 import { DiscoveryLab } from './components/discovery/DiscoveryLab';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { AlternativeComparisonStage, AlternativeDiagnosticStage, AlternativeRecommendationsStage } from './components/college/AlternativeAdmissionStages';
 
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
@@ -52,7 +52,6 @@ const MainContent: React.FC = () => {
 
 const AppFrame: React.FC = () => {
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
-  const { t } = useLanguage();
   const hasRoute = isEducationRouteComplete(profile);
   const [theme, setTheme] = useState<ColorTheme>(() => {
     const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -67,13 +66,9 @@ const AppFrame: React.FC = () => {
     document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#071426' : '#f6f8fb');
   }, [theme]);
   return (
-      <div className={`punch-shell theme-${theme} oxide-shell min-h-screen bg-[#09090b] text-zinc-100 selection:bg-amber-200 selection:text-zinc-950 font-sans`}>
+      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen bg-[#09090b] text-zinc-100 selection:bg-blue-200 selection:text-slate-950 font-sans`}>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
-          <div className="punch-masthead" aria-label={isDiscoveryLabOpen ? t('mastheadCompassLabel') : isCampusExplorerOpen ? t('mastheadCampusLabel') : t('mastheadAdmissionsLabel')}>
-            <div className="punch-masthead-mark">◉</div>
-            <div><div className="punch-system-title">TYSU</div><div className="punch-system-subtitle">{isDiscoveryLabOpen ? t('mastheadCompass') : isCampusExplorerOpen ? t('mastheadCampus') : t('mastheadAdmissions')}</div></div>
-          </div>
           {!isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute) && <Stepper />}
           <MainContent />
           <Footer />

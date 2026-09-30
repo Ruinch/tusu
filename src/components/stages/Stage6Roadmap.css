@@ -1366,7 +1366,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .roadmap-page.mobile-stage-shell {
     width: 100%;
     padding: 1.2rem 0.75rem calc(6.75rem + env(safe-area-inset-bottom, 0px));

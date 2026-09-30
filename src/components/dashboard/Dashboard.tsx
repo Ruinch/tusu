@@ -8,7 +8,7 @@ export const Dashboard: React.FC = () => {
   const { profile, recommendations, collegeRecommendations, roadmapTasks, progressPercentage, setCurrentStage, setCampusExplorerOpen } = useApp();
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    workspace: '// ЖҰМЫС КЕҢІСТІГІ', hello: 'Сәлем', route: 'Оқуға түсу жолыңызға арналған бағдарламалар, әрекеттер мен мерзімдер бір жерде жиналды.', edit: 'Маршрутты өзгерту',
+    workspace: 'ЖҰМЫС КЕҢІСТІГІ', hello: 'Сәлем', route: 'Оқуға түсу жолыңызға арналған бағдарламалар, әрекеттер мен мерзімдер бір жерде жиналды.', edit: 'Маршрутты өзгерту',
     progress: 'ЖОСПАР БАРЫСЫ', complete: 'тапсырманың орындалды', next: 'КЕЛЕСІ ӘРЕКЕТ', allDone: 'Барлық тапсырма орындалды', results: 'Өтінім нәтижелерін тексеріңіз',
     programmes: 'БАҒДАРЛАМАЛАР', variants: 'әртүрлі өтініш жолдары бар нұсқа', fitting: 'СӘЙКЕС БАҒДАРЛАМАЛАР', continue: 'Іріктеуді жалғастыру', allOptions: 'Барлық нұсқалар →',
     manage: 'Мерзімдерді басқарыңыз', manageText: 'Тапсырмаларды белгілеңіз, күнтізбені экспорттаңыз және маңызды өтініш кезеңдерін жіберіп алмаңыз.', openPlan: 'Жоспарды ашу',
@@ -16,7 +16,7 @@ export const Dashboard: React.FC = () => {
     chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
     campusCode: 'TYSU ATLAS · АШЫҚ ДЕРЕКТЕР', campusTitle: 'Университетті таңдамай тұрып кампусты көріңіз', campusText: 'TYSU Atlas жатақхана, аудитория, кітапхана және студенттік өмір материалдарын авторы, лицензиясы және бастапқы дереккөзімен көрсетеді.', sourcePhoto: 'Дереккөзі бар фото', licensed: 'Бөгде фото жоқ', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'TYSU Atlas ашу'
   } : language === 'en' ? {
-    workspace: '// WORKSPACE', hello: 'Hello', route: 'Your admission programmes, actions and deadlines are collected in one place.', edit: 'Edit route',
+    workspace: 'WORKSPACE', hello: 'Hello', route: 'Your admission programmes, actions and deadlines are collected in one place.', edit: 'Edit route',
     progress: 'PLAN PROGRESS', complete: 'tasks completed', next: 'NEXT ACTION', allDone: 'All tasks completed', results: 'Check application results',
     programmes: 'PROGRAMMES', variants: 'options with different application routes', fitting: 'MATCHED PROGRAMMES', continue: 'Continue matching', allOptions: 'All options →',
     manage: 'Manage deadlines', manageText: 'Mark tasks, export your calendar and never miss an important application step.', openPlan: 'Open plan',
@@ -24,7 +24,7 @@ export const Dashboard: React.FC = () => {
     chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements to complete', competition_uncertain: 'Competition outcome uncertain' },
     campusCode: 'TYSU ATLAS · OPEN EVIDENCE', campusTitle: 'See the campus before choosing a university', campusText: 'TYSU Atlas shows dorms, classrooms, libraries and student life using open material with its author, licence and original source.', sourcePhoto: 'Sourced photos', licensed: 'No copied images', compareCampuses: 'Compare universities', exploreCampus: 'Open TYSU Atlas'
   } : {
-    workspace: '// РАБОЧЕЕ ПРОСТРАНСТВО', hello: 'Привет', route: 'Твой маршрут на поступление: программы, действия и дедлайны собраны в одном месте.', edit: 'Изменить маршрут',
+    workspace: 'РАБОЧЕЕ ПРОСТРАНСТВО', hello: 'Привет', route: 'Твой маршрут на поступление: программы, действия и дедлайны собраны в одном месте.', edit: 'Изменить маршрут',
     progress: 'ПРОГРЕСС ПЛАНА', complete: 'задач выполнено', next: 'СЛЕДУЮЩЕЕ ДЕЙСТВИЕ', allDone: 'Все задачи выполнены', results: 'Проверьте результаты заявок',
     programmes: 'ПРОГРАММЫ', variants: 'вариантов с разными маршрутами подачи', fitting: 'ПОДХОДЯЩИЕ ПРОГРАММЫ', continue: 'Продолжить подбор', allOptions: 'Все варианты →',
     manage: 'Управляй дедлайнами', manageText: 'Отмечай задачи, экспортируй календарь и не теряй важные этапы подачи.', openPlan: 'Открыть план',

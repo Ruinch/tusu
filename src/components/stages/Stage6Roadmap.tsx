@@ -38,7 +38,7 @@ const DAY_MS = 86_400_000;
 
 const STAGE6_COPY = {
   ru: {
-    code: '06 / ПЕРСОНАЛЬНЫЙ ROADMAP', mode: 'ПЛАН ПО ЭТАПАМ', export: 'Экспорт в календарь',
+    code: 'ПЕРСОНАЛЬНЫЙ ПЛАН', mode: 'ЗАДАЧИ И СРОКИ', export: 'Экспорт в календарь',
     visaTitle: 'Виза — после получения оффера', visaText: 'Визовый шаг уже включён в план. Финальный список документов проверяйте на сайте посольства: правила, финансовые суммы и сроки могут измениться.', visaFlow: ['Оффер', 'Финансы', 'Страховка', 'Запись'],
     emptyTitle: 'Начните собирать свой маршрут', empty: 'Выберите программы в каталоге — план автоматически добавит проверку дедлайнов и требований. Или создайте первую личную задачу.', chooseProgrammes: 'Выбрать программы',
     verificationPending: 'Для выбранных программ пока нет проверенных дедлайнов целевого цикла. Задачи проверки официальных страниц уже добавлены в план.',
@@ -57,7 +57,7 @@ const STAGE6_COPY = {
     back: 'Назад к сравнению', forward: 'Перейти к главному действию', completionLabel: (title: string, completed: boolean) => completed ? `Вернуть «${title}» в работу` : `Отметить «${title}» выполненной`,
   },
   kk: {
-    code: '06 / ЖЕКЕ ЖОЛ КАРТАСЫ', mode: 'КЕЗЕҢДІК ЖОСПАР', export: 'Күнтізбеге экспорттау',
+    code: 'ЖЕКЕ ЖОСПАР', mode: 'МІНДЕТТЕР МЕН МЕРЗІМДЕР', export: 'Күнтізбеге экспорттау',
     visaTitle: 'Виза — оффер алғаннан кейін', visaText: 'Виза қадамы жоспарға енгізілді. Құжаттардың соңғы тізімін елшілік сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгеруі мүмкін.', visaFlow: ['Оффер', 'Қаржы', 'Сақтандыру', 'Жазылу'],
     emptyTitle: 'Өз бағытыңызды құра бастаңыз', empty: 'Каталогтан бағдарламаларды таңдаңыз — жоспар мерзімдер мен талаптарды тексеру қадамдарын автоматты түрде қосады. Немесе алғашқы жеке міндетіңізді жасаңыз.', chooseProgrammes: 'Бағдарламаларды таңдау',
     verificationPending: 'Таңдалған бағдарламалардың мақсатты цикл мерзімдері әлі тексерілмеген. Ресми беттерді тексеру міндеттері жоспарға қосылды.',
@@ -76,7 +76,7 @@ const STAGE6_COPY = {
     back: 'Салыстыруға оралу', forward: 'Негізгі әрекетке өту', completionLabel: (title: string, completed: boolean) => completed ? `«${title}» міндетін қайта жұмысқа алу` : `«${title}» міндетін орындалды деп белгілеу`,
   },
   en: {
-    code: '06 / PERSONAL ROADMAP', mode: 'MILESTONE PLAN', export: 'Export to calendar',
+    code: 'PERSONAL PLAN', mode: 'TASKS AND DEADLINES', export: 'Export to calendar',
     visaTitle: 'Visa — start after your offer', visaText: 'The visa step is already in your plan. Check the embassy website for the final document list: rules, financial amounts and timelines can change.', visaFlow: ['Offer', 'Funds', 'Insurance', 'Appointment'],
     emptyTitle: 'Start building your route', empty: 'Choose programmes from the catalogue and the plan will add deadline and requirement checks automatically. Or create your first personal task.', chooseProgrammes: 'Choose programmes',
     verificationPending: 'Target-cycle deadlines are not source-checked for the selected programmes yet. Tasks to verify the official pages are already in your plan.',

@@ -59,8 +59,8 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   }, [mobileActionsOpen]);
 
   return (
-    <header className="punch-header sticky top-0 z-40 w-full backdrop-blur-md bg-[#09090b]/90 border-b border-zinc-800/80 transition-all">
-      <div className="max-w-7xl mx-auto min-h-[4.125rem] px-3 py-1.5 sm:min-h-[4.5rem] sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
+    <header className="punch-header product-header sticky top-0 z-40 w-full backdrop-blur-md bg-[#09090b]/90 border-b border-zinc-800/80 transition-all">
+      <div className="max-w-7xl mx-auto min-h-[4rem] px-3 py-1 sm:min-h-[4.25rem] sm:px-6 sm:py-0 lg:px-8 flex items-center justify-between gap-2">
         {/* Brand */}
         <button
           type="button"
@@ -68,7 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           aria-label="TYSU"
           className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-3 cursor-pointer"
         >
-          <div className="brand-lockup h-14 w-14 sm:h-16 sm:w-16">
+          <div className="brand-lockup h-12 w-12 sm:h-14 sm:w-14">
             <img
               src="/brand/tysu-mark-transparent.png"
               alt=""
@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               className="brand-lockup__image"
             />
           </div>
-          <span className="hidden sm:inline font-extrabold text-base tracking-tight text-zinc-100">
+          <span className="hidden sm:inline font-bold text-[15px] tracking-[-0.02em] text-zinc-100">
             TYSU
           </span>
         </button>
