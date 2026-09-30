@@ -476,7 +476,20 @@
   .essay-advisor__tabs { padding: 7px 14px; }
   .essay-advisor__tabs button { min-width: 0; flex: 1 1 0; justify-content: center; padding-inline: 8px; }
   .essay-advisor__tabs button.is-active::after { display: none; }
-  .essay-advisor__body { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  .essay-advisor__body {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .essay-advisor__workspace,
+  .essay-advisor__sidebar {
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+  }
   .essay-advisor__workspace { order: 1; overflow: visible; padding: 16px 14px 20px; }
   .essay-advisor__sidebar { order: 2; overflow: visible; padding: 16px 14px calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--essay-line-soft); border-right: 0; }
   .essay-advisor__workspace-heading { align-items: stretch; flex-direction: column; margin-top: 16px; }
