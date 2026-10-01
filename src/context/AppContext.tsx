@@ -347,18 +347,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Нельзя показывать «персональный» расчет без минимально заполненной анкеты.
     if (stage >= 3 && !isEducationRouteComplete(profile)) {
       setCurrentStageState(2);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
       return;
     }
     setCurrentStageState(stage);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const setCampusExplorerOpen = (open: boolean, target?: CampusTarget) => {
     setCampusExplorerOpenState(open);
     setCampusTarget(open ? target ?? null : null);
     if (open) setDiscoveryLabOpenState(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const setDiscoveryLabOpen = (open: boolean, tool: DiscoveryTool = 'overview') => {
@@ -368,7 +368,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCampusExplorerOpenState(false);
       setCampusTarget(null);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const updateProfile = (updates: Partial<UserProfile>) => {
@@ -399,7 +399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCompletedTaskIds([]);
     setComparedCollegeIds([]);
     setCurrentStageState(3); // Сразу переводим жюри на экран диагностики для оценки
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const resetAll = async () => {
@@ -432,7 +432,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDiscoveryLabOpenState(false);
       setDiscoveryTool('overview');
       window.dispatchEvent(new Event('tysu-route-reset'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
       return true;
     } catch {
       return false;

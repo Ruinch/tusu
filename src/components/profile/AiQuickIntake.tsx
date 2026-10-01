@@ -178,11 +178,11 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-zinc-950"><Sparkles className="h-4 w-4" /></div>
           <div>
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-400">{copy.kicker}</div>
-            <h2 className="mt-1 text-base font-bold text-white sm:text-lg">{copy.title}</h2>
+            <h2 id="ai-quick-intake-title" className="mt-1 text-base font-bold text-white sm:text-lg">{copy.title}</h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">{copy.description}</p>
           </div>
         </div>
-        <textarea value={description} onChange={event => handleDescriptionChange(event.target.value)} disabled={loading} rows={5} maxLength={2_000} placeholder={copy.placeholder} className="mt-5 w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm leading-relaxed text-white outline-none transition focus:border-emerald-500 disabled:opacity-60" />
+        <textarea id="ai-quick-intake" name="profileDescription" aria-labelledby="ai-quick-intake-title" autoComplete="off" value={description} onChange={event => handleDescriptionChange(event.target.value)} disabled={loading} rows={5} maxLength={2_000} placeholder={copy.placeholder} className="mt-5 w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm leading-relaxed text-white outline-none transition focus:border-emerald-500 disabled:opacity-60" />
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[10px] leading-relaxed text-zinc-500">{copy.privacy} · {description.length}/2000</p>
           <button type="button" onClick={handleAnalyze} disabled={loading} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-wait disabled:opacity-60">

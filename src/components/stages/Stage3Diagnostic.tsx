@@ -131,7 +131,7 @@ export const Stage3Diagnostic: React.FC = () => {
             <div className="font-mono text-4xl font-extrabold text-white">
               {diagnostics.readinessScore}<span className="ml-1 text-base text-zinc-500">/100</span>
             </div>
-            <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden" role="progressbar" aria-label={copy.readiness} aria-valuemin={0} aria-valuemax={100} aria-valuenow={diagnostics.readinessScore}>
               <div
                 className="h-full bg-emerald-400 rounded-full transition-all duration-500"
                 style={{ width: `${diagnostics.readinessScore}%` }}
@@ -235,7 +235,7 @@ export const Stage3Diagnostic: React.FC = () => {
 
         {aiError && <p role="alert" className="mt-4 rounded-xl border border-amber-900/60 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-200">{aiError}</p>}
         {aiResult && (
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/65 p-4 text-sm leading-relaxed text-zinc-200">
+          <div aria-live="polite" className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/65 p-4 text-sm leading-relaxed text-zinc-200">
             {aiResult.groundingFallback && <p className="mb-4 rounded-lg border border-amber-900/60 bg-amber-950/25 p-3 text-xs leading-relaxed text-amber-200">{evidenceCopy.partial}</p>}
             <AiRichText text={aiResult.text} allowedUrls={aiResult.sources.map(source => source.url)} />
             {aiResult.sources.length > 0 && (

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AppProvider, isEducationRouteComplete, useApp } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { Stepper } from './components/layout/Stepper';
@@ -27,14 +27,25 @@ const THEME_STORAGE_KEY = 'tysu_theme_v1';
 
 const MainContent: React.FC = () => {
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
+  const mainRef = useRef<HTMLElement>(null);
+  const initialRender = useRef(true);
   const hasRoute = isEducationRouteComplete(profile);
   // University applicants coming from college use the real university
   // recommendation and comparison screens. Only college/Grade 9 decisions use
   // the alternative institution flow.
   const usesAlternativeAdmissionsFlow = (profile.educationGoal ?? 'university') !== 'university';
 
+  useEffect(() => {
+    if (initialRender.current) {
+      initialRender.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    mainRef.current?.focus({ preventScroll: true });
+  }, [currentStage, isCampusExplorerOpen, isDiscoveryLabOpen]);
+
   return (
-    <main className="flex-1 w-full flex flex-col">
+    <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 w-full flex flex-col outline-none">
       <div key={currentStage} className="anim-fade-in-up">
         {isDiscoveryLabOpen ? <DiscoveryLab /> : isCampusExplorerOpen ? <CampusExplorer /> : <>
         {currentStage === 1 && (hasRoute ? <Dashboard /> : <Stage1Hero />)}
@@ -66,7 +77,8 @@ const AppFrame: React.FC = () => {
     document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#071426' : '#f6f8fb');
   }, [theme]);
   return (
-      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen bg-[#09090b] text-zinc-100 selection:bg-blue-200 selection:text-slate-950 font-sans`}>
+      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen selection:bg-blue-200 selection:text-slate-950 font-sans`}>
+        <a className="skip-link" href="#main-content">Перейти к содержанию</a>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
           {!isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute) && <Stepper />}

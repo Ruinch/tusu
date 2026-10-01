@@ -250,11 +250,14 @@ export const Stage2Profile: React.FC = () => {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="applicant-name" className="block text-xs font-medium text-zinc-300 mb-1.5">
                 {t('applicantName')}
               </label>
               <input
                 type="text"
+                id="applicant-name"
+                name="applicantName"
+                autoComplete="name"
                 value={profile.name}
                 onChange={(e) => updateProfile({ name: e.target.value })}
                 placeholder={copy.namePlaceholder}
@@ -263,11 +266,13 @@ export const Stage2Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="applicant-age" className="block text-xs font-medium text-zinc-300 mb-1.5">
                 {copy.age}
               </label>
               <input
                 type="number"
+                id="applicant-age"
+                name="applicantAge"
                 min={10}
                 max={100}
                 inputMode="numeric"
@@ -279,10 +284,12 @@ export const Stage2Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="education-level" className="block text-xs font-medium text-zinc-300 mb-1.5">
                 {t('currentGrade')}
               </label>
               <select
+                id="education-level"
+                name="educationLevel"
                 value={profile.level}
                 onChange={(e) => handleLevelChange(e.target.value as EducationLevel)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
@@ -298,10 +305,12 @@ export const Stage2Profile: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="target-year" className="block text-xs font-medium text-zinc-300 mb-1.5">
                 {t('startYear')}
               </label>
               <select
+                id="target-year"
+                name="targetYear"
                 value={profile.targetYear}
                 onChange={(e) => updateProfile({ targetYear: parseInt(e.target.value) })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:border-zinc-500 focus:outline-none transition-colors"
@@ -388,7 +397,7 @@ export const Stage2Profile: React.FC = () => {
               { id: 'both' as AdmissionScope, title: t('both'), text: t('scopeBoth') },
             ].map(item => <button key={item.id} type="button" aria-pressed={admissionScope === item.id} onClick={() => chooseAdmissionScope(item.id)} className={`choice-card p-4 rounded-xl border text-left transition-all ${admissionScope === item.id ? 'choice-card--selected text-white' : 'bg-zinc-950/70 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}><div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{item.title}</span>{admissionScope === item.id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div><div className="mt-1 text-[11px] leading-relaxed">{item.text}</div></button>)}
           </div>
-          {!isInternationalOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4"><div className="text-sm font-semibold text-sky-200">{t('entTitle')}</div><p className="mt-1 text-xs text-zinc-400">{t('entDescription')}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ENT_COMBINATIONS.map(combo => { const localized = entCombinationCopy[language][combo.id]; return <button key={combo.id} type="button" onClick={() => chooseEntCombination(combo.id)} className={`rounded-lg border p-3 text-left ${profile.entCombination === combo.id ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'}`}><div className="text-xs font-semibold">{localized.subjects}</div><div className="mt-1 text-[11px] text-sky-300">{localized.title}</div><div className="mt-1 text-[10px] leading-relaxed text-zinc-400">{localized.groups}</div>{localized.specialNote && <div className="mt-1 text-[10px] text-amber-300">{localized.specialNote}</div>}</button>; })}</div></div>}
+          {!isInternationalOnly && <div className="rounded-xl border border-sky-900/60 bg-sky-950/15 p-4"><div className="text-sm font-semibold text-sky-200">{t('entTitle')}</div><p className="mt-1 text-xs text-zinc-400">{t('entDescription')}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ENT_COMBINATIONS.map(combo => { const localized = entCombinationCopy[language][combo.id]; return <button key={combo.id} type="button" aria-pressed={profile.entCombination === combo.id} onClick={() => chooseEntCombination(combo.id)} className={`rounded-lg border p-3 text-left ${profile.entCombination === combo.id ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'}`}><div className="text-xs font-semibold">{localized.subjects}</div><div className="mt-1 text-[11px] text-sky-300">{localized.title}</div><div className="mt-1 text-[10px] leading-relaxed text-zinc-400">{localized.groups}</div>{localized.specialNote && <div className="mt-1 text-[10px] text-amber-300">{localized.specialNote}</div>}</button>; })}</div></div>}
         </div>}
 
         {/* Section 3: Направления */}
@@ -408,6 +417,7 @@ export const Stage2Profile: React.FC = () => {
                 <button
                   key={field}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => handleFieldToggle(field)}
                   className={`choice-card p-3 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${
                     isSelected
@@ -439,6 +449,7 @@ export const Stage2Profile: React.FC = () => {
               </div>
               <input
                 type="range"
+                aria-label={copy.averageScore}
                 min={profile.gpaScale === '4.0' ? '2.0' : '3.0'}
                 max={profile.gpaScale}
                 step="0.05"
@@ -452,6 +463,7 @@ export const Stage2Profile: React.FC = () => {
                 <span>{profile.gpaScale}</span>
               </div>
               <select
+                aria-label={`${copy.averageScore}: ${profile.gpaScale}`}
                 value={profile.gpaScale}
                 onChange={(e) => {
                   const gpaScale = e.target.value as UserProfile['gpaScale'];
@@ -475,6 +487,7 @@ export const Stage2Profile: React.FC = () => {
                 </span>
               </div>
               <select
+                aria-label="IELTS"
                 value={hasIelts ? parsedIelts.toFixed(1) : ''}
                 onChange={(e) =>
                   updateProfile({ ielts: e.target.value ? Number(e.target.value) : null })
@@ -495,7 +508,7 @@ export const Stage2Profile: React.FC = () => {
                 <span className="text-xs text-zinc-400 font-medium">TOEFL iBT</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">{profile.toefl ?? copy.no}</span>
               </div>
-              <input type="number" min="0" max="120" value={profile.toefl ?? ''} onChange={(e) => canKeepScore(e.target.value, 120) && updateProfile({ toefl: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ toefl: clampScore(e.target.value, 0, 120) })} placeholder={copy.toeflPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <input aria-label="TOEFL iBT" type="number" min="0" max="120" value={profile.toefl ?? ''} onChange={(e) => canKeepScore(e.target.value, 120) && updateProfile({ toefl: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ toefl: clampScore(e.target.value, 0, 120) })} placeholder={copy.toeflPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
             </div>
 
             {/* Duolingo */}
@@ -504,7 +517,7 @@ export const Stage2Profile: React.FC = () => {
                 <span className="text-xs text-zinc-400 font-medium">Duolingo English Test</span>
                 <span className="text-xs font-mono font-bold text-zinc-100">{profile.duolingo ?? copy.no}</span>
               </div>
-              <input type="number" min="10" max="160" step="5" value={profile.duolingo ?? ''} onChange={(e) => canKeepScore(e.target.value, 160) && updateProfile({ duolingo: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ duolingo: clampScore(e.target.value, 10, 160, 5) })} placeholder={copy.duolingoPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <input aria-label="Duolingo English Test" type="number" min="10" max="160" step="5" value={profile.duolingo ?? ''} onChange={(e) => canKeepScore(e.target.value, 160) && updateProfile({ duolingo: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ duolingo: clampScore(e.target.value, 10, 160, 5) })} placeholder={copy.duolingoPlaceholder} className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
             </div>
 
             {/* SAT */}
@@ -517,6 +530,7 @@ export const Stage2Profile: React.FC = () => {
               </div>
               <input
                 type="number"
+                aria-label="SAT Digital"
                 min="800"
                 max="1600"
                 step="10"
@@ -539,6 +553,7 @@ export const Stage2Profile: React.FC = () => {
               </div>
               <input
                 type="number"
+                aria-label={copy.entLabel}
                 min="0"
                 max="140"
                 value={profile.ent || ''}
@@ -551,7 +566,7 @@ export const Stage2Profile: React.FC = () => {
             </div>}
             {isTipoApplicant && universityRouteVariant === 'shortened_grant' && <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 space-y-2 sm:col-span-2">
               <div className="flex items-center justify-between"><span className="text-xs text-zinc-400 font-medium">{copy.shortenedEntLabel}</span><span className="text-xs font-mono font-bold text-zinc-100">{profile.tvetUntScore !== null && profile.tvetUntScore !== undefined ? `${profile.tvetUntScore}/70` : copy.no}</span></div>
-              <input type="number" min="0" max="70" value={profile.tvetUntScore ?? ''} onChange={(e) => canKeepScore(e.target.value, 70) && updateProfile({ tvetUntScore: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ tvetUntScore: clampScore(e.target.value, 0, 70) })} placeholder="0–70" className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
+              <input aria-label={copy.shortenedEntLabel} type="number" min="0" max="70" value={profile.tvetUntScore ?? ''} onChange={(e) => canKeepScore(e.target.value, 70) && updateProfile({ tvetUntScore: e.target.value ? parseInt(e.target.value) : null })} onBlur={(e) => updateProfile({ tvetUntScore: clampScore(e.target.value, 0, 70) })} placeholder="0–70" className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs" />
               <div className="text-[10px] leading-relaxed text-sky-300">{copy.shortenedEntHint}</div>
             </div>}
           </div>
@@ -655,6 +670,7 @@ export const Stage2Profile: React.FC = () => {
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={profile.budget === id}
                   onClick={() => updateProfile({ budget: id as BudgetTier })}
                   className={`choice-card p-3 rounded-xl text-left border transition-all cursor-pointer ${
                     profile.budget === id
@@ -681,6 +697,7 @@ export const Stage2Profile: React.FC = () => {
                   <button
                     key={tc.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleCountryToggle(tc.id)}
                     className={`choice-card p-3 rounded-xl text-left border transition-all cursor-pointer ${
                       isSelected
@@ -705,7 +722,7 @@ export const Stage2Profile: React.FC = () => {
             <label className="block text-xs font-medium text-zinc-300">{copy.fundingTitle}</label>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {copy.fundingOptions.map(([id, label, desc]) => (
-                <button key={id} type="button" onClick={() => updateProfile({ collegeFundingIntent: id as UserProfile['collegeFundingIntent'] })} className={`choice-card rounded-xl border p-3 text-left transition-all ${profile.collegeFundingIntent === id ? 'choice-card--selected text-white shadow-sm' : 'border-zinc-800/80 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'}`}>
+                <button key={id} type="button" aria-pressed={profile.collegeFundingIntent === id} onClick={() => updateProfile({ collegeFundingIntent: id as UserProfile['collegeFundingIntent'] })} className={`choice-card rounded-xl border p-3 text-left transition-all ${profile.collegeFundingIntent === id ? 'choice-card--selected text-white shadow-sm' : 'border-zinc-800/80 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'}`}>
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-200"><span>{label}</span>{profile.collegeFundingIntent === id && <span className="choice-selection-mark"><Check className="h-3.5 w-3.5" /></span>}</div>
                   <div className="mt-0.5 text-[11px] text-zinc-400">{desc}</div>
                 </button>
