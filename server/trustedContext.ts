@@ -192,6 +192,30 @@ function localizedAdmissionsSource(name: string, language: AppLanguage) {
   return `${name} — ${label}`;
 }
 
+function focusedInstitutionIdentityContext(
+  focusUniversityId: string | undefined,
+  language: AppLanguage,
+): SafeContext {
+  if (!focusUniversityId) return {};
+  const university = UNIVERSITIES.find(item => item.id === focusUniversityId);
+  if (!university) return {};
+  return {
+    focusUniversityId: university.id,
+    recommendations: [{
+      id: university.id,
+      university: university.name,
+    }],
+    officialSources: [{
+      title: localizedAdmissionsSource(university.name, language),
+      url: university.officialSourceUrl,
+      authority: 'institution',
+      kind: 'admissions',
+      subjectId: university.id,
+      subjectName: university.name,
+    }],
+  };
+}
+
 function catalogOnlyRecommendation(university: (typeof UNIVERSITIES)[number], targetYear: number) {
   const sourceCheckedForTargetCycle = isSourceCheckedForTargetCycle(university, targetYear);
   return {
@@ -231,7 +255,10 @@ export function buildTrustedAdmissionsContext(context: SafeContext, language: Ap
   if (!profile) {
     // Fail closed. A malformed browser profile must never turn arbitrary
     // client fields, roadmap text or numbers into server-grounded evidence.
-    return {};
+    // A catalogue-backed focus may still contribute only its server-owned
+    // identity and admissions URL so a basic institution question remains
+    // answerable before the applicant finishes their profile.
+    return focusedInstitutionIdentityContext(context.focusUniversityId, language);
   }
 
   const goal = profile.educationGoal ?? 'university';

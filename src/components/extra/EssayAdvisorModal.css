@@ -467,7 +467,29 @@
   .essay-advisor__programme-search input { height: 46px; font-size: 16px; }
   .essay-advisor__programme-scopes button { min-height: 42px; font-size: 11px; }
   .essay-advisor__programme-notice { font-size: 11px; }
-  .essay-advisor__programme-results > button { min-height: 72px; }
+  .essay-advisor__programme-results {
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 7px;
+  }
+  .essay-advisor__programme-results > button {
+    min-height: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: start;
+    gap: 5px 10px;
+    padding-block: 10px;
+  }
+  .essay-advisor__programme-result-logo { grid-row: 1 / span 2; }
+  .essay-advisor__programme-result-copy { grid-column: 2; grid-row: 1; }
+  .essay-advisor__programme-result-meta {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+    justify-content: flex-start;
+  }
   .essay-advisor__programme-result-copy strong { font-size: 12px; }
   .essay-advisor__programme-result-copy > span { font-size: 11px; }
   .essay-advisor__programme-result-copy small { font-size: 10px; }
@@ -520,8 +542,6 @@
   .essay-advisor__programme-context > span:nth-child(2) { display: none; }
   .essay-advisor__programme-context a { width: 44px; overflow: hidden; padding: 0; color: transparent; }
   .essay-advisor__programme-context a svg { width: 15px; height: 15px; color: var(--essay-accent); }
-  .essay-advisor__programme-results > button { grid-template-columns: auto minmax(0, 1fr); }
-  .essay-advisor__programme-result-meta { grid-column: 2; max-width: none; justify-content: flex-start; }
   .essay-advisor__verify-note { font-size: 8.5px; }
   .essay-advisor__tabs button { font-size: 9.5px; }
   .essay-advisor__principle { padding: 12px; }

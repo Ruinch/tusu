@@ -38,6 +38,8 @@ import {
 import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
 import { loadPrivacyConsentOperator } from '../../lib/privacyConsent';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
+import { UNIVERSITIES } from '../../data/universities';
+import { detectUniversityFocus, resolveUniversityFocusId } from '../../utils/universityFocus';
 import { describeChachError } from '../../utils/chachError';
 import { getImmediateNextAction } from '../../utils/roadmapGenerator';
 import {
@@ -401,6 +403,7 @@ export const AccountHub: React.FC = () => {
   });
   const [messages, setMessages] = useState<ChatUiMessage[]>([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatFocusUniversityIdRef = useRef<string | undefined>(undefined);
   const [question, setQuestion] = useState('');
   const [chatRequestMode, setChatRequestMode] = useState<ChatRequestMode>('contextual_chat');
   const [loading, setLoading] = useState(false);
@@ -511,6 +514,7 @@ export const AccountHub: React.FC = () => {
       setView('chat');
     };
     const clearRouteConversation = () => {
+      chatFocusUniversityIdRef.current = undefined;
       setMessages([]);
       setQuestion('');
       setChatRequestMode('contextual_chat');
@@ -590,6 +594,8 @@ export const AccountHub: React.FC = () => {
       }
       storeSession(auth);
       await saveUserProfile(auth, `${nextAccount.firstName} ${nextAccount.lastName}`.trim()).catch(() => undefined);
+      chatFocusUniversityIdRef.current = undefined;
+      setMessages([]);
       setAccount(nextAccount);
       window.dispatchEvent(new Event('tysu-auth-changed'));
       setPasswordDraft('');
@@ -611,6 +617,8 @@ export const AccountHub: React.FC = () => {
     try {
       const auth = await supabaseAuth.signIn(email, password);
       storeSession(auth);
+      chatFocusUniversityIdRef.current = undefined;
+      setMessages([]);
       setAccount({ firstName: email.split('@')[0], lastName: '', middleName: '', nickname: email.split('@')[0], age: '', email });
       window.dispatchEvent(new Event('tysu-auth-changed'));
       setView('hub');
@@ -623,6 +631,18 @@ export const AccountHub: React.FC = () => {
     const text = question.trim();
     if (!text || loading) return;
     const requestMode = chatRequestMode;
+    const focusUniversityId = resolveUniversityFocusId(
+      detectUniversityFocus(
+        text,
+        UNIVERSITIES,
+        recommendations.map(item => item.university.id),
+      ),
+      chatFocusUniversityIdRef.current,
+    );
+    chatFocusUniversityIdRef.current = focusUniversityId;
+    const requestContext = focusUniversityId
+      ? { ...admissionsAiContext, focusUniversityId }
+      : admissionsAiContext;
     setQuestion('');
     const nextMessages: ChatUiMessage[] = [...visibleMessages, { role: 'user', text }];
     const requestMessages = requestMode === 'compass_analysis'
@@ -637,13 +657,13 @@ export const AccountHub: React.FC = () => {
         ? await requestCompassAnalysis(
           requestMessages,
           language,
-          admissionsAiContext,
+          requestContext,
         )
         : await requestChach(
           requestMessages,
           language,
           undefined,
-          admissionsAiContext,
+          requestContext,
         );
       setMessages([...nextMessages, { role: 'assistant', text: answer.text, sources: answer.sources }]);
       setChatRequestMode('contextual_chat');
@@ -966,8 +986,8 @@ export const AccountHub: React.FC = () => {
             <div ref={chatEndRef} aria-hidden="true" />
           </div>
           <div className="mobile-chat-composer mt-3 flex shrink-0 gap-2 pt-2">
-            <input maxLength={2000} enterKeyHint="send" value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.nativeEvent.isComposing && askChach()} className={fieldClass} placeholder={copy.chatPlaceholder} />
-            <button type="button" onClick={askChach} aria-label={copy.askChach} className="min-w-11 rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
+            <input maxLength={2000} enterKeyHint="send" value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.nativeEvent.isComposing && askChach()} className={`${fieldClass} min-w-0 flex-1`} placeholder={copy.chatPlaceholder} />
+            <button type="button" onClick={askChach} aria-label={copy.askChach} className="min-w-11 shrink-0 rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
           </div>
           </div>
         </Modal>

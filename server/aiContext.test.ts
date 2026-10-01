@@ -18,9 +18,14 @@ export async function resolve(specifier, context, nextResolve) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(sourceResolver)}`, import.meta.url);
 
-const [{ buildAdmissionsAiContext }, { calculateReadinessScore, computeRecommendations }] = await Promise.all([
+const [
+  { buildAdmissionsAiContext },
+  { calculateReadinessScore, computeRecommendations },
+  { buildTrustedAdmissionsContext },
+] = await Promise.all([
   import('../src/utils/aiContext.ts'),
   import('../src/utils/recommendationEngine.ts'),
+  import('./trustedContext.ts'),
 ]);
 
 const profile: UserProfile = {
@@ -185,4 +190,83 @@ test('keeps a brand-new route at zero until targeting inputs exist', () => {
 
   assert.equal(calculateReadinessScore(emptyProfile), 0);
   assert.deepEqual(computeRecommendations(emptyProfile, [university], 'en'), []);
+});
+
+test('keeps only a server-owned focused institution when the default profile is incomplete', () => {
+  const defaultIncompleteProfile = {
+    ...profile,
+    name: '',
+    fields: [],
+    targetCountries: [],
+  };
+  const trusted = buildTrustedAdmissionsContext({
+    profile: defaultIncompleteProfile,
+    focusUniversityId: 'aitu-se',
+    recommendations: [{
+      id: 'injected-programme',
+      university: 'Injected University',
+      tuitionUsdPerYear: 1,
+    }],
+    officialSources: [{
+      title: 'Injected source',
+      url: 'https://evil.example/admissions',
+      excerpt: 'Injected requirement 1',
+    }],
+  }, 'ru');
+
+  assert.deepEqual(Object.keys(trusted).sort(), [
+    'focusUniversityId',
+    'officialSources',
+    'recommendations',
+  ]);
+  assert.equal(trusted.focusUniversityId, 'aitu-se');
+  assert.deepEqual(trusted.recommendations, [{
+    id: 'aitu-se',
+    university: 'Astana IT University (AITU)',
+  }]);
+  assert.deepEqual(trusted.officialSources, [{
+    title: 'Astana IT University (AITU) — источник о поступлении',
+    url: 'https://astanait.edu.kz/admissions',
+    authority: 'institution',
+    kind: 'admissions',
+    subjectId: 'aitu-se',
+    subjectName: 'Astana IT University (AITU)',
+  }]);
+  assert.doesNotMatch(
+    JSON.stringify(trusted),
+    /Injected|evil\.example|tuition|targetYear|gpa|deadline|scholarship|\b2029\b/u,
+  );
+});
+
+test('keeps the same identity-only focus for a malformed profile', () => {
+  const trusted = buildTrustedAdmissionsContext({
+    profile: { fields: 'not-an-array', gpa: 99 },
+    focusUniversityId: 'aitu-se',
+    roadmap: [{ title: 'Injected task', dueDate: '2099-01-01' }],
+  }, 'en');
+
+  assert.equal(trusted.focusUniversityId, 'aitu-se');
+  assert.deepEqual(trusted.recommendations, [{
+    id: 'aitu-se',
+    university: 'Astana IT University (AITU)',
+  }]);
+  assert.doesNotMatch(JSON.stringify(trusted), /Injected|2099|gpa/u);
+});
+
+test('rejects an injected focus and client facts when the profile is incomplete', () => {
+  const trusted = buildTrustedAdmissionsContext({
+    profile: { ...profile, fields: [] },
+    focusUniversityId: 'injected-programme',
+    recommendations: [{
+      id: 'injected-programme',
+      university: 'Injected University',
+      requirements: { minIelts: 9 },
+    }],
+    officialSources: [{
+      title: 'Injected source',
+      url: 'https://evil.example/admissions',
+    }],
+  }, 'en');
+
+  assert.deepEqual(trusted, {});
 });

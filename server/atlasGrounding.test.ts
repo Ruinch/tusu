@@ -61,6 +61,105 @@ test('grounds Atlas evidence through the same deployment by default', async () =
   }
 });
 
+test('grounds only the institution explicitly named in the latest message', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes('/api/search/suggest')) {
+      const query = new URL(url).searchParams.get('q');
+      return Response.json({
+        results: query?.includes('Astana IT University') ? [{
+          ror_id: '05jnvbc31',
+          name: 'Astana IT University',
+          city: 'Astana',
+          country_name: 'Kazakhstan',
+        }] : [{
+          ror_id: '052bx8q98',
+          name: 'Nazarbayev University',
+          city: 'Astana',
+          country_name: 'Kazakhstan',
+        }],
+      });
+    }
+    if (url.includes('/api/profiles/05jnvbc31/evidence')) {
+      return Response.json({ found: false, answer: '', sources: [] });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  try {
+    await withAtlasGrounding(
+      {
+        recommendations: [
+          { id: 'nu-cs', university: 'Nazarbayev University' },
+          { id: 'aitu-se', university: 'Astana IT University (AITU)' },
+        ],
+      },
+      'contextual_chat',
+      [{ role: 'user', text: 'Привет, как поступить в AITU?' }],
+      'ru',
+      {},
+      'https://tysu.kz',
+    );
+
+    assert.equal(requests.length, 2);
+    assert.equal(new URL(requests[0]).searchParams.get('q'), 'Astana IT University (AITU)');
+    assert.match(requests[1], /\/api\/profiles\/05jnvbc31\/evidence/u);
+    assert.ok(requests.every(url => !url.includes('Nazarbayev')));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('grounds only the focused institution for an elliptical follow-up', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes('/api/search/suggest')) {
+      return Response.json({
+        results: [{
+          ror_id: '05jnvbc31',
+          name: 'Astana IT University',
+          city: 'Astana',
+          country_name: 'Kazakhstan',
+        }],
+      });
+    }
+    if (url.includes('/api/profiles/05jnvbc31/evidence')) {
+      return Response.json({ found: false, answer: '', sources: [] });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  try {
+    await withAtlasGrounding(
+      {
+        focusUniversityId: 'aitu-se',
+        recommendations: [
+          { id: 'nu-cs', university: 'Nazarbayev University' },
+          { id: 'aitu-se', university: 'Astana IT University (AITU)' },
+        ],
+      },
+      'contextual_chat',
+      [{ role: 'user', text: 'А какие документы нужно подготовить?' }],
+      'ru',
+      {},
+      'https://tysu.kz',
+    );
+
+    assert.equal(requests.length, 2);
+    assert.equal(new URL(requests[0]).searchParams.get('q'), 'Astana IT University (AITU)');
+    assert.match(requests[1], /\/api\/profiles\/05jnvbc31\/evidence/u);
+    assert.ok(requests.every(url => !url.includes('Nazarbayev')));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('does not send applicant profile data to Atlas', async () => {
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];

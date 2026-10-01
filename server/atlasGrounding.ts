@@ -29,6 +29,7 @@ type AtlasAnswerResponse = {
 };
 
 type RecommendationCandidate = {
+  id: string;
   name: string;
   aliases: string[];
   order: number;
@@ -211,6 +212,7 @@ function recommendationCandidates(context: SafeContext) {
     const rawId = typeof raw.id === 'string' ? cleanText(raw.id, 80) : '';
     const idPrefix = rawId.split(/[-_]/, 1)[0] ?? '';
     candidates.push({
+      id: rawId,
       name,
       aliases: [name, acronym(name), idPrefix, ...distinctiveNameParts(name)]
         .map(alias => normalizeName(alias))
@@ -231,13 +233,29 @@ function isExplicitlyMentioned(candidate: RecommendationCandidate, message: stri
 
 function prioritizedInstitutionNames(context: SafeContext, messages: ChatMessage[] | null) {
   const latestMessage = messages?.at(-1)?.text ?? '';
-  return recommendationCandidates(context)
-    .sort((left, right) => {
-      const leftMentioned = isExplicitlyMentioned(left, latestMessage);
-      const rightMentioned = isExplicitlyMentioned(right, latestMessage);
-      if (leftMentioned !== rightMentioned) return leftMentioned ? -1 : 1;
-      return left.order - right.order;
-    })
+  const candidates = recommendationCandidates(context);
+  const explicitlyMentioned = candidates.filter(candidate => (
+    isExplicitlyMentioned(candidate, latestMessage)
+  ));
+  if (explicitlyMentioned.length > 0) {
+    return explicitlyMentioned
+      .sort((left, right) => left.order - right.order)
+      .slice(0, MAX_INSTITUTIONS)
+      .map(candidate => candidate.name);
+  }
+
+  const focused = context.focusUniversityId
+    ? candidates.filter(candidate => candidate.id === context.focusUniversityId)
+    : [];
+  if (focused.length > 0) {
+    return focused
+      .sort((left, right) => left.order - right.order)
+      .slice(0, MAX_INSTITUTIONS)
+      .map(candidate => candidate.name);
+  }
+
+  return candidates
+    .sort((left, right) => left.order - right.order)
     .slice(0, MAX_INSTITUTIONS)
     .map(candidate => candidate.name);
 }

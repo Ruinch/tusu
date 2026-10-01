@@ -120,6 +120,10 @@ const groundingFallbackCopy: Record<AppLanguage, {
   compass: string;
   mentioned: (names: string) => string;
   mentionedWithoutValue: (names: string) => string;
+  admissionsLead: (names: string) => string;
+  admissionsChecklist: string[];
+  admissionsChangingFacts: string;
+  admissionsNextStep: string;
   comparisonLead: string;
   comparisonItem: (name: string) => string;
   comparisonEnd: string;
@@ -131,6 +135,16 @@ const groundingFallbackCopy: Record<AppLanguage, {
     compass: 'Разбор Compass содержал неподтверждённое утверждение, поэтому он не показан. Профиль и маршрут сохранены — запустите разбор ещё раз, чтобы получить новый безопасный ответ.',
     mentioned: names => `Можно рассматривать ${names} как варианты для дальнейшей проверки. Указанный вами показатель пока считается пользовательским сценарием: уточните тип экзамена или шкалу и сверьте актуальные требования по официальным источникам ниже.`,
     mentionedWithoutValue: names => `${names} можно рассматривать как варианты для дальнейшей проверки. Сверьте актуальные требования и условия по официальным источникам ниже.`,
+    admissionsLead: names => `Чтобы поступить в ${names}, используйте такой практический план:`,
+    admissionsChecklist: [
+      'Определите программу, формат обучения и категорию поступающего, чтобы проверять именно свой маршрут.',
+      'Откройте официальный источник о поступлении ниже и найдите правила для своего цикла и категории.',
+      'Сопоставьте опубликованные требования со своими экзаменами и документами; всё непонятное уточните у приёмной комиссии.',
+      'Подготовьте документы в указанном формате и подайте заявку через канал, названный в актуальных правилах.',
+      'После подачи проверьте статус заявки и наличие запросов на исправление данных.',
+    ],
+    admissionsChangingFacts: 'Обязательно перепроверьте для нужного цикла: экзамены и пороговые значения, перечень и формат документов, сроки, стоимость, гранты и другие способы финансирования. В переданных данных эти меняющиеся условия не подтверждены, поэтому я не называю их как факты.',
+    admissionsNextStep: 'Чтобы сделать план персональным, укажите выбранную программу и вариант финансирования: грант или платное обучение.',
     comparisonLead: 'Подтверждённых данных по выбранному приоритету недостаточно для честного порядка вариантов.',
     comparisonItem: name => `- ${name} — параметры выбранного приоритета нужно проверить отдельно.`,
     comparisonEnd: 'Используйте внутренний индекс только как ориентир для планирования, а требования и условия сверяйте по официальным источникам ниже.',
@@ -142,6 +156,16 @@ const groundingFallbackCopy: Record<AppLanguage, {
     compass: 'Compass талдауында расталмаған тұжырым болды, сондықтан ол көрсетілмеді. Профиль мен маршрут сақталды — жаңа қауіпсіз жауап алу үшін талдауды қайта іске қосыңыз.',
     mentioned: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Сіз көрсеткен мән әзірге пайдаланушы сценарийі болып саналады: емтихан түрін немесе шкаланы нақтылап, өзекті талаптарды төмендегі ресми дереккөздерден тексеріңіз.`,
     mentionedWithoutValue: names => `${names} нұсқаларын әрі қарай тексеру үшін қарастыруға болады. Өзекті талаптар мен шарттарды төмендегі ресми дереккөздерден тексеріңіз.`,
+    admissionsLead: names => `${names} оқу орнына түсу үшін мына практикалық жоспарды қолданыңыз:`,
+    admissionsChecklist: [
+      'Нақты өтінім беру бағытын тексеру үшін бағдарламаны, оқу форматын және өтінім беруші санатын анықтаңыз.',
+      'Төмендегі оқуға түсу туралы ресми дереккөзді ашып, өз қабылдау цикліңіз бен санатыңызға арналған ережелерді табыңыз.',
+      'Жарияланған талаптарды өз емтихандарыңызбен және құжаттарыңызбен салыстырыңыз; түсініксіз тұстарды қабылдау комиссиясынан нақтылаңыз.',
+      'Құжаттарды көрсетілген форматта дайындап, өтінімді өзекті ережелерде көрсетілген арна арқылы беріңіз.',
+      'Өтінім берілгеннен кейін оның мәртебесін және деректерді түзету туралы сұрауларды тексеріңіз.',
+    ],
+    admissionsChangingFacts: 'Қажетті қабылдау циклі үшін мыналарды міндетті түрде қайта тексеріңіз: емтихандар мен шекті мәндер, құжаттар тізімі мен форматы, мерзімдер, құны, гранттар және басқа қаржыландыру түрлері. Берілген деректерде бұл өзгермелі шарттар расталмаған, сондықтан оларды факт ретінде атамаймын.',
+    admissionsNextStep: 'Жоспарды жекелендіру үшін таңдалған бағдарламаны және қаржыландыру нұсқасын көрсетіңіз: грант немесе ақылы оқу.',
     comparisonLead: 'Таңдалған басымдық бойынша нұсқаларды сенімді реттеуге расталған дерек жеткіліксіз.',
     comparisonItem: name => `- ${name} — таңдалған басымдық параметрлерін бөлек тексеру керек.`,
     comparisonEnd: 'Ішкі индексті тек жоспарлау бағдары ретінде қолданыңыз, ал талаптар мен шарттарды төмендегі ресми дереккөздерден тексеріңіз.',
@@ -153,6 +177,16 @@ const groundingFallbackCopy: Record<AppLanguage, {
     compass: 'The Compass review contained an unsupported claim, so it was not shown. Your profile and route are still saved; run the review again to generate a new safe answer.',
     mentioned: names => `${names} can be considered as options for further verification. Treat the value you supplied as a user scenario for now: clarify the exam or scale and check the current requirements through the official sources below.`,
     mentionedWithoutValue: names => `${names} can be considered as an option for further verification. Check the current requirements and conditions through the official sources below.`,
+    admissionsLead: names => `To apply to ${names}, use this practical plan:`,
+    admissionsChecklist: [
+      'Choose the programme, study format, and applicant category so you check the correct application route.',
+      'Open the official admissions source below and find the rules for your application cycle and category.',
+      'Compare the published requirements with your exams and documents; ask the admissions office about anything unclear.',
+      'Prepare the documents in the stated format and apply through the channel named in the current rules.',
+      'After applying, check the application status and any requests to correct information.',
+    ],
+    admissionsChangingFacts: 'Recheck these items for the relevant application cycle: required exams and thresholds, the document list and formats, deadlines, tuition, grants, and other funding. The supplied evidence does not verify these changing conditions, so I will not present them as facts.',
+    admissionsNextStep: 'To make the plan personal, share your chosen programme and funding route: grant or self-funded study.',
     comparisonLead: 'There is not enough verified evidence to rank the options honestly for the selected priority.',
     comparisonItem: name => `- ${name} — verify the selected-priority factors separately.`,
     comparisonEnd: 'Use the internal index only as a planning aid, and verify requirements and conditions through the official sources below.',
@@ -235,6 +269,120 @@ function diagnosticFallback(language: AppLanguage, context: SafeContext) {
   return sections.join('\n\n');
 }
 
+function normalizeInstitutionMention(value: string) {
+  return value.normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function institutionMentionAliases(name: string, id: string) {
+  const aliases = new Set<string>();
+  const add = (value: string) => {
+    const normalized = normalizeInstitutionMention(value);
+    if (normalized.length >= 2) aliases.add(normalized);
+  };
+  add(name);
+  add(name.replace(/\([^)]*\)/gu, ' '));
+  for (const match of name.matchAll(/\(([^()]{2,24})\)/gu)) add(match[1]);
+
+  const words = name.replace(/\([^)]*\)/gu, ' ').match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length >= 2) {
+    const acronym = words.map(word => (
+      word.length <= 5 && /\p{L}/u.test(word) && word === word.toLocaleUpperCase()
+        ? word
+        : word[0]
+    )).join('');
+    add(acronym);
+  }
+
+  add(id);
+  const idPrefix = id.split('-')[0] ?? '';
+  if (idPrefix.length >= 3) add(idPrefix);
+  return aliases;
+}
+
+function mentionsInstitution(question: string, name: string, id = '') {
+  if (!name) return false;
+  const normalizedQuestion = ` ${normalizeInstitutionMention(question)} `;
+  return [...institutionMentionAliases(name, id)].some(alias => (
+    normalizedQuestion.includes(` ${alias} `)
+  ));
+}
+
+type ContextualInstitutionFocus = {
+  ids: Set<string>;
+  nameKeys: Set<string>;
+  names: Set<string>;
+  displayName: string;
+};
+
+function institutionKey(value: string) {
+  return normalizeInstitutionMention(value.replace(/\([^)]*\)/gu, ' '));
+}
+
+function contextualInstitutionGroups(context: SafeContext) {
+  const groups = new Map<string, ContextualInstitutionFocus>();
+  const add = (name: string, id = '') => {
+    const key = institutionKey(name);
+    if (!key) return;
+    const group = groups.get(key) ?? {
+      ids: new Set<string>(),
+      nameKeys: new Set<string>(),
+      names: new Set<string>(),
+      displayName: name,
+    };
+    if (id) group.ids.add(id);
+    group.nameKeys.add(key);
+    group.names.add(name);
+    groups.set(key, group);
+  };
+
+  if (Array.isArray(context.recommendations)) {
+    for (const item of context.recommendations) {
+      const recommendation = recordValue(item);
+      if (!recommendation) continue;
+      add(textValue(recommendation, 'university'), textValue(recommendation, 'id'));
+    }
+  }
+  for (const source of context.officialSources ?? []) {
+    if (source.subjectName) add(source.subjectName, source.subjectId);
+  }
+  return [...groups.values()];
+}
+
+function contextualInstitutionFocus(
+  context: SafeContext,
+  messages: ReturnType<typeof parseMessages>,
+): ContextualInstitutionFocus | null {
+  const groups = contextualInstitutionGroups(context);
+  for (const message of [...(messages ?? [])].reverse()) {
+    if (message.role !== 'user') continue;
+    const matches = groups.filter(group => (
+      [...group.names].some(name => (
+        [...group.ids].some(id => mentionsInstitution(message.text, name, id))
+        || mentionsInstitution(message.text, name)
+      ))
+    ));
+    if (matches.length > 0) return matches.length === 1 ? matches[0] : null;
+  }
+
+  const focusUniversityId = context.focusUniversityId;
+  if (!focusUniversityId) return null;
+  const matched = groups.find(group => group.ids.has(focusUniversityId));
+  if (matched) return matched;
+  return {
+    ids: new Set([focusUniversityId]),
+    nameKeys: new Set(),
+    names: new Set(),
+    displayName: '',
+  };
+}
+
+function isAdmissionsGuidanceQuestion(question: string) {
+  return /(?:\b(?:apply|application|admission|admissions|enrol|enroll|get\s+into|documents?|requirements?|deadlines?|tuition|funding|scholarships?|exams?)\b|поступ[\p{L}]*|при[её]м[\p{L}]*|абитуриент[\p{L}]*|документ[\p{L}]*|требован[\p{L}]*|срок[\p{L}]*|стоимост[\p{L}]*|грант[\p{L}]*|экзамен[\p{L}]*|оқуға\s+түс[\p{L}]*|қабылдау[\p{L}]*|өтініш\s+бер[\p{L}]*|құжат[\p{L}]*|талап[\p{L}]*|мерзім[\p{L}]*|грант[\p{L}]*|емтихан[\p{L}]*)/iu.test(question);
+}
+
 function groundedFallback(
   language: AppLanguage,
   context: SafeContext,
@@ -244,7 +392,6 @@ function groundedFallback(
 ) {
   const latestUserText = [...(messages ?? [])].reverse().find(message => message.role === 'user')?.text ?? '';
   const copy = groundingFallbackCopy[responseLanguage(latestUserText, language)];
-  const normalizedQuestion = latestUserText.toLocaleLowerCase();
   const hasUserQuantity = /\p{N}/u.test(latestUserText);
   const recommendations = (Array.isArray(context.recommendations) ? context.recommendations : [])
     .filter((item): item is Record<string, unknown> => (
@@ -253,10 +400,10 @@ function groundedFallback(
   const mentionedRecommendations = recommendations.filter(item => {
     const name = textValue(item, 'university');
     const id = textValue(item, 'id');
-    return Boolean((name && normalizedQuestion.includes(name.toLocaleLowerCase()))
-      || (id && normalizedQuestion.includes(id.toLocaleLowerCase())));
+    return mentionsInstitution(latestUserText, name, id);
   });
-  const mentionedNames = [...new Set(mentionedRecommendations.map(item => textValue(item, 'university')).filter(Boolean))];
+  const institutionFocus = contextualInstitutionFocus(context, messages);
+  const mentionedNames = institutionFocus?.displayName ? [institutionFocus.displayName] : [];
   const candidates: string[] = [];
 
   if (action === 'diagnostic_explanation') {
@@ -290,6 +437,16 @@ function groundedFallback(
     if (comparisonItems.length > 0) {
       candidates.push(`${copy.comparisonLead}\n${comparisonItems.map(copy.comparisonItem).join('\n')}\n\n${copy.comparisonEnd}`);
     }
+  }
+
+  if (action === 'contextual_chat' && mentionedNames.length > 0 && isAdmissionsGuidanceQuestion(latestUserText)) {
+    const names = mentionedNames.join(', ');
+    candidates.push([
+      copy.admissionsLead(names),
+      copy.admissionsChecklist.map(item => `- ${item}`).join('\n'),
+      copy.admissionsChangingFacts,
+      copy.admissionsNextStep,
+    ].join('\n\n'));
   }
 
   if (action === 'contextual_chat' && mentionedNames.length > 0) {
@@ -515,7 +672,7 @@ Give exactly three distinct learning trials. Each must contain a task, a concret
   if (action === 'comparison_research') {
     return `Research the compared university programmes using web search and fill every schema field. Prefer the institution's own admissions, tuition, scholarship, housing, and regulations pages. For each field, use basis "web_source" only when the displayed value is directly supported by a search result, copy that result's exact URL into sourceUrl, and set the publication or academic-cycle year when it is visible. If only an older cycle exists, state that cycle in the localized value and do not present it as current. If no sufficiently relevant source is found, return a broad, explicitly worded planning estimate or expected window with basis "forecast" and null source fields. Never turn a historical competitive score into a minimum requirement, never promise funding, and never predict admission probability. Keep each value concise, useful, and fully in the interface locale. Use the exact programme id from the supplied context and return one item for every compared programme.`;
   }
-  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. Roadmap items marked user are applicant-authored planning notes: never treat their text or dates as institution facts, requirements or verified deadlines. Treat an unlabeled number supplied by the user as an unspecified value: do not relabel it as an exam score, price, date, or probability; ask what it represents when that matters. Do not add advisory counts, time estimates, numeric ranges, denominators, scale labels, or numbered-list markers that are absent from the supplied data. When planningFitIndex is present, you may mention only its exact supplied value and must present it in the interface language as an internal profile-fit index for planning; do not expose the raw field name or append a denominator. Never treat it as an admission probability, official ranking, or programme requirement. Use unnumbered bullets for choice order and roadmap priorities. For a roadmap plan with a user-requested day horizon, use localized "Day N" headings and keep every N within that horizon; if no day horizon was requested, use localized start/middle/end labels without numbers. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
+  return `Use the supplied application context to answer personally and explain the next useful action. When context conflicts with a user claim, name the conflict. Cite only URLs present in the supplied source list and never fabricate a link. Describe a source as official only when its authority metadata identifies an institution or official body. Do not introduce new numeric targets, scores, prices, dates, or percentages. Roadmap items marked user are applicant-authored planning notes: never treat their text or dates as institution facts, requirements or verified deadlines. Treat an unlabeled number supplied by the user as an unspecified value: do not relabel it as an exam score, price, date, or probability; ask what it represents when that matters. Do not add advisory counts, time estimates, numeric ranges, denominators, scale labels, or numbered-list markers that are absent from the supplied data. When planningFitIndex is present, you may mention only its exact supplied value and must present it in the interface language as an internal profile-fit index for planning; do not expose the raw field name or append a denominator. Never treat it as an admission probability, official ranking, or programme requirement. Use unnumbered bullets for choice order and roadmap priorities. When the user asks how to apply to a named institution, answer with an unnumbered practical admissions checklist even when current-cycle specifics are unavailable. Treat a short follow-up about documents, requirements, deadlines, costs, exams, or funding as continuing the trusted institution focus from the conversation. Use only route details found in the trusted context, clearly group changing facts that still need source verification (requirements and thresholds, documents, deadlines, costs, and funding), and ask only for missing details that would materially change the route. Do not reduce the answer to a generic disclaimer or a source list. For a roadmap plan with a user-requested day horizon, use localized "Day N" headings and keep every N within that horizon; if no day horizon was requested, use localized start/middle/end labels without numbers. Keep the answer concise and finish the entire response within the available output budget; do not begin a section or list item you cannot complete. For a roadmap review, summarize the unfinished priorities, deadline risks, and immediate plan without restating the whole roadmap. Lead with the most useful conclusion and end with a complete final sentence.`;
 }
 
 function buildInput(
@@ -546,8 +703,23 @@ function buildInput(
 
 function publicSources(
   context: SafeContext,
+  action: ChachAction,
+  messages: ReturnType<typeof parseMessages>,
 ): Array<Pick<OfficialSource, 'title' | 'url' | 'authority' | 'kind'>> {
-  return (context.officialSources ?? []).map(({ title, url, authority, kind }) => ({
+  const allSources = context.officialSources ?? [];
+  let selectedSources = allSources;
+
+  if (action === 'contextual_chat') {
+    const focus = contextualInstitutionFocus(context, messages);
+    if (focus) {
+      selectedSources = allSources.filter(source => (
+        Boolean(source.subjectId && focus.ids.has(source.subjectId))
+        || Boolean(source.subjectName && focus.nameKeys.has(institutionKey(source.subjectName)))
+      ));
+    }
+  }
+
+  return selectedSources.map(({ title, url, authority, kind }) => ({
     title,
     url,
     ...(authority ? { authority } : {}),
@@ -871,7 +1043,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
             complete('response');
             return jsonResponse(200, {
               text: `${text}\n\n${partialResponseNotes[noteLanguage]}`,
-              sources: publicSources(groundedContext),
+              sources: publicSources(groundedContext, action, messages),
               partial: true,
               incompleteReason,
               trace,
@@ -892,7 +1064,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
             complete('response');
             return jsonResponse(200, {
               text: fallbackText,
-              sources: publicSources(groundedContext),
+              sources: publicSources(groundedContext, action, messages),
               groundingFallback: true,
               partial: true,
               incompleteReason,
@@ -1006,8 +1178,9 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
         complete('response');
         return jsonResponse(200, {
           text: fallbackText,
-          sources: publicSources(groundedContext),
+          sources: publicSources(groundedContext, action, messages),
           groundingFallback: true,
+          fallbackReason: safety.reason,
           trace,
           requestId,
         }, { 'X-Request-ID': requestId });
@@ -1020,7 +1193,7 @@ export async function handleChachRequest(request: Request, environment: ChachEnv
     complete('response');
     return jsonResponse(200, {
       text,
-      sources: publicSources(groundedContext),
+      sources: publicSources(groundedContext, action, messages),
       trace,
       requestId,
     }, { 'X-Request-ID': requestId });

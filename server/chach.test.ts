@@ -176,6 +176,9 @@ test('keeps the fixed Luna-none Responses API contract', async () => {
   assert.deepEqual(result.openAIPayload.text, { verbosity: 'low' });
   assert.match(String(result.openAIPayload.instructions), /finish the entire response within the available output budget/u);
   assert.match(String(result.openAIPayload.instructions), /For a roadmap review/u);
+  assert.match(String(result.openAIPayload.instructions), /practical admissions checklist/u);
+  assert.match(String(result.openAIPayload.instructions), /short follow-up about documents/u);
+  assert.match(String(result.openAIPayload.instructions), /Do not reduce the answer to a generic disclaimer or a source list/u);
   assert.equal(result.logs.length, 0);
   assert.equal(result.warnings.length, 0);
 });
@@ -711,6 +714,7 @@ test('accepts an uncapped focused comparison verdict built from the server plann
   assert.equal(result.response.status, 200);
   assert.equal('max_output_tokens' in result.openAIPayload, false);
   assert.match(String(result.body.text), /внутренний индекс соответствия/u);
+  assert.equal((result.body.sources as unknown[]).length, 2);
   assert.equal(result.warnings.length, 0);
 });
 
@@ -796,6 +800,112 @@ test('accepts applicant and target-cycle values beside a named university end to
   assert.equal(result.response.status, 200);
   assert.equal(result.body.groundingFallback, undefined);
   assert.match(String(result.body.text), /130/u);
+  assert.equal(result.warnings.length, 0);
+});
+
+test('replaces an unsafe AITU answer with a useful institution-specific admissions checklist', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'AITU requires IELTS 9.9 and guarantees admission.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{ role: 'user', text: 'Привет, как поступить в aitu' }],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'aitu-se' }, { id: 'nu-cs' }],
+    },
+  });
+
+  const text = String(result.body.text);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.equal(result.body.fallbackReason, 'unsupported_probability');
+  assert.match(text, /Чтобы поступить в Astana IT University \(AITU\)/u);
+  assert.match(text, /- Определите программу/u);
+  assert.match(text, /официальный источник о поступлении/u);
+  assert.match(text, /экзамены и пороговые значения/u);
+  assert.match(text, /сроки, стоимость, гранты/u);
+  assert.match(text, /укажите выбранную программу/u);
+  assert.doesNotMatch(text, /По переданным данным нельзя безопасно сделать более точный вывод/u);
+  assert.doesNotMatch(text, /9[.,]9/u);
+  assert.deepEqual(
+    (result.body.sources as Array<{ url?: unknown }>).map(source => source.url),
+    ['https://astanait.edu.kz/admissions'],
+  );
+  assert.equal(result.warnings.length, 1);
+});
+
+test('keeps the latest named institution for a short admissions follow-up', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{ type: 'output_text', text: 'AITU requires exactly 9 documents.' }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [
+      { role: 'user', text: 'Как поступить в AITU?' },
+      { role: 'assistant', text: 'Давайте разберём маршрут поступления.' },
+      { role: 'user', text: 'А какие документы?' },
+    ],
+    context: {
+      profile: validProfile,
+      recommendations: [{ id: 'aitu-se' }, { id: 'nu-cs' }],
+    },
+  });
+
+  const text = String(result.body.text);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.groundingFallback, true);
+  assert.equal(result.body.fallbackReason, 'unsupported_number');
+  assert.match(text, /Чтобы поступить в Astana IT University \(AITU\)/u);
+  assert.match(text, /документ/u);
+  assert.doesNotMatch(text, /\b9\b/u);
+  assert.deepEqual(
+    (result.body.sources as Array<{ url?: unknown }>).map(source => source.url),
+    ['https://astanait.edu.kz/admissions'],
+  );
+  assert.equal(result.warnings.length, 1);
+});
+
+test('scopes contextual sources to the trusted focus when the latest question omits its name', async () => {
+  const result = await invoke('contextual_chat', () => Response.json({
+    status: 'completed',
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'Сначала выберите программу, затем сверьте актуальные условия в официальном источнике.',
+      }],
+    }],
+  }), {
+    version: 1,
+    language: 'ru',
+    action: 'contextual_chat',
+    messages: [{ role: 'user', text: 'Как мне продолжить подготовку к поступлению?' }],
+    context: {
+      focusUniversityId: 'aitu-se',
+      profile: validProfile,
+      recommendations: [{ id: 'nu-cs' }, { id: 'aitu-se' }],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.deepEqual(
+    (result.body.sources as Array<{ url?: unknown }>).map(source => source.url),
+    ['https://astanait.edu.kz/admissions'],
+  );
   assert.equal(result.warnings.length, 0);
 });
 
