@@ -27,6 +27,14 @@ export function getBestLanguageTest(profile: UserProfile): { label: string; ielt
     : { label: `IELTS ${profile.ielts}`, ieltsEquivalent: profile.ielts };
 }
 
+const hasReportedAchievement = (level: UserProfile['sportsAchievementLevel'] | UserProfile['musicAchievementLevel']) => (
+  Boolean(level && level !== 'none')
+);
+
+const achievementFitPoints = (level: UserProfile['sportsAchievementLevel'] | UserProfile['musicAchievementLevel']) => (
+  level === 'national' || level === 'international' ? 5 : 3
+);
+
 /**
  * Deterministic profile-preparation index used by diagnostics and what-if scenarios.
  * These are internal planning benchmarks, not programme requirements or an
@@ -149,6 +157,22 @@ function computeTvetUniversityRecommendations(
     }
 
     if (pathway.languageBenefit) reasons.push(pathway.languageBenefit);
+    if (university.field === 'sports_tourism' && hasReportedAchievement(profile.sportsAchievementLevel)) {
+      score += achievementFitPoints(profile.sportsAchievementLevel);
+      reasons.push(localized(language, {
+        ru: 'Спортивное достижение добавляет профильный материал для этого направления; правила его учёта и подтверждающие документы нужно проверить у вуза.',
+        kk: 'Спорттық жетістік бұл бағытқа қатысты профильдік материал береді; оны есепке алу ережесі мен растайтын құжаттарды ЖОО-дан тексеру керек.',
+        en: 'Your sports achievement adds field-relevant portfolio evidence; verify how the university evaluates it and which proof it accepts.',
+      }));
+    }
+    if (university.field === 'creative_arts' && hasReportedAchievement(profile.musicAchievementLevel)) {
+      score += achievementFitPoints(profile.musicAchievementLevel);
+      reasons.push(localized(language, {
+        ru: 'Музыкальное достижение добавляет материал для творческого портфолио; оно не заменяет прослушивание или творческий экзамен.',
+        kk: 'Музыкалық жетістік шығармашылық портфолиоға материал береді; ол тыңдалым немесе шығармашылық емтиханды алмастырмайды.',
+        en: 'Your music achievement adds creative-portfolio evidence; it does not replace an audition or creative examination.',
+      }));
+    }
     const cap = pathway.routeStatus === 'source_backed' ? 92 : pathway.routeStatus === 'institution_check' ? 76 : 55;
     const finalScore = Math.max(20, Math.min(cap, Math.round(score)));
 
@@ -355,6 +379,24 @@ export function computeRecommendations(
       }));
     }
 
+    if (uni.field === 'sports_tourism' && hasReportedAchievement(profile.sportsAchievementLevel)) {
+      score += achievementFitPoints(profile.sportsAchievementLevel);
+      matchReasons.push(localized(language, {
+        ru: 'Спортивное достижение совпадает с направлением и может стать подтверждаемым материалом портфолио; оно не считается автоматической льготой.',
+        kk: 'Спорттық жетістік бағытпен сәйкеседі және расталатын портфолио материалы бола алады; ол автоматты артықшылық болып саналмайды.',
+        en: 'Your sports achievement aligns with this field and can become documented portfolio evidence; it is not treated as an automatic admission advantage.',
+      }));
+    }
+
+    if (uni.field === 'creative_arts' && hasReportedAchievement(profile.musicAchievementLevel)) {
+      score += achievementFitPoints(profile.musicAchievementLevel);
+      matchReasons.push(localized(language, {
+        ru: 'Музыкальное достижение совпадает с творческим направлением и может войти в портфолио; условия конкурса и прослушивания проверяются отдельно.',
+        kk: 'Музыкалық жетістік шығармашылық бағытпен сәйкеседі және портфолиоға кіре алады; конкурс пен тыңдалым шарттары бөлек тексеріледі.',
+        en: 'Your music achievement aligns with this creative field and can support a portfolio; competition and audition rules still need separate verification.',
+      }));
+    }
+
     // У творческих, спортивных и военных треков есть обязательные этапы,
     // которые нельзя сводить только к GPA и ЕНТ.
     if (uni.field === 'creative_arts' || uni.field === 'design_media') {
@@ -522,6 +564,22 @@ export function generateDiagnostics(
 
   if (profile.hasVolunteeringOrProjects) {
     strengths.push(localized(language, { ru: 'Проекты и волонтёрство могут дать дополнительный контекст, если программа использует целостную оценку заявки.', kk: 'Бағдарлама өтінімді тұтас бағаласа, жобалар мен волонтёрлік қосымша контекст бере алады.', en: 'Projects and volunteering can add context when a programme uses holistic application review.' }));
+  }
+
+  if (hasReportedAchievement(profile.sportsAchievementLevel)) {
+    strengths.push(localized(language, {
+      ru: 'Спортивное достижение можно превратить в подтверждаемую часть портфолио: сохраните диплом, протокол, уровень соревнования и год. Льгота зависит только от правил конкретной программы.',
+      kk: 'Спорттық жетістікті расталатын портфолио бөлігіне айналдыруға болады: дипломды, хаттаманы, жарыс деңгейі мен жылын сақтаңыз. Артықшылық нақты бағдарлама ережесіне ғана байланысты.',
+      en: 'The sports achievement can become documented portfolio evidence: keep the certificate, result record, competition level and year. Any admission benefit depends on the programme rules.',
+    }));
+  }
+
+  if (hasReportedAchievement(profile.musicAchievementLevel)) {
+    strengths.push(localized(language, {
+      ru: 'Музыкальное достижение можно использовать как материал творческого портфолио: зафиксируйте конкурс, результат, год и ссылку на запись. Условия оценки устанавливает программа.',
+      kk: 'Музыкалық жетістікті шығармашылық портфолио материалы ретінде қолдануға болады: байқауды, нәтижені, жылды және жазба сілтемесін белгілеңіз. Бағалау шарттарын бағдарлама белгілейді.',
+      en: 'The music achievement can support a creative portfolio: record the competition, result, year and a performance link. The programme decides how it is evaluated.',
+    }));
   }
 
   if (strengths.length === 0) {

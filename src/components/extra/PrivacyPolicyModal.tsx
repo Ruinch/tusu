@@ -112,7 +112,7 @@ const POLICY_COPY = {
         intro: 'Состав данных зависит от того, какие функции вы используете.',
         items: [
           ['Аккаунт и согласие', 'Имя, фамилия, отчество (если указано), никнейм, возраст, email, версия и время согласия. Пароль передаётся в Supabase Auth и не записывается TYSU в браузер или базу маршрутов.'],
-          ['Маршрут поступления', 'Уровень образования, год, направления, GPA, баллы IELTS/SAT/ЕНТ/TOEFL/Duolingo, предметы, олимпиады, проекты, бюджет, страны, заметки, выполненные задачи и идентификаторы сравниваемых университетов.'],
+          ['Маршрут поступления', 'Уровень образования, год, направления, GPA, баллы IELTS/SAT/ЕНТ/TOEFL/Duolingo, предметы, олимпиады, проекты, заявленные спортивные и музыкальные достижения, бюджет, страны, заметки, выполненные задачи и идентификаторы сравниваемых университетов.'],
           ['По желанию', 'Итоги тестов, текст портфолио, черновик мотивационного письма и названия выбранных файлов. Содержимое файлов не читается и не загружается; текст передаётся AI только после нажатия кнопки анализа.'],
           ['Chach и TYSU Atlas', 'До 12 последних сообщений Chach, язык, ограниченный контекст маршрута, текст явно запрошенного AI‑анализа и псевдонимный ID. Для Atlas — название вуза, ROR ID, вопрос, фрагменты открытых источников, заголовки и описания материалов, а при визуальной проверке — копии публичных кандидатных фото кампуса.'],
           ['Технические', 'Язык, тема, токены сессии, ID запроса и ошибки. Хостинг и внешние сервисы могут обрабатывать IP‑адрес, браузер, время и заголовки запроса.'],
@@ -225,7 +225,7 @@ const POLICY_COPY = {
         intro: 'Деректер құрамы сіз қолданатын функцияларға байланысты.',
         items: [
           ['Аккаунт және келісім', 'Аты, тегі, әкесінің аты (көрсетілсе), никнейм, жас, email, келісімнің нұсқасы мен уақыты. Пароль Supabase Auth-қа беріледі және TYSU оны браузерге немесе бағыттар базасына жазбайды.'],
-          ['Оқуға түсу бағыты', 'Білім деңгейі, жыл, бағыттар, GPA, IELTS/SAT/ҰБТ/TOEFL/Duolingo балдары, пәндер, олимпиадалар, жобалар, бюджет, елдер, жазбалар, орындалған тапсырмалар және салыстырылатын ЖОО идентификаторлары.'],
+          ['Оқуға түсу бағыты', 'Білім деңгейі, жыл, бағыттар, GPA, IELTS/SAT/ҰБТ/TOEFL/Duolingo балдары, пәндер, олимпиадалар, жобалар, көрсетілген спорттық және музыкалық жетістіктер, бюджет, елдер, жазбалар, орындалған тапсырмалар және салыстырылатын ЖОО идентификаторлары.'],
           ['Қалауыңыз бойынша', 'Тест нәтижелері, портфолио мәтіні, мотивациялық хат жобасы және таңдалған файлдардың атаулары. Файл мазмұны оқылмайды және жүктелмейді; мәтін AI-ға тек талдау батырмасын басқаннан кейін беріледі.'],
           ['Chach және TYSU Atlas', 'Chach-тағы соңғы 12 хабарламаға дейін, тіл, бағыттың шектеулі контексті, нақты сұралған AI талдауының мәтіні және псевдонимделген идентификатор. Atlas үшін — ЖОО атауы, ROR ID, сұрақ, ашық дереккөз үзінділері, материалдардың тақырыптары мен сипаттамалары, ал визуалды тексеру кезінде кампустың жария кандидат суреттерінің көшірмелері.'],
           ['Техникалық деректер', 'Тіл, интерфейс тақырыбы, сессия токендері, сұрау ID-сі және қателер. Хостинг пен сыртқы сервистер IP-мекенжайды, браузерді, уақытты және сұрау тақырыптарын өңдеуі мүмкін.'],
@@ -338,7 +338,7 @@ const POLICY_COPY = {
         intro: 'The data depends on the features you use.',
         items: [
           ['Account and consent', 'First and last name, middle name if provided, nickname, age, email, and the consent version and time. Your password goes to Supabase Auth and is not written by TYSU to the browser or route database.'],
-          ['Admissions route', 'Education level, year, fields, GPA, IELTS/SAT/UNT/TOEFL/Duolingo scores, subjects, competitions, projects, budget, countries, notes, completed tasks and IDs of compared universities.'],
+          ['Admissions route', 'Education level, year, fields, GPA, IELTS/SAT/UNT/TOEFL/Duolingo scores, subjects, competitions, projects, reported sports and music achievements, budget, countries, notes, completed tasks and IDs of compared universities.'],
           ['Optional', 'Test results, portfolio text, a motivation-letter draft and the names of selected files. File contents are neither read nor uploaded; text is sent to AI only after you press the review button.'],
           ['Chach and TYSU Atlas', 'Up to the 12 most recent Chach messages, language, a bounded route context, text explicitly submitted for AI review and a pseudonymous ID. For Atlas: university name, ROR ID, your question, public-source extracts, material titles and descriptions and, for visual checking, copies of public candidate campus images.'],
           ['Technical', 'Language, theme, session tokens, request IDs and errors. Hosting and external services may process your IP address, browser, time and request headers.'],
@@ -489,7 +489,7 @@ function PolicyContent({
       aria-labelledby="privacy-policy-title"
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <article className="mobile-modal-panel punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
+      <article className="mobile-modal-panel mobile-modal-panel--fullscreen punch-modal-surface relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-700 bg-[#101114] p-5 shadow-2xl sm:p-8">
         <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-end">
           <button
             type="button"

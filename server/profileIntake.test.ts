@@ -120,6 +120,37 @@ test('binds an olympiad level to the olympiad and recognizes contractions', () =
   assert.deepEqual(projects?.profile, {});
 });
 
+test('extracts completed sports and music achievements in English, Russian and Kazakh', () => {
+  const cases: Array<[Record<string, unknown>, string, 'en' | 'ru' | 'kk']> = [
+    [{ sportsAchievementLevel: 'national', sportsAchievementDetails: 'won a national swimming competition' }, 'I won a national swimming competition.', 'en'],
+    [{ musicAchievementLevel: 'international', musicAchievementDetails: 'won an international piano competition' }, 'I won an international piano competition.', 'en'],
+    [{ sportsAchievementLevel: 'regional', sportsAchievementDetails: 'заняла 2 место на областном чемпионате по плаванию' }, 'Я заняла 2 место на областном чемпионате по плаванию.', 'ru'],
+    [{ musicAchievementLevel: 'national', musicAchievementDetails: 'стала лауреатом республиканского музыкального конкурса' }, 'Я стала лауреатом республиканского музыкального конкурса.', 'ru'],
+    [{ sportsAchievementLevel: 'regional', sportsAchievementDetails: 'облыстық жүзу жарысында жүлдегер болдым' }, 'Мен облыстық жүзу жарысында жүлдегер болдым.', 'kk'],
+    [{ musicAchievementLevel: 'city', musicAchievementDetails: 'қалалық домбыра байқауында жеңімпаз болдым' }, 'Мен қалалық домбыра байқауында жеңімпаз болдым.', 'kk'],
+  ];
+
+  cases.forEach(([profile, text, language]) => {
+    assert.deepEqual(validateProfileIntake(modelResult(profile), text, language)?.profile, profile, `${language}: ${text}`);
+  });
+});
+
+test('does not turn a future sports or music goal into a completed achievement', () => {
+  const sports = validateProfileIntake(
+    modelResult({ sportsAchievementLevel: 'national', sportsAchievementDetails: 'win a national swimming competition' }),
+    'I plan to win a national swimming competition next year.',
+    'en',
+  );
+  const music = validateProfileIntake(
+    modelResult({ musicAchievementLevel: 'international', musicAchievementDetails: 'международный конкурс пианистов' }),
+    'Я хочу в следующем году выиграть международный конкурс пианистов.',
+    'ru',
+  );
+
+  assert.deepEqual(sports?.profile, {});
+  assert.deepEqual(music?.profile, {});
+});
+
 test('accepts thousands separators in directly labelled exam scores', () => {
   const result = validateProfileIntake(modelResult({ sat: 1500 }), 'SAT 1,500', 'en');
   assert.deepEqual(result?.profile, { sat: 1500 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getImmediateNextAction } from '../../utils/roadmapGenerator';
@@ -8,9 +8,120 @@ import {
   ArrowLeft,
   Clock,
   Compass,
-  Sparkles
+  Sparkles,
+  Play,
+  Pause,
+  RotateCcw,
+  Timer,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import '../../styles/focus-sprint.css';
+
+const FOCUS_SPRINT_SECONDS = 15 * 60;
+
+const formatFocusTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+};
+
+interface FocusSprintCopy {
+  sprint: string;
+  sprintText: string;
+  sprintDone: string;
+  start: string;
+  pause: string;
+  reset: string;
+  timeLeft: string;
+}
+
+const FocusSprint: React.FC<{ copy: FocusSprintCopy }> = ({ copy }) => {
+  const [secondsLeft, setSecondsLeft] = useState(FOCUS_SPRINT_SECONDS);
+  const [running, setRunning] = useState(false);
+  const deadlineRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!running) return;
+
+    const updateTimer = () => {
+      const deadline = deadlineRef.current;
+      if (deadline === null) return;
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1_000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        deadlineRef.current = null;
+        setRunning(false);
+      }
+    };
+
+    updateTimer();
+    const timer = window.setInterval(updateTimer, 250);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  const start = () => {
+    const seconds = secondsLeft === 0 ? FOCUS_SPRINT_SECONDS : secondsLeft;
+    if (secondsLeft === 0) setSecondsLeft(seconds);
+    deadlineRef.current = Date.now() + seconds * 1_000;
+    setRunning(true);
+  };
+
+  const pause = () => {
+    deadlineRef.current = null;
+    setRunning(false);
+  };
+
+  const reset = () => {
+    deadlineRef.current = null;
+    setRunning(false);
+    setSecondsLeft(FOCUS_SPRINT_SECONDS);
+  };
+
+  return (
+    <section className={`focus-sprint${secondsLeft === 0 ? ' focus-sprint--complete' : ''}`} aria-labelledby="focus-sprint-title">
+      <div className="focus-sprint__intro">
+        <span className="focus-sprint__icon" aria-hidden="true"><Timer /></span>
+        <span>
+          <span id="focus-sprint-title" className="focus-sprint__title">{copy.sprint}</span>
+          <span className="focus-sprint__description">{secondsLeft === 0 ? copy.sprintDone : copy.sprintText}</span>
+        </span>
+      </div>
+      <div className="focus-sprint__controls">
+        <output className="focus-sprint__time" aria-label={`${copy.timeLeft}: ${formatFocusTime(secondsLeft)}`}>
+          {formatFocusTime(secondsLeft)}
+        </output>
+        <button
+          type="button"
+          onClick={running ? pause : start}
+          className="focus-sprint__button focus-sprint__button--primary"
+          aria-label={running ? copy.pause : copy.start}
+        >
+          {running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+          <span>{running ? copy.pause : copy.start}</span>
+        </button>
+        <button
+          type="button"
+          onClick={reset}
+          className="focus-sprint__button focus-sprint__button--reset"
+          aria-label={copy.reset}
+          title={copy.reset}
+        >
+          <RotateCcw aria-hidden="true" />
+        </button>
+      </div>
+      <span
+        className="focus-sprint__progress"
+        role="progressbar"
+        aria-label={copy.sprint}
+        aria-valuemin={0}
+        aria-valuemax={FOCUS_SPRINT_SECONDS}
+        aria-valuenow={FOCUS_SPRINT_SECONDS - secondsLeft}
+      >
+        <span style={{ width: `${((FOCUS_SPRINT_SECONDS - secondsLeft) / FOCUS_SPRINT_SECONDS) * 100}%` }} />
+      </span>
+    </section>
+  );
+};
 
 export const Stage7NextAction: React.FC = () => {
   const {
@@ -23,11 +134,11 @@ export const Stage7NextAction: React.FC = () => {
   } = useApp();
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    code: 'ӘРЕКЕТ ФОКУСЫ', subcode: 'ЖАҚЫНДАҒЫ ҚАДАМ', title: 'Дәл қазір не істеу керек', description: 'Ондаған тапсырмаға шашырамаңыз. Ең жоғары басымдықтағы бір негізгі әрекетке назар аударыңыз.', priority: 'МАРШРУТТАҒЫ №1 БАСЫМДЫҚ', planningDate: 'Жеке жоспарлау күні:', sourceDeadline: 'Тексерілген дедлайн:', guide: 'ОРЫНДАУДЫҢ ТАКТИКАЛЫҚ ЖОСПАРЫ:', complete: 'Орындалған деп белгілеу', calendar: 'Күнтізбеге', done: 'Барлық бақылау нүктелері жабылды!', doneText: 'Дайындықтың барлық кезеңін аяқтадыңыз. Поштаңызды тексеріп, қабылдау комиссияларының шешімдерін бақылаңыз.', roadmap: 'Жалпы жоспарды көру', queue: 'КЕЗЕКТЕГІ КЕЛЕСІ ҚАДАМДАР', emptyQueue: 'Кезек бос', closed: 'АЯҚТАЛҒАН ТАПСЫРМАЛАР', completed: 'Орындалды', noCompleted: 'Орындалған тапсырма жоқ', help: 'Мотивациялық хат жазуға көмек керек пе?', helpText: 'Таңдалған университетке арналған Personal Statement құрылымы бойынша AI-кеңесшіні пайдаланыңыз.', essay: 'Эссе кеңесшісін ашу', back: 'Жоспарға оралу', home: 'Басты бетке', coachTitle: 'Бұл қадамды Chach AI-мен орындау', coachText: 'AI-коуч басым міндетті шағын орындалатын қадамдарға бөліп, кедергілерді алдын ала көруге көмектеседі.', coachAction: 'AI-коучты ашу', coachPrompt: (task: string) => `Маған қазіргі негізгі міндетті орындауға көмектес: «${task}». Оны ретімен орындалатын шағын қадамдарға бөл, бүгін неден бастау керегін және нәтижені қалай тексеретінімді түсіндір. Менің профилім мен жол картамдағы деректерге сүйен; жетіспейтін ақпаратты ойдан шығарма.`, coachDonePrompt: 'Мен жол картасындағы барлық міндеттерді орындадым. Енді өтініштер мен қабылдау комиссияларының жауаптарын бақылауға арналған қысқа чек-лист жаса. Тек менің профилімдегі деректер мен ресми дереккөздерге сүйен.'
+    code: 'ӘРЕКЕТ ФОКУСЫ', subcode: 'ЖАҚЫНДАҒЫ ҚАДАМ', title: 'Дәл қазір не істеу керек', description: 'Ондаған тапсырмаға шашырамаңыз. Ең жоғары басымдықтағы бір негізгі әрекетке назар аударыңыз.', priority: 'МАРШРУТТАҒЫ №1 БАСЫМДЫҚ', planningDate: 'Жеке жоспарлау күні:', sourceDeadline: 'Тексерілген дедлайн:', guide: 'ОРЫНДАУДЫҢ ТАКТИКАЛЫҚ ЖОСПАРЫ:', complete: 'Орындалған деп белгілеу', calendar: 'Күнтізбеге', done: 'Барлық бақылау нүктелері жабылды!', doneText: 'Дайындықтың барлық кезеңін аяқтадыңыз. Поштаңызды тексеріп, қабылдау комиссияларының шешімдерін бақылаңыз.', roadmap: 'Жалпы жоспарды көру', queue: 'КЕЗЕКТЕГІ КЕЛЕСІ ҚАДАМДАР', emptyQueue: 'Кезек бос', closed: 'АЯҚТАЛҒАН ТАПСЫРМАЛАР', completed: 'Орындалды', noCompleted: 'Орындалған тапсырма жоқ', help: 'Мотивациялық хат жазуға көмек керек пе?', helpText: 'Таңдалған университетке арналған Personal Statement құрылымы бойынша AI-кеңесшіні пайдаланыңыз.', essay: 'Эссе кеңесшісін ашу', back: 'Жоспарға оралу', home: 'Басты бетке', coachTitle: 'Бұл қадамды Chach AI-мен орындау', coachText: 'AI-коуч басым міндетті шағын орындалатын қадамдарға бөліп, кедергілерді алдын ала көруге көмектеседі.', coachAction: 'AI-коучты ашу', coachPrompt: (task: string) => `Маған қазіргі негізгі міндетті орындауға көмектес: «${task}». Оны ретімен орындалатын шағын қадамдарға бөл, бүгін неден бастау керегін және нәтижені қалай тексеретінімді түсіндір. Менің профилім мен жол картамдағы деректерге сүйен; жетіспейтін ақпаратты ойдан шығарма.`, coachDonePrompt: 'Мен жол картасындағы барлық міндеттерді орындадым. Енді өтініштер мен қабылдау комиссияларының жауаптарын бақылауға арналған қысқа чек-лист жаса. Тек менің профилімдегі деректер мен ресми дереккөздерге сүйен.', sprint: '15 минут зейін', sprintText: 'Бір нақты қадамды аяқтау үшін қысқа спринтті бастаңыз.', sprintDone: 'Спринт аяқталды — нәтижені белгілеңіз.', start: 'Бастау', pause: 'Үзіліс', reset: 'Қайта бастау', timeLeft: 'Қалған уақыт'
   } : language === 'en' ? {
-    code: 'ACTION FOCUS', subcode: 'NEXT STEP', title: 'What to do right now', description: 'Do not scatter your attention across dozens of tasks. Focus on the single highest-priority action.', priority: 'NO. 1 PRIORITY IN YOUR ROUTE', planningDate: 'Personal planning date:', sourceDeadline: 'Source-checked deadline:', guide: 'TACTICAL ACTION PLAN:', complete: 'Mark as complete', calendar: 'Add to calendar', done: 'All checkpoints are complete!', doneText: 'You have completed every preparation stage. Check your email and follow admissions decisions.', roadmap: 'View full roadmap', queue: 'UPCOMING TASKS', emptyQueue: 'The queue is empty', closed: 'COMPLETED TASKS', completed: 'Completed', noCompleted: 'No completed tasks', help: 'Need help writing a motivation letter?', helpText: 'Use the AI advisor for a Personal Statement structure tailored to your selected university.', essay: 'Open essay advisor', back: 'Back to roadmap', home: 'Home', coachTitle: 'Complete this step with Chach AI', coachText: 'The AI coach breaks your priority into manageable actions and helps you anticipate obstacles.', coachAction: 'Open AI coach', coachPrompt: (task: string) => `Help me complete my current priority: “${task}”. Break it into small sequential actions, explain what to start today and how to verify the result. Use my profile and roadmap; do not invent missing information.`, coachDonePrompt: 'I have completed every roadmap task. Give me a short checklist for tracking applications and admissions decisions from here. Use only my profile and official sources.'
+    code: 'ACTION FOCUS', subcode: 'NEXT STEP', title: 'What to do right now', description: 'Do not scatter your attention across dozens of tasks. Focus on the single highest-priority action.', priority: 'NO. 1 PRIORITY IN YOUR ROUTE', planningDate: 'Personal planning date:', sourceDeadline: 'Source-checked deadline:', guide: 'TACTICAL ACTION PLAN:', complete: 'Mark as complete', calendar: 'Add to calendar', done: 'All checkpoints are complete!', doneText: 'You have completed every preparation stage. Check your email and follow admissions decisions.', roadmap: 'View full roadmap', queue: 'UPCOMING TASKS', emptyQueue: 'The queue is empty', closed: 'COMPLETED TASKS', completed: 'Completed', noCompleted: 'No completed tasks', help: 'Need help writing a motivation letter?', helpText: 'Use the AI advisor for a Personal Statement structure tailored to your selected university.', essay: 'Open essay advisor', back: 'Back to roadmap', home: 'Home', coachTitle: 'Complete this step with Chach AI', coachText: 'The AI coach breaks your priority into manageable actions and helps you anticipate obstacles.', coachAction: 'Open AI coach', coachPrompt: (task: string) => `Help me complete my current priority: “${task}”. Break it into small sequential actions, explain what to start today and how to verify the result. Use my profile and roadmap; do not invent missing information.`, coachDonePrompt: 'I have completed every roadmap task. Give me a short checklist for tracking applications and admissions decisions from here. Use only my profile and official sources.', sprint: '15-minute focus', sprintText: 'Start a short sprint and finish one concrete step.', sprintDone: 'Sprint complete — capture what you finished.', start: 'Start', pause: 'Pause', reset: 'Reset', timeLeft: 'Time remaining'
   } : {
-    code: 'ФОКУС-ДЕЙСТВИЕ', subcode: 'БЛИЖАЙШИЙ ШАГ', title: 'Что делать прямо сейчас', description: 'Не распыляйтесь на десятки задач. Сконцентрируйтесь на одном ключевом действии с наивысшим приоритетом.', priority: 'ПРИОРИТЕТ №1 В МАРШРУТЕ', planningDate: 'Личная плановая дата:', sourceDeadline: 'Проверенный дедлайн:', guide: 'ТАКТИЧЕСКИЙ ПЛАН ВЫПОЛНЕНИЯ:', complete: 'Отметить выполненным', calendar: 'В календарь', done: 'Все контрольные точки закрыты!', doneText: 'Вы закрыли все этапы подготовки. Проверяйте почту и отслеживайте решения приемных комиссий.', roadmap: 'Посмотреть общий роадмап', queue: 'ПРЕДСТОЯЩИЕ ШАГИ В ОЧЕРЕДИ', emptyQueue: 'Очередь пуста', closed: 'ЗАКРЫТЫЕ ЗАДАЧИ', completed: 'Выполнено', noCompleted: 'Нет выполненных задач', help: 'Нужна помощь с написанием мотивационного письма?', helpText: 'Используйте AI-советник по структуре Personal Statement под выбранный университет.', essay: 'Открыть советник по эссе', back: 'Назад к роадмапу', home: 'На главную', coachTitle: 'Выполнить этот шаг с Chach AI', coachText: 'AI-коуч разобьёт приоритет на понятные действия и поможет заранее увидеть препятствия.', coachAction: 'Открыть AI-коуча', coachPrompt: (task: string) => `Помоги мне выполнить текущий приоритет: «${task}». Разбей его на небольшие последовательные действия, объясни, с чего начать сегодня и как проверить результат. Опирайся на мой профиль и roadmap; не придумывай недостающую информацию.`, coachDonePrompt: 'Я выполнил все задачи roadmap. Составь короткий чек-лист дальнейшего отслеживания заявок и решений приёмных комиссий. Опирайся только на мой профиль и официальные источники.'
+    code: 'ФОКУС-ДЕЙСТВИЕ', subcode: 'БЛИЖАЙШИЙ ШАГ', title: 'Что делать прямо сейчас', description: 'Не распыляйтесь на десятки задач. Сконцентрируйтесь на одном ключевом действии с наивысшим приоритетом.', priority: 'ПРИОРИТЕТ №1 В МАРШРУТЕ', planningDate: 'Личная плановая дата:', sourceDeadline: 'Проверенный дедлайн:', guide: 'ТАКТИЧЕСКИЙ ПЛАН ВЫПОЛНЕНИЯ:', complete: 'Отметить выполненным', calendar: 'В календарь', done: 'Все контрольные точки закрыты!', doneText: 'Вы закрыли все этапы подготовки. Проверяйте почту и отслеживайте решения приемных комиссий.', roadmap: 'Посмотреть общий роадмап', queue: 'ПРЕДСТОЯЩИЕ ШАГИ В ОЧЕРЕДИ', emptyQueue: 'Очередь пуста', closed: 'ЗАКРЫТЫЕ ЗАДАЧИ', completed: 'Выполнено', noCompleted: 'Нет выполненных задач', help: 'Нужна помощь с написанием мотивационного письма?', helpText: 'Используйте AI-советник по структуре Personal Statement под выбранный университет.', essay: 'Открыть советник по эссе', back: 'Назад к роадмапу', home: 'На главную', coachTitle: 'Выполнить этот шаг с Chach AI', coachText: 'AI-коуч разобьёт приоритет на понятные действия и поможет заранее увидеть препятствия.', coachAction: 'Открыть AI-коуча', coachPrompt: (task: string) => `Помоги мне выполнить текущий приоритет: «${task}». Разбей его на небольшие последовательные действия, объясни, с чего начать сегодня и как проверить результат. Опирайся на мой профиль и roadmap; не придумывай недостающую информацию.`, coachDonePrompt: 'Я выполнил все задачи roadmap. Составь короткий чек-лист дальнейшего отслеживания заявок и решений приёмных комиссий. Опирайся только на мой профиль и официальные источники.', sprint: '15 минут фокуса', sprintText: 'Запустите короткий спринт и закройте один конкретный шаг.', sprintDone: 'Спринт завершён — зафиксируйте результат.', start: 'Начать', pause: 'Пауза', reset: 'Сбросить', timeLeft: 'Осталось'
   };
 
   const nextAction = getImmediateNextAction(roadmapTasks);
@@ -44,11 +155,13 @@ export const Stage7NextAction: React.FC = () => {
   const handleCompleteCurrent = () => {
     if (!nextAction) return;
 
-    confetti({
-      particleCount: 70,
-      spread: 60,
-      origin: { y: 0.6 }
-    });
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      confetti({
+        particleCount: 70,
+        spread: 60,
+        origin: { y: 0.6 }
+      });
+    }
 
     toggleTaskCompletion(nextAction.id);
   };
@@ -111,6 +224,8 @@ export const Stage7NextAction: React.FC = () => {
               </p>
             </div>
           )}
+
+          <FocusSprint key={nextAction.id} copy={copy} />
 
           {/* Actions */}
           <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">

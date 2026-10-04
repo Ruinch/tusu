@@ -338,20 +338,32 @@ const getPasswordError = (password: string, copy: AccountContent) => {
   return failedIndex === -1 ? null : copy.passwordRules[failedIndex].error;
 };
 
-function Modal({ children, onClose, wide = false }: { children: React.ReactNode; onClose: () => void; wide?: boolean }) {
+type AccountModalVariant = 'sheet' | 'fullscreen' | 'chat';
+
+function Modal({
+  children,
+  onClose,
+  wide = false,
+  variant = 'sheet',
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+  variant?: AccountModalVariant;
+}) {
   const { language } = useLanguage();
   const copy = accountContent[language];
   useModalAccessibility(true, onClose);
   return (
     <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className={`mobile-modal-panel punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-5xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7`}>
+      <div className={`mobile-modal-panel mobile-modal-panel--${variant} punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-5xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7`}>
         <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400 hover:text-white sm:right-4 sm:top-4">
           <X className="h-5 w-5" />
         </button>
         <div className="mb-4 flex shrink-0 justify-end pr-10">
           <LanguageSwitcher />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="account-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );
@@ -466,7 +478,10 @@ export const AccountHub: React.FC = () => {
   };
 
   useEffect(() => {
-    if (view === 'chat') chatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    if (view === 'chat') chatEndRef.current?.scrollIntoView({
+      block: 'end',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }, [view, messages, loading]);
 
   useEffect(() => {
@@ -762,7 +777,7 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'hub' && account && (
-        <Modal wide onClose={() => setView(null)}>
+        <Modal wide variant="fullscreen" onClose={() => setView(null)}>
           <div className="account-command-shell flex min-h-0 flex-col lg:flex-row">
             <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
               <div className="mb-5 flex min-w-0 items-center gap-3 lg:mb-8">
@@ -956,7 +971,7 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'chat' && (
-        <Modal onClose={() => {
+        <Modal variant="chat" onClose={() => {
           setQuestion('');
           setChatRequestMode('contextual_chat');
           setView(null);
@@ -974,7 +989,7 @@ export const AccountHub: React.FC = () => {
               <div
                 key={`${message.role}-${index}`}
                 role={message.isError ? 'alert' : undefined}
-                className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : message.isError ? 'border border-amber-800/60 bg-amber-950/30 text-amber-100' : 'bg-zinc-800 text-zinc-100'}`}
+                className={`max-w-[85%] break-words rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : message.isError ? 'border border-amber-800/60 bg-amber-950/30 text-amber-100' : 'bg-zinc-800 text-zinc-100'}`}
               >
                 {message.role === 'assistant' ? <>
                   <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
@@ -986,7 +1001,23 @@ export const AccountHub: React.FC = () => {
             <div ref={chatEndRef} aria-hidden="true" />
           </div>
           <div className="mobile-chat-composer mt-3 flex shrink-0 gap-2 pt-2">
-            <input maxLength={2000} enterKeyHint="send" value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.nativeEvent.isComposing && askChach()} className={`${fieldClass} min-w-0 flex-1`} placeholder={copy.chatPlaceholder} />
+            <textarea
+              aria-label={copy.chatPlaceholder}
+              name="chachQuestion"
+              rows={1}
+              maxLength={2000}
+              enterKeyHint="send"
+              value={question}
+              onChange={event => setQuestion(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  askChach();
+                }
+              }}
+              className={`${fieldClass} min-h-12 min-w-0 flex-1 resize-none py-3`}
+              placeholder={copy.chatPlaceholder}
+            />
             <button type="button" onClick={askChach} aria-label={copy.askChach} className="min-w-11 shrink-0 rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
           </div>
           </div>

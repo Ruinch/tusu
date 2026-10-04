@@ -19,6 +19,7 @@ const scopes = new Set(['kz', 'international', 'both']);
 const entCombinations = new Set(['math_physics', 'math_informatics', 'math_geography', 'biology_chemistry', 'biology_geography', 'foreign_world_history', 'geography_foreign', 'world_history_law', 'world_history_geography', 'language_literature', 'chemistry_physics', 'creative_exams']);
 const budgets = new Set(['grant_only', 'low_5k', 'mid_15k', 'high_30k_plus']);
 const olympiadLevels = new Set(['none', 'school', 'city', 'republic', 'international']);
+const achievementLevels = new Set(['none', 'school', 'city', 'regional', 'national', 'international']);
 const additionalExamLimits: Record<AdditionalExamKey, [number, number]> = {
   nuet: [0, 250],
   ib: [0, 45],
@@ -58,6 +59,13 @@ function parseProfile(value: unknown): UserProfile | null {
     ? value.exams.additional
     : value.additionalExams);
   const exams = isRecord(value.exams) ? value.exams : value;
+  const achievements = isRecord(value.achievements) ? value.achievements : null;
+  const sportsAchievement = achievements && isRecord(achievements.sports) ? achievements.sports : null;
+  const musicAchievement = achievements && isRecord(achievements.music) ? achievements.music : null;
+  const sportsAchievementLevel = sportsAchievement?.level ?? value.sportsAchievementLevel ?? 'none';
+  const sportsAchievementDetails = sportsAchievement?.details ?? value.sportsAchievementDetails ?? '';
+  const musicAchievementLevel = musicAchievement?.level ?? value.musicAchievementLevel ?? 'none';
+  const musicAchievementDetails = musicAchievement?.details ?? value.musicAchievementDetails ?? '';
   if (
     typeof value.name !== 'string' || value.name.length > 100
     || (value.age !== undefined && (!Number.isInteger(value.age) || !isBoundedNumber(value.age, 10, 100)))
@@ -85,6 +93,10 @@ function parseProfile(value: unknown): UserProfile | null {
     || additionalExams === null
     || !isEnum(olympiadLevels, value.olympiadLevel)
     || typeof value.hasVolunteeringOrProjects !== 'boolean'
+    || !isEnum(achievementLevels, sportsAchievementLevel)
+    || typeof sportsAchievementDetails !== 'string' || sportsAchievementDetails.length > 240
+    || !isEnum(achievementLevels, musicAchievementLevel)
+    || typeof musicAchievementDetails !== 'string' || musicAchievementDetails.length > 240
     || (value.notes !== undefined && typeof value.notes !== 'string')
   ) return null;
 
@@ -114,6 +126,10 @@ function parseProfile(value: unknown): UserProfile | null {
     additionalExams,
     olympiadLevel: value.olympiadLevel as UserProfile['olympiadLevel'],
     hasVolunteeringOrProjects: value.hasVolunteeringOrProjects,
+    sportsAchievementLevel: sportsAchievementLevel as UserProfile['sportsAchievementLevel'],
+    sportsAchievementDetails: sportsAchievementLevel === 'none' ? '' : sportsAchievementDetails.trim(),
+    musicAchievementLevel: musicAchievementLevel as UserProfile['musicAchievementLevel'],
+    musicAchievementDetails: musicAchievementLevel === 'none' ? '' : musicAchievementDetails.trim(),
     notes: typeof value.notes === 'string' ? value.notes : '',
   };
 }

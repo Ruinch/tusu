@@ -578,7 +578,10 @@ export const CampusExplorer: React.FC = () => {
   const chooseAnotherInstitution = () => {
     changeSearchQuery('');
     window.requestAnimationFrame(() => {
-      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      searchInputRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
       searchInputRef.current?.focus({ preventScroll: true });
     });
   };
@@ -790,7 +793,7 @@ export const CampusExplorer: React.FC = () => {
     </>}
 
     {selectedAsset && <div role="dialog" aria-modal="true" aria-label={copy.sourceDialog} className="mobile-modal-backdrop fixed inset-0 z-50 flex items-end bg-black/75 p-3 backdrop-blur-sm sm:items-center sm:justify-center" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedAsset(null); }}>
-      <div className="mobile-modal-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl">
+      <div className="mobile-modal-panel mobile-modal-panel--sheet flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-950/95 p-4 sm:p-5"><div className="min-w-0"><p className="punch-kicker">{copy.passport}</p><h3 className="mt-2 break-words text-lg font-bold">{selectedAsset.title || copy.imageSource}</h3></div><button type="button" onClick={() => setSelectedAsset(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100" aria-label={copy.close}><X className="h-5 w-5" /></button></div>
         <div className="mobile-modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
         <div className="relative min-h-44 overflow-hidden rounded-xl bg-zinc-900">

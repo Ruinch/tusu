@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Calendar,
   CalendarDays,
   Check,
@@ -10,12 +11,15 @@ import {
   ChevronDown,
   ChevronRight,
   CircleAlert,
+  Clock3,
+  Database,
   ExternalLink,
   Filter,
   Flag,
   Pencil,
   Plane,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Target,
@@ -25,7 +29,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import type { RoadmapTask, UserRoadmapTaskInput } from '../../types';
+import type { AdmissionDataField } from '../../types/admissionSourceRegistry';
+import { evaluateAdmissionDataTrust } from '../../utils/admissionDataRegistry';
 import { getImmediateNextAction } from '../../utils/roadmapGenerator';
+import { useAdmissionRegistry } from '../../context/AdmissionRegistryContext';
+import { AdmissionDataReportForm } from '../admission/AdmissionDataReportForm';
 import './Stage6Roadmap.css';
 
 type StatusFilter = 'open' | 'all' | 'completed';
@@ -34,14 +42,23 @@ type DueTone = 'danger' | 'warning' | 'neutral' | 'done';
 
 const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
 const CATEGORIES: RoadmapTask['category'][] = ['exams', 'documents', 'finance', 'activities'];
+const ADMISSION_FIELDS: AdmissionDataField[] = ['tuition', 'admission_requirements', 'language_requirements', 'deadlines', 'scholarships', 'living_costs'];
 const DAY_MS = 86_400_000;
-
 const STAGE6_COPY = {
   ru: {
     code: 'ПЕРСОНАЛЬНЫЙ ПЛАН', mode: 'ЗАДАЧИ И СРОКИ', export: 'Экспорт в календарь',
     visaTitle: 'Виза — после получения оффера', visaText: 'Визовый шаг уже включён в план. Финальный список документов проверяйте на сайте посольства: правила, финансовые суммы и сроки могут измениться.', visaFlow: ['Оффер', 'Финансы', 'Страховка', 'Запись'],
     emptyTitle: 'Начните собирать свой маршрут', empty: 'Выберите программы в каталоге — план автоматически добавит проверку дедлайнов и требований. Или создайте первую личную задачу.', chooseProgrammes: 'Выбрать программы',
     verificationPending: 'Для выбранных программ пока нет проверенных дедлайнов целевого цикла. Задачи проверки официальных страниц уже добавлены в план.',
+    sourcesTitle: 'Маршруты по выбранным программам', sourcesText: 'У каждой программы — свой источник, статус проверки и связанные задачи. Неподтверждённые данные не выдаются за актуальные.',
+    cycle: (year: number) => `Цикл ${year}`, programmeTasks: (count: number) => `${count} ${count === 1 ? 'задача' : count > 1 && count < 5 ? 'задачи' : 'задач'} в плане`,
+    trustStatus: { confirmed: 'Проверено', stale: 'Нужно обновить', unverified: 'Не подтверждено', pending_verification: 'Изменения проверяются', check_failed: 'Проверка не завершена' },
+    trustMessage: { confirmed: 'Источник, цикл и ключевые поля подтверждены.', stale: 'Срок повторной проверки прошёл — сверьте данные до подачи.', unverified: 'Нет датированной проверки: используйте значения только как ориентир.', pending_verification: 'Обнаружено изменение; старые данные нельзя считать актуальными.', check_failed: 'Источник не удалось проверить — запросите подтверждение у приёмной комиссии.' },
+    dataCoverage: (count: number) => `${count} из ${ADMISSION_FIELDS.length} полей подтверждено`, checked: 'Последняя проверка', neverChecked: 'Ещё не проверено', nextCheck: 'Следующая проверка', checkNow: 'Проверить сейчас',
+    fields: { tuition: 'Стоимость', admission_requirements: 'Требования', language_requirements: 'Язык', deadlines: 'Дедлайн', scholarships: 'Стипендии', living_costs: 'Проживание' },
+    openSource: 'Открыть источник', reportIssue: 'Сообщить о неточности', showProgrammeTasks: 'Показать задачи',
+    reportSubject: (name: string) => `Неточность в данных о поступлении — ${name}`,
+    reportBody: (name: string, programme: string, sourceUrl: string) => `Здравствуйте.\n\nЯ заметил(а) возможную неточность в данных TYSU.\nВуз: ${name}\nПрограмма: ${programme}\nИсточник: ${sourceUrl}\n\nЧто именно нужно проверить:\n`,
     overview: 'Состояние плана', progress: 'Общий прогресс', completed: (done: number, total: number) => `${done} из ${total} задач выполнено`, remaining: 'Осталось', attention: 'В ближайшие 14 дней', tasks: (count: number) => `${count} ${count === 1 ? 'задача' : count > 1 && count < 5 ? 'задачи' : 'задач'}`,
     nextLabel: 'Следующий приоритет', nextText: 'Эта задача выбрана по сроку и приоритету.', viewInPlan: 'Показать в плане', markDone: 'Отметить выполненной', allDone: 'Маршрут пройден', allDoneText: 'Все задачи закрыты. Можно проверить завершённые пункты или добавить следующий личный шаг.', showCompleted: 'Посмотреть выполненные',
     planTitle: 'План по кварталам', planText: 'Сроки, приоритеты и критерии готовности — в одной рабочей очереди.', showing: (visible: number, total: number) => `Показано ${visible} из ${total}`,
@@ -61,6 +78,15 @@ const STAGE6_COPY = {
     visaTitle: 'Виза — оффер алғаннан кейін', visaText: 'Виза қадамы жоспарға енгізілді. Құжаттардың соңғы тізімін елшілік сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгеруі мүмкін.', visaFlow: ['Оффер', 'Қаржы', 'Сақтандыру', 'Жазылу'],
     emptyTitle: 'Өз бағытыңызды құра бастаңыз', empty: 'Каталогтан бағдарламаларды таңдаңыз — жоспар мерзімдер мен талаптарды тексеру қадамдарын автоматты түрде қосады. Немесе алғашқы жеке міндетіңізді жасаңыз.', chooseProgrammes: 'Бағдарламаларды таңдау',
     verificationPending: 'Таңдалған бағдарламалардың мақсатты цикл мерзімдері әлі тексерілмеген. Ресми беттерді тексеру міндеттері жоспарға қосылды.',
+    sourcesTitle: 'Таңдалған бағдарламалар бойынша бағыттар', sourcesText: 'Әр бағдарламаның өз дереккөзі, тексеру күйі және байланысты міндеттері бар. Расталмаған деректер өзекті деп көрсетілмейді.',
+    cycle: (year: number) => `${year} циклі`, programmeTasks: (count: number) => `Жоспарда ${count} міндет`,
+    trustStatus: { confirmed: 'Тексерілді', stale: 'Жаңарту керек', unverified: 'Расталмаған', pending_verification: 'Өзгерістер тексерілуде', check_failed: 'Тексеру аяқталмады' },
+    trustMessage: { confirmed: 'Дереккөз, цикл және негізгі өрістер расталды.', stale: 'Қайта тексеру мерзімі өтті — өтінімге дейін деректерді салыстырыңыз.', unverified: 'Күні көрсетілген тексеру жоқ: мәндерді тек бағдар ретінде пайдаланыңыз.', pending_verification: 'Өзгеріс анықталды; ескі деректерді өзекті деп санауға болмайды.', check_failed: 'Дереккөз тексерілмеді — қабылдау комиссиясынан растау алыңыз.' },
+    dataCoverage: (count: number) => `${ADMISSION_FIELDS.length} өрістің ${count} расталды`, checked: 'Соңғы тексеру', neverChecked: 'Әлі тексерілмеген', nextCheck: 'Келесі тексеру', checkNow: 'Қазір тексеру',
+    fields: { tuition: 'Оқу ақысы', admission_requirements: 'Талаптар', language_requirements: 'Тіл', deadlines: 'Мерзім', scholarships: 'Шәкіртақы', living_costs: 'Тұру' },
+    openSource: 'Дереккөзді ашу', reportIssue: 'Қате ақпаратты хабарлау', showProgrammeTasks: 'Міндеттерді көрсету',
+    reportSubject: (name: string) => `Қабылдау деректеріндегі қате — ${name}`,
+    reportBody: (name: string, programme: string, sourceUrl: string) => `Сәлеметсіз бе.\n\nTYSU деректерінде ықтимал қате байқадым.\nЖОО: ${name}\nБағдарлама: ${programme}\nДереккөз: ${sourceUrl}\n\nНені тексеру керек:\n`,
     overview: 'Жоспар күйі', progress: 'Жалпы прогресс', completed: (done: number, total: number) => `${total} міндеттің ${done} орындалды`, remaining: 'Қалды', attention: 'Келесі 14 күнде', tasks: (count: number) => `${count} міндет`,
     nextLabel: 'Келесі басымдық', nextText: 'Бұл міндет мерзімі мен басымдығына қарай таңдалды.', viewInPlan: 'Жоспарда көрсету', markDone: 'Орындалды деп белгілеу', allDone: 'Бағыт аяқталды', allDoneText: 'Барлық міндет жабылды. Орындалған тармақтарды тексеруге немесе келесі жеке қадамды қосуға болады.', showCompleted: 'Орындалғандарды көру',
     planTitle: 'Тоқсандық жоспар', planText: 'Мерзімдер, басымдықтар және дайындық өлшемдері бір жұмыс кезегінде.', showing: (visible: number, total: number) => `${total} міндеттің ${visible} көрсетілді`,
@@ -80,6 +106,15 @@ const STAGE6_COPY = {
     visaTitle: 'Visa — start after your offer', visaText: 'The visa step is already in your plan. Check the embassy website for the final document list: rules, financial amounts and timelines can change.', visaFlow: ['Offer', 'Funds', 'Insurance', 'Appointment'],
     emptyTitle: 'Start building your route', empty: 'Choose programmes from the catalogue and the plan will add deadline and requirement checks automatically. Or create your first personal task.', chooseProgrammes: 'Choose programmes',
     verificationPending: 'Target-cycle deadlines are not source-checked for the selected programmes yet. Tasks to verify the official pages are already in your plan.',
+    sourcesTitle: 'Routes for your selected programmes', sourcesText: 'Each programme has its own source, verification status and linked tasks. Unverified data is never presented as current.',
+    cycle: (year: number) => `${year} cycle`, programmeTasks: (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'} in the plan`,
+    trustStatus: { confirmed: 'Verified', stale: 'Update required', unverified: 'Unverified', pending_verification: 'Changes under review', check_failed: 'Check incomplete' },
+    trustMessage: { confirmed: 'The source, cycle and key fields are verified.', stale: 'The recheck date has passed. Verify the data before applying.', unverified: 'There is no dated check; use these values only as planning context.', pending_verification: 'A change was detected, so the old data is not current.', check_failed: 'The source could not be checked. Ask the admissions office to confirm it.' },
+    dataCoverage: (count: number) => `${count} of ${ADMISSION_FIELDS.length} fields verified`, checked: 'Last checked', neverChecked: 'Not checked yet', nextCheck: 'Next check', checkNow: 'Check now',
+    fields: { tuition: 'Tuition', admission_requirements: 'Requirements', language_requirements: 'Language', deadlines: 'Deadline', scholarships: 'Scholarships', living_costs: 'Living costs' },
+    openSource: 'Open official source', reportIssue: 'Report incorrect information', showProgrammeTasks: 'Show tasks',
+    reportSubject: (name: string) => `Incorrect admission data — ${name}`,
+    reportBody: (name: string, programme: string, sourceUrl: string) => `Hello.\n\nI noticed a possible error in TYSU admission data.\nUniversity: ${name}\nProgramme: ${programme}\nSource: ${sourceUrl}\n\nWhat should be checked:\n`,
     overview: 'Plan snapshot', progress: 'Overall progress', completed: (done: number, total: number) => `${done} of ${total} tasks completed`, remaining: 'Remaining', attention: 'Next 14 days', tasks: (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`,
     nextLabel: 'Next priority', nextText: 'Selected from your route by deadline and priority.', viewInPlan: 'View in plan', markDone: 'Mark as done', allDone: 'Route complete', allDoneText: 'Every task is closed. Review completed items or add your next personal step.', showCompleted: 'View completed',
     planTitle: 'Quarterly plan', planText: 'Deadlines, priorities and definitions of done in one working queue.', showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
@@ -98,10 +133,13 @@ const STAGE6_COPY = {
 
 export const Stage6Roadmap: React.FC = () => {
   const { language, t } = useLanguage();
+  const { getRecord } = useAdmissionRegistry();
   const copy = STAGE6_COPY[language];
   const {
     roadmapTasks,
     profile,
+    recommendations,
+    comparedUniIds,
     toggleTaskCompletion,
     setCurrentStage,
     setIsCalendarModalOpen,
@@ -130,6 +168,35 @@ export const Stage6Roadmap: React.FC = () => {
   const needsVisa = profile.targetCountries.some(country => country !== 'kz');
   const applicationChecklists = roadmapTasks.filter(task => task.id.startsWith('apply-'));
   const verificationTasks = roadmapTasks.filter(task => task.id.startsWith('verify-cycle-'));
+  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(
+    language === 'ru' ? 'ru-RU' : language === 'kk' ? 'kk-KZ' : 'en-GB',
+    { day: 'numeric', month: 'short', year: 'numeric' },
+  ), [language]);
+
+  const programmeBriefs = useMemo(() => {
+    const selectedIds = new Set(comparedUniIds);
+    const referenceDate = new Date(`${today}T12:00:00Z`);
+    return recommendations
+      .filter(item => selectedIds.has(item.university.id))
+      .map(item => {
+        const record = getRecord(item.university.id, profile.targetYear);
+        if (!record) return null;
+        const trust = evaluateAdmissionDataTrust(record, profile.targetYear, referenceDate);
+        const verifiedFieldCount = ADMISSION_FIELDS.filter(field => (
+          record.fields[field].verification === 'verified'
+          && Boolean(record.fields[field].lastCheckedAt ?? record.lastCheckedAt)
+          && record.targetCycle === profile.targetYear
+        )).length;
+        return {
+          university: item.university,
+          record,
+          trust,
+          verifiedFieldCount,
+          tasks: roadmapTasks.filter(task => task.relatedUniversityId === item.university.id),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [comparedUniIds, getRecord, profile.targetYear, recommendations, roadmapTasks, today]);
 
   const statusCounts = useMemo(() => ({
     open: roadmapTasks.filter(task => !task.isCompleted).length,
@@ -155,7 +222,10 @@ export const Stage6Roadmap: React.FC = () => {
   useEffect(() => {
     if (!isTaskFormOpen) return;
     const frame = window.requestAnimationFrame(() => {
-      taskFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      taskFormRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [isTaskFormOpen, editingTaskId]);
@@ -225,11 +295,33 @@ export const Stage6Roadmap: React.FC = () => {
     setActiveCategoryFilter('all');
   };
 
+  const formatEvidenceDate = (value: string | null) => {
+    if (!value) return null;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : dateFormatter.format(parsed);
+  };
+
+  const revealProgrammeTasks = (programmeId: string) => {
+    const firstTask = roadmapTasks.find(task => task.relatedUniversityId === programmeId);
+    if (!firstTask) return;
+    setStatusFilter('all');
+    setActiveCategoryFilter('all');
+    window.setTimeout(() => {
+      document.getElementById(`roadmap-task-${firstTask.id}`)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }, 0);
+  };
+
   const revealTask = (taskId: string) => {
     setStatusFilter('open');
     setActiveCategoryFilter('all');
     window.setTimeout(() => {
-      document.getElementById(`roadmap-task-${taskId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById(`roadmap-task-${taskId}`)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
     }, 0);
   };
 
@@ -346,25 +438,25 @@ export const Stage6Roadmap: React.FC = () => {
             <div className="roadmap-form-grid">
               <label className="roadmap-field roadmap-field--wide">
                 <span>{copy.titleLabel}</span>
-                <input autoFocus required maxLength={120} value={taskDraft.title} onChange={event => setTaskDraft(draft => ({ ...draft, title: event.target.value }))} placeholder={copy.titlePlaceholder} />
+                <input name="roadmap-task-title" autoComplete="off" required maxLength={120} value={taskDraft.title} onChange={event => setTaskDraft(draft => ({ ...draft, title: event.target.value }))} placeholder={copy.titlePlaceholder} />
               </label>
               <label className="roadmap-field roadmap-field--wide">
                 <span>{copy.descriptionLabel} <em>{copy.optional}</em></span>
-                <textarea maxLength={600} rows={3} value={taskDraft.description} onChange={event => setTaskDraft(draft => ({ ...draft, description: event.target.value }))} placeholder={copy.descriptionPlaceholder} />
+                <textarea name="roadmap-task-description" autoComplete="off" maxLength={600} rows={3} value={taskDraft.description} onChange={event => setTaskDraft(draft => ({ ...draft, description: event.target.value }))} placeholder={copy.descriptionPlaceholder} />
               </label>
               <label className="roadmap-field">
                 <span>{copy.dateLabel}</span>
-                <input required type="date" min="2020-01-01" max="2045-12-31" value={taskDraft.dueDate} onChange={event => setTaskDraft(draft => ({ ...draft, dueDate: event.target.value }))} />
+                <input name="roadmap-task-date" autoComplete="off" required type="date" min="2020-01-01" max="2045-12-31" value={taskDraft.dueDate} onChange={event => setTaskDraft(draft => ({ ...draft, dueDate: event.target.value }))} />
               </label>
               <label className="roadmap-field">
                 <span>{copy.categoryLabel}</span>
-                <select value={taskDraft.category} onChange={event => setTaskDraft(draft => ({ ...draft, category: event.target.value as RoadmapTask['category'] }))}>
+                <select name="roadmap-task-category" autoComplete="off" value={taskDraft.category} onChange={event => setTaskDraft(draft => ({ ...draft, category: event.target.value as RoadmapTask['category'] }))}>
                   {CATEGORIES.map(category => <option key={category} value={category}>{copy.categories[category]}</option>)}
                 </select>
               </label>
               <label className="roadmap-field">
                 <span>{copy.priorityLabel}</span>
-                <select value={taskDraft.priority} onChange={event => setTaskDraft(draft => ({ ...draft, priority: event.target.value as RoadmapTask['priority'] }))}>
+                <select name="roadmap-task-priority" autoComplete="off" value={taskDraft.priority} onChange={event => setTaskDraft(draft => ({ ...draft, priority: event.target.value as RoadmapTask['priority'] }))}>
                   <option value="critical">{copy.priorities.critical}</option>
                   <option value="important">{copy.priorities.important}</option>
                   <option value="recommended">{copy.priorities.recommended}</option>
@@ -392,6 +484,96 @@ export const Stage6Roadmap: React.FC = () => {
         </section>
       ) : (
         <>
+          {programmeBriefs.length > 0 && (
+            <section className="roadmap-programmes" aria-labelledby="roadmap-programmes-title">
+              <header className="roadmap-programmes__header">
+                <div>
+                  <span className="roadmap-section-kicker"><Database aria-hidden="true" />{copy.source}</span>
+                  <h2 id="roadmap-programmes-title">{copy.sourcesTitle}</h2>
+                  <p>{copy.sourcesText}</p>
+                </div>
+              </header>
+
+              <div className="roadmap-programmes__grid">
+                {programmeBriefs.map(({ university, record, trust, verifiedFieldCount, tasks }) => {
+                  const lastChecked = formatEvidenceDate(trust.lastCheckedAt);
+                  const nextCheck = formatEvidenceDate(trust.nextCheckAt);
+                  return (
+                    <article key={university.id} className={`roadmap-programme roadmap-programme--${trust.status}`}>
+                      <div className="roadmap-programme__topline">
+                        <span className={`roadmap-trust roadmap-trust--${trust.status}`}>
+                          {trust.status === 'confirmed' ? <ShieldCheck aria-hidden="true" /> : trust.status === 'stale' ? <RefreshCw aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+                          {copy.trustStatus[trust.status]}
+                        </span>
+                        <span className="roadmap-programme__cycle">{copy.cycle(profile.targetYear)}</span>
+                      </div>
+
+                      <div className="roadmap-programme__identity">
+                        <Building2 aria-hidden="true" />
+                        <div>
+                          <h3>{university.name}</h3>
+                          <p>{university.programName}</p>
+                        </div>
+                      </div>
+
+                      <p className="roadmap-programme__trust-message">{copy.trustMessage[trust.status]}</p>
+
+                      <ul className="roadmap-programme__fields" aria-label={copy.dataCoverage(verifiedFieldCount)}>
+                        {ADMISSION_FIELDS.map(field => {
+                          const isVerified = record.fields[field].verification === 'verified'
+                            && Boolean(record.fields[field].lastCheckedAt ?? record.lastCheckedAt)
+                            && record.targetCycle === profile.targetYear;
+                          return (
+                            <li key={field} data-verified={isVerified}>
+                              {isVerified ? <Check aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+                              <span>{copy.fields[field]}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+
+                      <div className="roadmap-programme__coverage">
+                        <span style={{ width: `${(verifiedFieldCount / ADMISSION_FIELDS.length) * 100}%` }} />
+                      </div>
+                      <p className="roadmap-programme__coverage-label">{copy.dataCoverage(verifiedFieldCount)}</p>
+
+                      <dl className="roadmap-programme__meta">
+                        <div>
+                          <dt><Clock3 aria-hidden="true" />{copy.checked}</dt>
+                          <dd>{lastChecked ?? copy.neverChecked}</dd>
+                        </div>
+                        <div>
+                          <dt><RefreshCw aria-hidden="true" />{copy.nextCheck}</dt>
+                          <dd>{nextCheck ?? copy.checkNow}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="roadmap-programme__actions">
+                        <a href={record.source.url} target="_blank" rel="noreferrer" className="roadmap-programme__primary-link">
+                          {copy.openSource}<ExternalLink aria-hidden="true" />
+                        </a>
+                        <AdmissionDataReportForm
+                          key={record.id}
+                          language={language}
+                          record={record}
+                          institutionName={university.name}
+                          programmeName={record.programmeName || university.programName}
+                          triggerLabel={copy.reportIssue}
+                          triggerClassName="roadmap-programme__report-link"
+                        />
+                        {tasks.length > 0 && (
+                          <button type="button" onClick={() => revealProgrammeTasks(university.id)}>
+                            {copy.showProgrammeTasks}<span>{copy.programmeTasks(tasks.length)}</span>
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {applicationChecklists.length === 0 && verificationTasks.length > 0 && (
             <div className="roadmap-notice"><ShieldCheck aria-hidden="true" /><p>{copy.verificationPending}</p></div>
           )}

@@ -1,0 +1,784 @@
+/* Mobile workspace
+ * The phone layout is treated as a separate product surface: compact header,
+ * persistent four-area navigation and content-first pages without floating
+ * stage controls covering the document.
+ */
+
+.product-actions-popover__language {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --mobile-header-height: calc(3.625rem + env(safe-area-inset-top, 0px));
+    --mobile-workspace-dock-height: calc(4.35rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html {
+    scroll-padding-top: calc(var(--mobile-header-height) + 3.4rem);
+  }
+
+  html,
+  body,
+  #root,
+  .product-shell,
+  .product-shell .punch-terminal {
+    min-height: 100dvh;
+  }
+
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+
+  .product-shell {
+    overflow-x: clip;
+  }
+
+  /* Header: keep only identity, account and the action menu in the first row. */
+  .product-shell .product-header {
+    min-height: var(--mobile-header-height);
+    padding-top: env(safe-area-inset-top, 0px);
+    backdrop-filter: blur(16px) saturate(135%);
+  }
+
+  .product-shell .product-header__inner {
+    min-height: 3.625rem;
+    padding: 0 .75rem;
+    gap: .45rem;
+  }
+
+  .product-shell .brand-lockup {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+  }
+
+  .product-shell .brand-lockup__image {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .product-header__language {
+    display: none;
+  }
+
+  .product-shell .product-header__control {
+    width: 2.75rem !important;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: .75rem !important;
+  }
+
+  .product-shell .product-actions-popover {
+    position: fixed !important;
+    top: auto !important;
+    right: .75rem !important;
+    bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
+    left: .75rem !important;
+    width: auto !important;
+    max-height: min(32rem, calc(100dvh - var(--mobile-header-height) - 1.5rem));
+    padding: .55rem;
+    border-radius: 1rem !important;
+    box-shadow: 0 24px 72px rgba(15, 23, 42, .24) !important;
+    overscroll-behavior: contain;
+  }
+
+  .product-shell.has-workspace-navigation .product-actions-popover {
+    bottom: calc(var(--mobile-workspace-dock-height) + .65rem);
+  }
+
+  .product-actions-popover__language {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .35rem;
+    padding: .25rem;
+    border-bottom: 1px solid var(--product-line);
+  }
+
+  .product-actions-popover__language .language-switcher {
+    width: 100%;
+    justify-content: stretch;
+    border: 0;
+    background: transparent !important;
+  }
+
+  .product-actions-popover__language .language-switcher button {
+    min-height: 2.75rem;
+    flex: 1 1 0;
+  }
+
+  /* Four stable destinations replace the native seven-page select. */
+  .product-shell .workspace-navigation {
+    top: var(--mobile-header-height);
+    min-height: 0;
+    border-color: var(--product-line);
+    background: color-mix(in srgb, var(--product-surface) 96%, transparent);
+    box-shadow: 0 5px 18px rgba(16, 24, 40, .045);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  .product-shell .workspace-navigation__inner {
+    display: block;
+    min-height: 0;
+    padding: .4rem .75rem;
+  }
+
+  .product-shell .workspace-navigation--mobile-contextless {
+    position: static;
+    height: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .product-shell .workspace-navigation--mobile-contextless .workspace-navigation__inner {
+    height: 0;
+    padding: 0;
+  }
+
+  .product-shell .workspace-navigation__primary,
+  .product-shell .workspace-navigation__secondary {
+    display: none;
+  }
+
+  .product-shell .workspace-navigation__mobile {
+    display: block;
+  }
+
+  .workspace-navigation__mobile-pages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem;
+    width: min(100%, 30rem);
+    margin-inline: auto;
+    padding: .2rem;
+    border: 1px solid var(--product-line);
+    border-radius: .8rem;
+    background: var(--product-surface-muted);
+  }
+
+  .workspace-navigation__mobile-pages button {
+    min-width: 0;
+    min-height: 2.5rem;
+    overflow: hidden;
+    padding: .45rem .55rem;
+    color: var(--product-muted) !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: .75rem;
+    font-weight: 680;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace-navigation__mobile-pages .workspace-navigation__mobile-page--active {
+    color: var(--product-text) !important;
+    background: var(--product-surface) !important;
+    box-shadow: 0 1px 4px rgba(16, 24, 40, .09) !important;
+  }
+
+  .workspace-navigation__mobile-dock {
+    position: fixed;
+    z-index: 45;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-height: var(--mobile-workspace-dock-height);
+    padding: .38rem max(.55rem, env(safe-area-inset-right, 0px)) max(.38rem, env(safe-area-inset-bottom, 0px)) max(.55rem, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--product-line);
+    background: color-mix(in srgb, var(--product-surface) 96%, transparent);
+    box-shadow: 0 -12px 34px rgba(16, 24, 40, .09);
+    backdrop-filter: blur(20px) saturate(145%);
+  }
+
+  .workspace-navigation__mobile-dock button {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 3.35rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .2rem;
+    padding: .25rem .2rem;
+    color: var(--product-muted) !important;
+    border: 0 !important;
+    border-radius: .7rem !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: .625rem;
+    font-weight: 670;
+    line-height: 1.1;
+  }
+
+  .workspace-navigation__mobile-dock button::before {
+    content: '';
+    position: absolute;
+    top: -.4rem;
+    width: 1.65rem;
+    height: 2px;
+    opacity: 0;
+    border-radius: 2px;
+    background: var(--product-brand);
+    transform: scaleX(.45);
+    transition-property: opacity, transform;
+    transition-duration: 160ms;
+  }
+
+  .workspace-navigation__mobile-dock button svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    stroke-width: 1.9;
+  }
+
+  .workspace-navigation__mobile-dock button span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace-navigation__mobile-dock .workspace-navigation__mobile-section--active {
+    color: var(--product-brand) !important;
+    background: var(--product-brand-soft) !important;
+  }
+
+  .workspace-navigation__mobile-dock .workspace-navigation__mobile-section--active::before {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  /* Page rhythm and readable mobile type. */
+  .product-shell .mobile-stage-shell {
+    width: 100%;
+    padding: 1rem 1rem calc(var(--mobile-workspace-dock-height) + 1.5rem);
+    row-gap: 1.25rem;
+  }
+
+  .product-shell .mobile-stage-shell > :is(div, header):first-child h1 {
+    font-size: clamp(1.6rem, 7vw, 2rem) !important;
+    line-height: 1.08;
+  }
+
+  .product-shell .mobile-stage-shell > :is(div, header):first-child p {
+    max-width: 38rem;
+    font-size: .875rem;
+    line-height: 1.55;
+  }
+
+  .product-shell .mobile-stage-shell [class*="text-[10px]"] {
+    font-size: .6875rem !important;
+  }
+
+  .product-shell .mobile-stage-shell [class*="text-[11px]"] {
+    font-size: .75rem !important;
+  }
+
+  .product-shell .mobile-stage-shell [class~="p-8"],
+  .product-shell .mobile-stage-shell [class~="p-6"],
+  .product-shell .mobile-stage-shell [class~="p-5"] {
+    padding: 1rem !important;
+  }
+
+  .product-shell .mobile-stage-shell [class~="gap-6"] {
+    gap: 1rem !important;
+  }
+
+  .product-shell .mobile-stage-nav {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1;
+    display: flex;
+    min-height: 0;
+    align-items: stretch;
+    gap: .55rem;
+    margin-top: 1.25rem;
+    padding: .9rem 0 0;
+    border-top: 1px solid var(--product-line) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+  }
+
+  .product-shell .mobile-stage-nav > button,
+  .product-shell .mobile-stage-nav > div {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .product-shell .mobile-stage-nav > button,
+  .product-shell .mobile-stage-nav > div > button {
+    width: 100%;
+    min-height: 3rem;
+    justify-content: center;
+    padding-inline: .7rem;
+  }
+
+  .product-shell.has-workspace-navigation .punch-footer {
+    padding-bottom: calc(var(--mobile-workspace-dock-height) + 1rem);
+  }
+
+  /* The insight stays useful, but no longer consumes the first phone screen. */
+  .product-shell .stage-insight {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    width: calc(100% - 2rem);
+    margin: .65rem auto -.25rem;
+    padding: .6rem;
+    gap: .65rem;
+    border-radius: .95rem;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, .055);
+  }
+
+  .product-shell .stage-insight__meter {
+    min-height: 3.5rem;
+    padding: .25rem;
+  }
+
+  .product-shell .stage-insight__meter::before {
+    inset: .26rem;
+  }
+
+  .product-shell .stage-insight__meter::after,
+  .product-shell .stage-insight__meter small,
+  .product-shell .stage-insight__main > p,
+  .product-shell .stage-insight__tip {
+    display: none;
+  }
+
+  .product-shell .stage-insight__meter span {
+    font-size: 1rem;
+  }
+
+  .product-shell .stage-insight__main {
+    padding: 0;
+  }
+
+  .product-shell .stage-insight__eyebrow {
+    font-size: .56rem;
+    letter-spacing: .06em;
+  }
+
+  .product-shell .stage-insight__main h2 {
+    display: -webkit-box;
+    margin-top: .2rem;
+    overflow: hidden;
+    font-size: .8rem;
+    line-height: 1.25;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .product-shell .stage-insight__signals {
+    gap: .45rem;
+    margin-top: .45rem;
+  }
+
+  .product-shell .stage-insight__signal b {
+    font-size: .52rem;
+  }
+
+  .product-shell .stage-insight__signal strong {
+    font-size: .58rem;
+  }
+
+  /* Profile: split the long form into clean, scannable sections. */
+  .product-shell .profile-page {
+    padding-top: .9rem;
+  }
+
+  .product-shell .profile-page .profile-ambient-art {
+    display: none;
+  }
+
+  .product-shell .profile-form-shell {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .product-shell .profile-form-shell > .space-y-4,
+  .product-shell .profile-form-shell > .space-y-3 {
+    padding: 1rem;
+    border: 1px solid var(--product-line);
+    border-radius: var(--product-radius-panel);
+    background: var(--product-surface);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .035);
+  }
+
+  .product-shell .profile-form-shell > .space-y-4 > .grid,
+  .product-shell .profile-form-shell > .space-y-3 > .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .product-shell .profile-form-shell .choice-card {
+    min-height: 3.25rem;
+    padding: .8rem !important;
+  }
+
+  .product-shell .profile-form-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .product-shell .profile-form-shell select,
+  .product-shell .profile-form-shell textarea {
+    min-height: 3rem;
+  }
+
+  .product-shell .profile-form-shell input[type="range"] {
+    min-height: 2.75rem;
+    margin-block: .15rem;
+  }
+
+  .product-shell .profile-page > .profile-mobile-index {
+    position: sticky;
+    z-index: 20;
+    top: calc(var(--mobile-header-height) + 3.55rem);
+    display: flex;
+    gap: .4rem;
+    margin-inline: -1rem;
+    padding: .5rem 1rem;
+    overflow-x: auto;
+    border-block: 1px solid var(--product-line);
+    background: color-mix(in srgb, var(--product-canvas) 94%, transparent);
+    box-shadow: 0 8px 18px rgba(16, 24, 40, .045);
+    scrollbar-width: none;
+    scroll-padding-inline: 1rem;
+    backdrop-filter: blur(14px) saturate(130%);
+  }
+
+  .profile-mobile-index::-webkit-scrollbar {
+    display: none;
+  }
+
+  .profile-mobile-index button {
+    display: inline-flex;
+    min-width: max-content;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem .7rem;
+    color: var(--product-muted) !important;
+    border: 1px solid var(--product-line) !important;
+    border-radius: .75rem !important;
+    background: var(--product-surface) !important;
+    box-shadow: none !important;
+    font-size: .72rem;
+    font-weight: 680;
+  }
+
+  .profile-mobile-index button span:first-child {
+    color: var(--product-brand);
+    font-family: var(--product-font-mono);
+    font-size: .62rem;
+  }
+
+  .profile-mobile-section {
+    scroll-margin-top: calc(var(--mobile-header-height) + 7.25rem);
+  }
+
+  /* Recommendation catalogue: two useful actions per row, details below. */
+  .product-shell .recommendation-list {
+    gap: .8rem;
+  }
+
+  .product-shell .recommendation-card {
+    border-radius: 1rem !important;
+    background: var(--product-surface) !important;
+    backdrop-filter: none;
+  }
+
+  .product-shell .recommendation-card__header,
+  .product-shell .recommendation-card__details {
+    padding: 1rem !important;
+  }
+
+  .product-shell .recommendation-card__header {
+    gap: .8rem;
+  }
+
+  .product-shell .recommendation-card__identity h3 {
+    font-size: 1rem !important;
+    line-height: 1.25;
+  }
+
+  .product-shell .recommendation-card__identity > div:last-child {
+    gap: .35rem .55rem;
+    padding-top: .2rem;
+    font-family: inherit !important;
+    line-height: 1.35;
+  }
+
+  .product-shell .recommendation-card__identity > div:last-child > span:nth-child(2),
+  .product-shell .recommendation-card__identity > div:last-child > span:nth-child(4) {
+    display: none;
+  }
+
+  .product-shell .recommendation-card__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .product-shell .recommendation-card__actions > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .product-shell .recommendation-card__actions button {
+    min-height: 2.75rem;
+    padding-inline: .45rem;
+  }
+
+  .product-shell .recommendation-card__status {
+    padding: .65rem .75rem;
+    background: var(--product-surface-muted) !important;
+  }
+
+  .product-shell .recommendation-card__details > .grid,
+  .product-shell .recommendation-card__details [class*="sm:grid-cols-4"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .product-shell .compare-matrix-scroll {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scroll-padding-inline: 1rem;
+  }
+
+  .product-shell .compare-matrix-scroll > article {
+    width: calc(100vw - 2rem) !important;
+    max-width: 25rem;
+  }
+
+  /* Dashboard, Atlas and Compass get the same mobile rhythm. */
+  .product-shell .dashboard-page {
+    padding: 1rem 1rem calc(var(--mobile-workspace-dock-height) + 1.25rem);
+  }
+
+  .product-shell .dashboard-intro {
+    gap: .8rem;
+    padding: .2rem 0 .45rem;
+  }
+
+  .product-shell .dashboard-intro h1 {
+    font-size: clamp(1.8rem, 8vw, 2.25rem);
+    line-height: 1.08;
+  }
+
+  .product-shell .dashboard-next-card {
+    min-height: 10.75rem;
+    padding: 1.15rem;
+  }
+
+  .product-shell .dashboard-metrics {
+    gap: .6rem;
+  }
+
+  .product-shell .dashboard-metric-card {
+    min-height: 8.3rem;
+    padding: .85rem;
+  }
+
+  .product-shell .dashboard-panel,
+  .product-shell .dashboard-atlas-card__content {
+    padding: 1rem;
+  }
+
+  .product-shell .dashboard-deadlines,
+  .product-shell .dashboard-tools-card {
+    min-height: 11rem;
+  }
+
+  .product-shell .dashboard-programme-row {
+    min-height: 4rem;
+    gap: .6rem;
+    padding-block: .75rem;
+  }
+
+  .product-shell .dashboard-programme-row__meta {
+    max-width: 6.5rem;
+    font-size: .65rem;
+  }
+
+  .product-shell .dashboard-atlas-card {
+    min-height: 15rem;
+  }
+
+  .stage-experience--atlas .stage-experience__content > div,
+  .stage-experience--compass .stage-experience__content > div {
+    padding-inline: 1rem;
+  }
+
+  .stage-experience--atlas .punch-card > div:nth-child(2) {
+    padding: 1rem !important;
+    gap: 1rem !important;
+  }
+
+  .stage-experience--atlas .punch-card h1 {
+    font-size: clamp(1.8rem, 8vw, 2.35rem) !important;
+  }
+
+  .stage-experience--compass .discovery-spotlight {
+    padding: 1rem !important;
+  }
+
+  /* Compact dialogs become sheets; focused tools get an explicit full-screen variant. */
+  .product-shell .mobile-modal-backdrop {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    min-height: 100dvh;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 0 0 !important;
+    background: rgba(6, 12, 22, .54) !important;
+    backdrop-filter: none !important;
+    overscroll-behavior: contain;
+  }
+
+  .product-shell .mobile-modal-panel {
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: min(88dvh, 52rem) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-left: 0 !important;
+    border-radius: 1.15rem 1.15rem 0 0 !important;
+    box-shadow: 0 -18px 64px rgba(3, 9, 19, .24) !important;
+    overscroll-behavior: contain;
+  }
+
+  .product-shell .mobile-modal-panel--compact {
+    max-height: min(76dvh, 38rem) !important;
+  }
+
+  .product-shell .mobile-modal-backdrop:has(.mobile-modal-panel--fullscreen),
+  .product-shell .mobile-modal-backdrop:has(.mobile-modal-panel--chat) {
+    align-items: stretch !important;
+    padding: 0 !important;
+    background: var(--product-canvas) !important;
+  }
+
+  .product-shell .mobile-modal-panel--fullscreen,
+  .product-shell .mobile-modal-panel--chat {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .product-shell .mobile-modal-panel--chat .account-modal-body {
+    overflow: hidden;
+  }
+
+  .product-shell .mobile-modal-panel--chat .mobile-chat-log {
+    height: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .product-shell .mobile-modal-panel > header {
+    padding-top: calc(.8rem + env(safe-area-inset-top, 0px));
+  }
+
+  .product-shell .mobile-chat-composer {
+    gap: .5rem;
+    margin-inline: -.25rem;
+    padding: .65rem .25rem max(.65rem, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--product-line);
+    background: var(--product-surface) !important;
+  }
+
+  .product-shell .mobile-chat-composer button {
+    width: 3rem;
+    min-width: 3rem;
+  }
+
+  .product-shell .mobile-chat-composer textarea {
+    max-height: 7.5rem;
+    line-height: 1.35;
+  }
+
+  .product-shell .roadmap-page > div:first-child,
+  .product-shell .mobile-stage-shell > .text-center:first-child {
+    text-align: left;
+  }
+}
+
+@media (min-width: 768px) {
+  .profile-page > .profile-mobile-index {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .product-shell .route-pulse {
+    min-height: 0;
+  }
+
+  .product-shell .route-pulse__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .55rem;
+  }
+
+  .product-shell .route-pulse__grid::before,
+  .product-shell .route-pulse__signal {
+    display: none;
+  }
+
+  .product-shell .route-pulse__node {
+    min-height: 4.35rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .product-shell .product-header__inner {
+    padding-inline: .55rem;
+  }
+
+  .product-shell .product-header__control {
+    width: 2.55rem !important;
+  }
+
+  .workspace-navigation__mobile-dock button {
+    font-size: .58rem;
+  }
+
+  .product-shell .mobile-stage-shell,
+  .product-shell .dashboard-page {
+    padding-inline: .75rem;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 560px) {
+  .workspace-navigation__mobile-dock {
+    min-height: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .workspace-navigation__mobile-dock button {
+    min-height: 2.85rem;
+  }
+
+  .workspace-navigation__mobile-dock button svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+  .product-shell .product-header,
+  .product-shell .workspace-navigation,
+  .workspace-navigation__mobile-dock,
+  .product-shell .product-actions-popover {
+    background: var(--product-surface) !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-navigation__mobile-dock button::before {
+    transition: none;
+  }
+}

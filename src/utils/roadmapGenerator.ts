@@ -2,11 +2,14 @@ import type { AppLanguage } from '../i18n/messages.js';
 import { getEntCombination } from '../data/entCombinations.js';
 import { entCombinationCopy, formatDate } from '../i18n/localizedData.js';
 import type { RoadmapTask, ScoredRecommendation, UserProfile } from '../types/index.js';
+import type { AdmissionSourceRegistryRecord, AdmissionTrustStatus } from '../types/admissionSourceRegistry.js';
+import { ADMISSION_SOURCE_REGISTRY, getAdmissionSourceRecord } from '../data/admissionSourceRegistry.js';
 import { getAdmissionChecklist } from './admissionChecklist.js';
 import { getDeadlineForTargetYear } from './admissionCycle.js';
-import { isSourceCheckedForTargetCycle } from './catalogEvidence.js';
+import { evaluateAdmissionDataTrust } from './admissionDataRegistry.js';
 import { getBestLanguageTest } from './recommendationEngine.js';
 import { COLLEGE_PATHWAYS } from '../data/collegePathways.js';
+import { readAdmissionNumber, readAdmissionString } from '../lib/admissionRegistry.js';
 
 type RoadmapDraft = Omit<RoadmapTask, 'isCompleted' | 'dateKind'> & Partial<Pick<RoadmapTask, 'dateKind'>>;
 const createTask = (data: RoadmapDraft): RoadmapTask => ({ dateKind: 'planning_target', ...data, isCompleted: false });
@@ -34,6 +37,9 @@ const roadmapCopy = {
     portfolioDescription: 'Отберите работы, покажите процесс и свою роль; формат портфолио сверяйте у конкретного вуза.',
     cvDescription: 'Соберите проекты, олимпиады, волонтёрство и достижения для международных заявок.',
     evidenceGuide: 'Каждая работа должна подтверждать конкретный навык или результат.',
+    achievementDossierTitle: 'Собрать подтверждения спортивных и музыкальных достижений',
+    achievementDossierDescription: 'Сохраните диплом или протокол соревнования, программу или запись выступления, свою роль, уровень и год. Это подтверждение опыта, а не обещание льготы при поступлении.',
+    achievementDossierGuide: 'Отдельно проверьте правила каждой выбранной программы: учитывается ли достижение, какой формат подтверждения нужен и до какой даты его принимают.',
     translationsTitle: 'Подготовить транскрипт и переводы документов',
     translationsDescription: 'Запросите школьный транскрипт и подготовьте только требуемые программой переводы и заверения.',
     translationsGuide: 'Сначала откройте требования каждой программы: язык и заверение документов различаются.',
@@ -51,9 +57,15 @@ const roadmapCopy = {
     kzGrantGuide: 'Распределите выбор между амбициозным, целевыми и резервным вариантами в одном треке ЕНТ. Следите за ежегодным приказом о сроках.',
     checklistTitle: (name: string) => `Чек-лист подачи: ${name}`,
     verifyCycleTitle: (name: string, year: number) => `Проверить цикл ${year}: ${name}`,
-    verifyCycleDescription: (url: string) => `В каталоге нет проверенного дедлайна и числовых требований для целевого цикла. Откройте страницу программы: ${url}`,
-    verifyCycleGuide: 'Зафиксируйте актуальные требования, стоимость, финансирование и дедлайн только после проверки страницы программы.',
-    officialSource: (summary: string, url: string) => `${summary}. Официальный источник: ${url}`,
+    verifyCycleDescription: (year: number, status: AdmissionTrustStatus) => status === 'stale'
+      ? `Проверка данных устарела: перед подачей заново сверьте официальный источник с циклом ${year}.`
+      : status === 'pending_verification'
+        ? `Источник изменился, но обновление ещё проходит проверку. Не используйте старые цифры для подачи в цикл ${year}.`
+        : status === 'check_failed'
+          ? `Последняя проверка источника не завершилась. Получите подтверждение приёмной комиссии для цикла ${year}.`
+          : `Для цикла ${year} ещё нет датированной проверки. Считайте данные ориентиром, пока не сверите официальный источник.`,
+    verifyCycleGuide: 'Сверьте и запишите 6 пунктов: точное название программы, стоимость, требования к поступлению, язык и сертификаты, дедлайн, гранты и стипендии. Зафиксируйте дату проверки. Если данные расходятся с TYSU, используйте «Сообщить о неточности» в карточке программы.',
+    officialSource: (summary: string, sourceTitle: string) => `${summary}. Проверено по источнику: ${sourceTitle}.`,
     collect: (documents: string[], note: string) => `Собрать: ${documents.join(' • ')}. ${note}`,
     visaTitle: 'Оформить визу и бронь общежития после оффера',
     visaDescription: 'После Letter of Acceptance подготовьте финансы, страховку и запись в консульство.',
@@ -74,6 +86,9 @@ const roadmapCopy = {
     portfolioDescription: 'Жұмыстарды іріктеп, үдеріс пен өз рөліңізді көрсетіңіз; форматты университеттен тексеріңіз.',
     cvDescription: 'Халықаралық өтінімдер үшін жобалар, олимпиадалар, волонтёрлік және жетістіктерді жинаңыз.',
     evidenceGuide: 'Әр жұмыс нақты дағдыны немесе нәтижені дәлелдеуі керек.',
+    achievementDossierTitle: 'Спорт және музыка жетістіктерін растайтын құжаттарды жинау',
+    achievementDossierDescription: 'Дипломды немесе жарыс хаттамасын, концерт бағдарламасын не орындау жазбасын, өз рөліңізді, деңгейі мен жылын сақтаңыз. Бұл тәжірибені растайды, бірақ қабылдау жеңілдігіне кепілдік бермейді.',
+    achievementDossierGuide: 'Әр таңдалған бағдарламаның ережесін бөлек тексеріңіз: жетістік ескеріле ме, қандай растау форматы керек және оны қай күнге дейін қабылдайды.',
     translationsTitle: 'Транскрипт пен құжат аудармаларын дайындау',
     translationsDescription: 'Мектеп транскриптін сұратып, бағдарлама талап ететін аударма мен растауды ғана дайындаңыз.',
     translationsGuide: 'Алдымен әр бағдарламаның талабын ашыңыз: құжат тілі мен растау тәртібі әртүрлі.',
@@ -91,9 +106,15 @@ const roadmapCopy = {
     kzGrantGuide: 'Бір ҰБТ бағыты ішінде амбициялық, мақсатты және резервтік нұсқаларды бөліңіз. Жыл сайынғы мерзімдер туралы бұйрықты бақылаңыз.',
     checklistTitle: (name: string) => `Өтінім чек-листі: ${name}`,
     verifyCycleTitle: (name: string, year: number) => `${year} циклін тексеру: ${name}`,
-    verifyCycleDescription: (url: string) => `Каталогта мақсатты цикл үшін тексерілген мерзім мен сандық талаптар жоқ. Бағдарлама бетін ашыңыз: ${url}`,
-    verifyCycleGuide: 'Өзекті талаптарды, құнды, қаржыландыруды және мерзімді бағдарлама бетін тексергеннен кейін ғана белгілеңіз.',
-    officialSource: (summary: string, url: string) => `${summary}. Ресми дереккөз: ${url}`,
+    verifyCycleDescription: (year: number, status: AdmissionTrustStatus) => status === 'stale'
+      ? `Деректерді тексеру ескірген: өтінімге дейін ресми дереккөзді ${year} циклімен қайта салыстырыңыз.`
+      : status === 'pending_verification'
+        ? `Дереккөз өзгерді, жаңарту әлі тексерілуде. ${year} цикліне ескі сандармен өтінім бермеңіз.`
+        : status === 'check_failed'
+          ? `Дереккөзді соңғы тексеру аяқталмады. ${year} циклі үшін қабылдау комиссиясынан растау алыңыз.`
+          : `${year} циклі бойынша күні көрсетілген тексеру жоқ. Ресми дереккөзді салыстырғанға дейін деректерді бағдар ретінде қабылдаңыз.`,
+    verifyCycleGuide: '6 тармақты тексеріп жазыңыз: бағдарламаның нақты атауы, оқу ақысы, қабылдау талаптары, тіл және сертификаттар, мерзім, гранттар мен шәкіртақылар. Тексеру күнін белгілеңіз. TYSU деректерімен айырмашылық болса, бағдарлама карточкасындағы «Қате ақпаратты хабарлау» әрекетін пайдаланыңыз.',
+    officialSource: (summary: string, sourceTitle: string) => `${summary}. Тексерілген дереккөз: ${sourceTitle}.`,
     collect: (documents: string[], note: string) => `Жинау керек: ${documents.join(' • ')}. ${note}`,
     visaTitle: 'Офферден кейін виза мен жатақхана орнын рәсімдеу',
     visaDescription: 'Letter of Acceptance алғаннан кейін қаржы, сақтандыру және консулдыққа жазылуды дайындаңыз.',
@@ -114,6 +135,9 @@ const roadmapCopy = {
     portfolioDescription: 'Select your work, explain the process and your role, and check each university’s portfolio format.',
     cvDescription: 'Collect projects, olympiads, volunteering and achievements for international applications.',
     evidenceGuide: 'Every item should demonstrate a specific skill or result.',
+    achievementDossierTitle: 'Collect evidence of sports and music achievements',
+    achievementDossierDescription: 'Keep the diploma or competition protocol, performance programme or recording, your role, level and year. This documents experience; it does not promise an admission advantage.',
+    achievementDossierGuide: 'Check each selected programme separately: whether it considers the achievement, which evidence format it accepts and when that evidence is due.',
     translationsTitle: 'Prepare the transcript and document translations',
     translationsDescription: 'Request your school transcript and prepare only the translations and certifications required by each programme.',
     translationsGuide: 'Open each programme’s requirements first: document language and certification rules vary.',
@@ -131,9 +155,15 @@ const roadmapCopy = {
     kzGrantGuide: 'Balance a reach, target options and a safety within one UNT route. Monitor the annual order that confirms the dates.',
     checklistTitle: (name: string) => `Application checklist: ${name}`,
     verifyCycleTitle: (name: string, year: number) => `Verify the ${year} cycle: ${name}`,
-    verifyCycleDescription: (url: string) => `The catalogue has no source-checked deadline or numeric requirements for the target cycle. Open the programme page: ${url}`,
-    verifyCycleGuide: 'Record current requirements, costs, funding and the deadline only after checking the programme page.',
-    officialSource: (summary: string, url: string) => `${summary}. Official source: ${url}`,
+    verifyCycleDescription: (year: number, status: AdmissionTrustStatus) => status === 'stale'
+      ? `The data check is out of date. Recheck the official source against the ${year} cycle before applying.`
+      : status === 'pending_verification'
+        ? `The source changed and the update is still under review. Do not apply to the ${year} cycle using the old figures.`
+        : status === 'check_failed'
+          ? `The latest source check did not complete. Ask the admissions office to confirm the ${year} cycle.`
+          : `There is no dated verification for the ${year} cycle yet. Treat the data as planning context until you check the official source.`,
+    verifyCycleGuide: 'Check and record 6 items: exact programme title, tuition, admission requirements, language and certificates, deadline, grants and scholarships. Record the check date. If the source differs from TYSU, use “Report incorrect information” on the programme card.',
+    officialSource: (summary: string, sourceTitle: string) => `${summary}. Checked against: ${sourceTitle}.`,
     collect: (documents: string[], note: string) => `Prepare: ${documents.join(' • ')}. ${note}`,
     visaTitle: 'Arrange the visa and accommodation after receiving an offer',
     visaDescription: 'After the Letter of Acceptance, prepare financial evidence, insurance and the consular appointment.',
@@ -304,6 +334,7 @@ export function generatePersonalRoadmap(
   selectedUniversityIds: string[] = [],
   language: AppLanguage = 'ru',
   selectedCollegeIds: string[] = [],
+  admissionRegistry: readonly AdmissionSourceRegistryRecord[] = ADMISSION_SOURCE_REGISTRY,
 ): RoadmapTask[] {
   const alternativeRoadmap = generateAlternativeRoadmap(profile, language, selectedCollegeIds, recommendations, selectedUniversityIds);
   if (alternativeRoadmap) return alternativeRoadmap;
@@ -312,14 +343,30 @@ export function generatePersonalRoadmap(
   const languageTest = getBestLanguageTest(profile);
   const selectedIds = new Set(selectedUniversityIds);
   const targets = recommendations.filter(({ university }) => selectedIds.has(university.id)).map(item => item.university);
-  const verifiedTargets = targets.filter(university => isSourceCheckedForTargetCycle(university, targetYear));
+  const evidenceByProgramme = new Map(targets.map(university => {
+    const record = getAdmissionSourceRecord(university.id, targetYear, admissionRegistry);
+    return [university.id, record ? { record, trust: evaluateAdmissionDataTrust(record, targetYear) } : null] as const;
+  }));
+  const verifiedTargets = targets.flatMap(university => {
+    const evidence = evidenceByProgramme.get(university.id);
+    if (!evidence?.trust.canPresentAsConfirmed) return [];
+    return [{
+      university,
+      record: evidence.record,
+      minIelts: readAdmissionNumber(evidence.record, 'language_requirements', 'minIelts') ?? 0,
+      minSat: readAdmissionNumber(evidence.record, 'admission_requirements', 'minSat') ?? 0,
+      minEnt: readAdmissionNumber(evidence.record, 'admission_requirements', 'minEnt') ?? 0,
+    }];
+  });
   const targetNames = (filter: (university: (typeof targets)[number]) => boolean) => targets.filter(filter).map(university => university.name).join(', ');
-  const verifiedTargetNames = (filter: (university: (typeof verifiedTargets)[number]) => boolean) => verifiedTargets.filter(filter).map(university => university.name).join(', ');
   const hasKz = profile.targetCountries.includes('kz');
   const hasInternational = profile.targetCountries.some(country => country !== 'kz');
-  const minLanguage = Math.max(0, ...verifiedTargets.map(university => university.minIelts));
-  const minSat = Math.max(0, ...verifiedTargets.filter(university => university.country !== 'kz').map(university => university.minSat ?? 0));
-  const minEnt = Math.max(0, ...verifiedTargets.filter(university => university.country === 'kz').map(university => university.minEnt ?? 0));
+  const minLanguage = Math.max(0, ...verifiedTargets.map(target => target.minIelts));
+  const minSat = Math.max(0, ...verifiedTargets.filter(target => target.university.country !== 'kz').map(target => target.minSat));
+  const minEnt = Math.max(0, ...verifiedTargets.filter(target => target.university.country === 'kz').map(target => target.minEnt));
+  const languageTargetNames = verifiedTargets.filter(target => target.minIelts > 0).map(target => target.university.name).join(', ');
+  const satTargetNames = verifiedTargets.filter(target => target.university.country !== 'kz' && target.minSat > 0).map(target => target.university.name).join(', ');
+  const entTargetNames = verifiedTargets.filter(target => target.university.country === 'kz' && target.minEnt > 0).map(target => target.university.name).join(', ');
   const copy = roadmapCopy[language];
   const quarters = copy.quarters(prepYear, targetYear);
   const tasks: RoadmapTask[] = [];
@@ -335,18 +382,40 @@ export function generatePersonalRoadmap(
 
   if (minLanguage > 0 && (!languageTest || languageTest.ieltsEquivalent < minLanguage)) {
     const dueDate = planningDue(`${prepYear}-10-25`, 14);
-    tasks.push(createTask({ id: 'language-test', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.languageTitle(minLanguage), description: copy.certificateFor(verifiedTargetNames(university => university.minIelts > 0)), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'critical', actionGuide: copy.languageGuide }));
+    tasks.push(createTask({ id: 'language-test', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.languageTitle(minLanguage), description: copy.certificateFor(languageTargetNames), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'critical', actionGuide: copy.languageGuide }));
   }
 
   if (minSat > 0 && (!profile.sat || profile.sat < minSat)) {
     const dueDate = planningDue(`${prepYear}-11-05`, 21);
-    tasks.push(createTask({ id: 'sat', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.satTitle(minSat), description: copy.satDescription(verifiedTargetNames(university => (university.minSat ?? 0) > 0)), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'important', actionGuide: copy.satGuide }));
+    tasks.push(createTask({ id: 'sat', quarter: 'Q1', quarterTitle: quarters.Q1, title: copy.satTitle(minSat), description: copy.satDescription(satTargetNames), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'important', actionGuide: copy.satGuide }));
   }
 
   const needsPortfolio = profile.fields.some(field => ['creative_arts', 'design_media'].includes(field));
-  if (hasInternational || needsPortfolio) {
+  const hasAchievementEvidence = [profile.sportsAchievementLevel, profile.musicAchievementLevel]
+    .some(level => Boolean(level && level !== 'none'));
+  if (hasInternational || needsPortfolio || hasAchievementEvidence) {
     const dueDate = planningDue(`${prepYear}-11-20`, 28);
-    tasks.push(createTask({ id: 'portfolio', quarter: 'Q1', quarterTitle: quarters.Q1, title: needsPortfolio ? copy.portfolioTitle : copy.cvTitle, description: needsPortfolio ? copy.portfolioDescription : copy.cvDescription, category: 'activities', dueDate, dueLabel: due(dueDate), priority: 'important', actionGuide: copy.evidenceGuide }));
+    const title = needsPortfolio
+      ? copy.portfolioTitle
+      : hasAchievementEvidence
+        ? copy.achievementDossierTitle
+        : copy.cvTitle;
+    const description = [
+      needsPortfolio ? copy.portfolioDescription : hasInternational ? copy.cvDescription : '',
+      hasAchievementEvidence ? copy.achievementDossierDescription : '',
+    ].filter(Boolean).join(' ');
+    tasks.push(createTask({
+      id: 'portfolio',
+      quarter: 'Q1',
+      quarterTitle: quarters.Q1,
+      title,
+      description,
+      category: 'activities',
+      dueDate,
+      dueLabel: due(dueDate),
+      priority: 'important',
+      actionGuide: hasAchievementEvidence ? copy.achievementDossierGuide : copy.evidenceGuide,
+    }));
   }
 
   if (hasInternational) {
@@ -358,7 +427,7 @@ export function generatePersonalRoadmap(
 
   if (hasKz && minEnt > 0 && (!profile.ent || profile.ent < minEnt)) {
     const dueDate = planningDue(`${targetYear}-05-25`, 49);
-    tasks.push(createTask({ id: 'ent', quarter: 'Q3', quarterTitle: quarters.Q3, title: copy.entExamTitle(minEnt), description: copy.entExamDescription(verifiedTargetNames(university => university.country === 'kz' && (university.minEnt ?? 0) > 0)), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'critical', actionGuide: copy.entExamGuide }));
+    tasks.push(createTask({ id: 'ent', quarter: 'Q3', quarterTitle: quarters.Q3, title: copy.entExamTitle(minEnt), description: copy.entExamDescription(entTargetNames), category: 'exams', dueDate, dueLabel: due(dueDate), priority: 'critical', actionGuide: copy.entExamGuide }));
   }
 
   if (targets.some(university => university.country === 'eu_italy')) {
@@ -372,27 +441,63 @@ export function generatePersonalRoadmap(
   }
 
   targets.forEach(university => {
-    if (!isSourceCheckedForTargetCycle(university, targetYear)) {
-      const verificationDate = planningDue(`${prepYear}-09-15`, 10);
+    const evidence = evidenceByProgramme.get(university.id);
+    const sourceDeadline = evidence
+      ? readAdmissionString(evidence.record, 'deadlines', 'applicationDeadline')
+      : null;
+    const hasUsableSourceDeadline = Boolean(
+      sourceDeadline
+      && /^\d{4}-\d{2}-\d{2}$/u.test(sourceDeadline)
+      && !Number.isNaN(new Date(`${sourceDeadline}T00:00:00Z`).getTime()),
+    );
+    if (!evidence?.trust.canPresentAsConfirmed || !hasUsableSourceDeadline) {
+      const suggestedCheckDate = evidence?.trust.nextCheckAt?.slice(0, 10) ?? `${prepYear}-09-15`;
+      const verificationDate = planningDue(suggestedCheckDate, 10);
       tasks.push(createTask({
         id: `verify-cycle-${university.id}`,
         quarter: 'Q1',
         quarterTitle: quarters.Q1,
         title: copy.verifyCycleTitle(university.name, targetYear),
-        description: copy.verifyCycleDescription(university.officialSourceUrl),
+        description: copy.verifyCycleDescription(
+          targetYear,
+          evidence?.trust.canPresentAsConfirmed && !hasUsableSourceDeadline
+            ? 'unverified'
+            : evidence?.trust.status ?? 'unverified',
+        ),
         category: 'documents',
         dueDate: verificationDate,
         dueLabel: due(verificationDate),
         priority: 'critical',
         relatedUniversityId: university.id,
         actionGuide: copy.verifyCycleGuide,
+        sourceUrl: evidence?.record.source.url ?? university.officialSourceUrl,
+        verifiedAt: evidence?.trust.lastCheckedAt ?? undefined,
       }));
       return;
     }
-    const deadline = getDeadlineForTargetYear(university.applicationDeadline, university.deadlineLabel, targetYear);
+    const deadline = getDeadlineForTargetYear(
+      sourceDeadline as string,
+      readAdmissionString(evidence.record, 'deadlines', 'label') ?? sourceDeadline as string,
+      targetYear,
+    );
     const checklist = getAdmissionChecklist(university, language);
     const quarter = deadline.date.slice(5, 7) <= '02' ? 'Q2' : deadline.date.slice(5, 7) <= '05' ? 'Q3' : 'Q4';
-    tasks.push(createTask({ id: `apply-${university.id}`, quarter, quarterTitle: quarters[quarter], title: copy.checklistTitle(university.name), description: copy.officialSource(checklist.summary, university.officialSourceUrl), category: 'documents', dueDate: deadline.date, dueLabel: due(deadline.date), dateKind: 'source_deadline', priority: 'critical', relatedUniversityId: university.id, actionGuide: copy.collect(checklist.documents, checklist.note) }));
+    tasks.push(createTask({
+      id: `apply-${university.id}`,
+      quarter,
+      quarterTitle: quarters[quarter],
+      title: copy.checklistTitle(university.name),
+      description: copy.officialSource(checklist.summary, evidence.record.source.title),
+      category: 'documents',
+      dueDate: deadline.date,
+      dueLabel: due(deadline.date),
+      dateKind: 'source_deadline',
+      priority: 'critical',
+      relatedUniversityId: university.id,
+      actionGuide: copy.collect(checklist.documents, checklist.note),
+      sourceUrl: evidence.record.source.url,
+      verifiedAt: evidence.trust.lastCheckedAt ?? undefined,
+    }));
   });
 
   if (hasInternational) {

@@ -688,7 +688,7 @@ export const EssayAdvisorModal: React.FC = () => {
       aria-describedby="essay-advisor-subtitle"
       onMouseDown={event => { if (event.target === event.currentTarget) closeAdvisor(); }}
     >
-      <div className="essay-advisor mobile-modal-panel">
+      <div className="essay-advisor mobile-modal-panel mobile-modal-panel--fullscreen">
         <header className="essay-advisor__header">
           <div className="essay-advisor__title-lockup">
             <div className="essay-advisor__title-icon" aria-hidden="true"><FileText /></div>

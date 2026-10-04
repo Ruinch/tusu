@@ -37,7 +37,7 @@ export const CalendarExportModal: React.FC = () => {
 
   return (
     <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) setIsCalendarModalOpen(false); }}>
-      <div className="mobile-modal-panel bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="mobile-modal-panel mobile-modal-panel--compact bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/60">
           <div className="flex items-center gap-2.5">

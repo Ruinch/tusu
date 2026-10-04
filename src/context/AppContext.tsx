@@ -34,6 +34,7 @@ import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/priva
 import { useLanguage } from './LanguageContext';
 import { clearLocalAdmissionRoute } from '../utils/routeReset';
 import { classifyRouteOwnerTransition, shouldClearAccountScopedRoute } from '../utils/routeOwnership';
+import { useAdmissionRegistry } from './AdmissionRegistryContext';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type DiscoveryTool = 'overview' | 'thinking' | 'career';
@@ -109,6 +110,10 @@ const DEFAULT_PROFILE: UserProfile = {
   additionalExams: {},
   olympiadLevel: 'none',
   hasVolunteeringOrProjects: false,
+  sportsAchievementLevel: 'none',
+  sportsAchievementDetails: '',
+  musicAchievementLevel: 'none',
+  musicAchievementDetails: '',
   notes: '',
   customRoadmapTasks: [],
 };
@@ -138,6 +143,10 @@ export const isEducationRouteComplete = (profile: UserProfile) => {
 const normalizeProfile = (value: Partial<UserProfile> | null | undefined): UserProfile => ({
   ...DEFAULT_PROFILE,
   ...(value ?? {}),
+  sportsAchievementLevel: value?.sportsAchievementLevel ?? 'none',
+  sportsAchievementDetails: typeof value?.sportsAchievementDetails === 'string' ? value.sportsAchievementDetails.slice(0, 240) : '',
+  musicAchievementLevel: value?.musicAchievementLevel ?? 'none',
+  musicAchievementDetails: typeof value?.musicAchievementDetails === 'string' ? value.musicAchievementDetails.slice(0, 240) : '',
   targetYear: Math.max(value?.targetYear ?? getEarliestTargetYear(), getEarliestTargetYear()),
   customRoadmapTasks: sanitizeUserRoadmapTasks(value?.customRoadmapTasks),
 });
@@ -161,6 +170,7 @@ const loadStoredProfile = (): UserProfile => {
 const ROADMAP_INPUT_KEYS: (keyof UserProfile)[] = [
   'level', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries', 'admissionScope', 'entCombination', 'budget',
   'ielts', 'sat', 'ent', 'tvetUntScore', 'toefl', 'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects',
+  'sportsAchievementLevel', 'musicAchievementLevel',
   'educationGoal', 'universityRouteVariant', 'collegeFundingIntent',
   'tvetField', 'tvetSpecialty',
 ];
@@ -169,6 +179,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { language, t } = useLanguage();
+  const { records: admissionRegistryRecords } = useAdmissionRegistry();
   const isRouteResettingRef = useRef(false);
   const routeSaveChainRef = useRef<Promise<void>>(Promise.resolve());
   const [privacySyncRevision, setPrivacySyncRevision] = useState(0);
@@ -391,11 +402,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const loadPreset = (preset: DemoPreset) => {
-    setProfile({
+    setProfile(normalizeProfile({
       ...preset.profile,
       // Старые демонстрационные сценарии не должны формировать план с прошедшими сроками.
       targetYear: Math.max(preset.profile.targetYear, getEarliestTargetYear())
-    });
+    }));
     setCompletedTaskIds([]);
     setComparedCollegeIds([]);
     setCurrentStageState(3); // Сразу переводим жюри на экран диагностики для оценки
@@ -469,7 +480,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Реактивная генерация дорожной карты
   const roadmapTasks = useMemo(() => {
-    const generatedTasks = generatePersonalRoadmap(profile, recommendations, comparedUniIds, language, comparedCollegeIds)
+    const generatedTasks = generatePersonalRoadmap(
+      profile,
+      recommendations,
+      comparedUniIds,
+      language,
+      comparedCollegeIds,
+      admissionRegistryRecords,
+    )
       .map(task => ({
         ...task,
         origin: task.dateKind === 'source_deadline' ? 'official' as const : 'system' as const,
@@ -482,7 +500,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...task,
       isCompleted: completedTaskIds.includes(task.id)
     }));
-  }, [profile, recommendations, comparedUniIds, comparedCollegeIds, completedTaskIds, language]);
+  }, [profile, recommendations, comparedUniIds, comparedCollegeIds, completedTaskIds, language, admissionRegistryRecords]);
 
   const toggleTaskCompletion = (taskId: string) => {
     setCompletedTaskIds(prev =>

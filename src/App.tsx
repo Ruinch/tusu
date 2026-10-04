@@ -18,6 +18,12 @@ import { CampusExplorer } from './components/campus/CampusExplorer';
 import { DiscoveryLab } from './components/discovery/DiscoveryLab';
 import { LanguageProvider } from './context/LanguageContext';
 import { AlternativeComparisonStage, AlternativeDiagnosticStage, AlternativeRecommendationsStage } from './components/college/AlternativeAdmissionStages';
+import { AdmissionRegistryProvider } from './context/AdmissionRegistryContext';
+import { StageExperience, type StageExperienceVariant } from './components/experience/StageExperience';
+import { StageInsightRibbon } from './components/experience/StageInsightRibbon';
+import './styles/experience.css';
+import './styles/mobile-workspace.css';
+import './styles/product-polish.css';
 
 const EssayAdvisorModal = lazy(() => import('./components/extra/EssayAdvisorModal').then(module => ({ default: module.EssayAdvisorModal })));
 const CalendarExportModal = lazy(() => import('./components/extra/CalendarExportModal').then(module => ({ default: module.CalendarExportModal })));
@@ -34,6 +40,23 @@ const MainContent: React.FC = () => {
   // recommendation and comparison screens. Only college/Grade 9 decisions use
   // the alternative institution flow.
   const usesAlternativeAdmissionsFlow = (profile.educationGoal ?? 'university') !== 'university';
+  const experienceVariant: StageExperienceVariant = isDiscoveryLabOpen
+    ? 'compass'
+    : isCampusExplorerOpen
+      ? 'atlas'
+      : currentStage === 2
+        ? 'profile'
+        : currentStage === 3
+          ? 'diagnostic'
+          : currentStage === 4
+            ? 'recommendations'
+            : currentStage === 5
+              ? 'compare'
+              : currentStage === 6
+                ? 'roadmap'
+                : currentStage === 7
+                  ? 'focus'
+                  : 'dashboard';
 
   useEffect(() => {
     if (initialRender.current) {
@@ -46,17 +69,25 @@ const MainContent: React.FC = () => {
 
   return (
     <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 w-full flex flex-col outline-none">
-      <div key={currentStage} className="anim-fade-in-up">
-        {isDiscoveryLabOpen ? <DiscoveryLab /> : isCampusExplorerOpen ? <CampusExplorer /> : <>
-        {currentStage === 1 && (hasRoute ? <Dashboard /> : <Stage1Hero />)}
-        {currentStage === 2 && <Stage2Profile />}
-        {currentStage === 3 && (usesAlternativeAdmissionsFlow ? <AlternativeDiagnosticStage /> : <Stage3Diagnostic />)}
-        {currentStage === 4 && (usesAlternativeAdmissionsFlow ? <AlternativeRecommendationsStage /> : <Stage4Recommendations />)}
-        {currentStage === 5 && (usesAlternativeAdmissionsFlow ? <AlternativeComparisonStage /> : <Stage5Compare />)}
-        {currentStage === 6 && <Stage6Roadmap />}
-        {currentStage === 7 && <Stage7NextAction />}
-        </>}
-      </div>
+      <StageExperience
+        variant={experienceVariant}
+        animate={hasRoute || currentStage !== 1 || isDiscoveryLabOpen || isCampusExplorerOpen}
+      >
+        {!isDiscoveryLabOpen && !isCampusExplorerOpen && currentStage >= 2 && currentStage <= 6 && (
+          <StageInsightRibbon stage={currentStage} />
+        )}
+        <div key={`${currentStage}-${experienceVariant}`} className="stage-experience__scene">
+          {isDiscoveryLabOpen ? <DiscoveryLab /> : isCampusExplorerOpen ? <CampusExplorer /> : <>
+          {currentStage === 1 && (hasRoute ? <Dashboard /> : <Stage1Hero />)}
+          {currentStage === 2 && <Stage2Profile />}
+          {currentStage === 3 && (usesAlternativeAdmissionsFlow ? <AlternativeDiagnosticStage /> : <Stage3Diagnostic />)}
+          {currentStage === 4 && (usesAlternativeAdmissionsFlow ? <AlternativeRecommendationsStage /> : <Stage4Recommendations />)}
+          {currentStage === 5 && (usesAlternativeAdmissionsFlow ? <AlternativeComparisonStage /> : <Stage5Compare />)}
+          {currentStage === 6 && <Stage6Roadmap />}
+          {currentStage === 7 && <Stage7NextAction />}
+          </>}
+        </div>
+      </StageExperience>
     </main>
   );
 };
@@ -76,12 +107,13 @@ const AppFrame: React.FC = () => {
     document.documentElement.classList.toggle('light', theme === 'light');
     document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#071426' : '#f6f8fb');
   }, [theme]);
+  const showWorkspaceNavigation = !isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute);
   return (
-      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen selection:bg-blue-200 selection:text-slate-950 font-sans`}>
+      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${showWorkspaceNavigation ? 'has-workspace-navigation' : ''} ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen selection:bg-blue-200 selection:text-slate-950 font-sans`}>
         <a className="skip-link" href="#main-content">Перейти к содержанию</a>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
-          {!isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute) && <Stepper />}
+          {showWorkspaceNavigation && <Stepper />}
           <MainContent />
           <Footer />
           <AccountHub />
@@ -102,9 +134,11 @@ const AppFrame: React.FC = () => {
 export function App() {
   return (
     <LanguageProvider>
-    <AppProvider>
-      <AppFrame />
-    </AppProvider>
+      <AdmissionRegistryProvider>
+        <AppProvider>
+          <AppFrame />
+        </AppProvider>
+      </AdmissionRegistryProvider>
     </LanguageProvider>
   );
 }

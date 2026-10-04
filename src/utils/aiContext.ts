@@ -157,6 +157,18 @@ export function buildAdmissionsAiContext(
       },
       olympiadLevel: profile.olympiadLevel,
       hasVolunteeringOrProjects: profile.hasVolunteeringOrProjects,
+      achievements: {
+        sports: {
+          level: profile.sportsAchievementLevel ?? 'none',
+          details: compactText(profile.sportsAchievementDetails, 240),
+          evidenceNotice: 'Applicant-reported portfolio context; not a verified admission bonus or programme requirement.',
+        },
+        music: {
+          level: profile.musicAchievementLevel ?? 'none',
+          details: compactText(profile.musicAchievementDetails, 240),
+          evidenceNotice: 'Applicant-reported portfolio context; not a verified admission bonus or programme requirement.',
+        },
+      },
       notes: compactText(profile.notes),
       ...((personality || mbti || career) ? { personalization: { personality, mbti, career } } : {}),
     },

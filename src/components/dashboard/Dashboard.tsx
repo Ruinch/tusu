@@ -3,7 +3,6 @@ import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   ArrowRight,
-  BookOpen,
   Building2,
   CalendarDays,
   Compass,
@@ -12,20 +11,25 @@ import {
   Target,
 } from 'lucide-react';
 import { DiscoverySpotlight } from '../discovery/DiscoveryLab';
+import { RoutePulse } from './RoutePulse';
+import '../../styles/route-pulse.css';
 
 export const Dashboard: React.FC = () => {
   const {
     profile,
     recommendations,
     collegeRecommendations,
+    diagnostics,
     roadmapTasks,
     progressPercentage,
+    comparedUniIds,
+    comparedCollegeIds,
     setCurrentStage,
     setCampusExplorerOpen,
   } = useApp();
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    workspace: 'Жеке кабинет', hello: 'Сәлем', route: 'Бағдарламалар, әрекеттер мен мерзімдер сіздің жеке түсу бағытыңызға жиналды.', edit: 'Маршрутты өзгерту',
+    workspace: 'Жеке кабинет', hello: 'Сәлем', routeTitle: 'Сенің түсу маршрутың', route: 'Бағдарламалар, әрекеттер мен мерзімдер сіздің жеке түсу бағытыңызға жиналды.', edit: 'Маршрутты өзгерту',
     progress: 'Түсу жоспары', complete: 'тапсырма орындалды', next: 'Жақын міндет', allDone: 'Барлық тапсырма орындалды', results: 'Өтінім нәтижелерін тексеріңіз',
     programmes: 'Сәйкес бағдарламалар', variants: 'әртүрлі өтініш жолы бар нұсқа', fitting: 'Ұсынылған бағдарламалар', continue: 'Іріктеуді жалғастыру', allOptions: 'Барлық нұсқалар',
     manage: 'Мерзімдер бақылауда', manageText: 'Тапсырмаларды белгілеңіз, күнтізбені экспорттаңыз және өтінімнің маңызды кезеңдерін жіберіп алмаңыз.', openPlan: 'Жоспарды ашу',
@@ -33,7 +37,7 @@ export const Dashboard: React.FC = () => {
     chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
     campusCode: 'TYSU Atlas', campusTitle: 'Университетті таңдамай тұрып кампусты көріңіз', campusText: 'Жатақхана, аудитория, кітапхана және студенттік өмір туралы материалдар авторы, лицензиясы және бастапқы дереккөзімен көрсетіледі.', sourcePhoto: 'Дереккөзі бар фото', licensed: 'Лицензиясы тексерілген', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'Atlas-ты ашу',
   } : language === 'en' ? {
-    workspace: 'Personal workspace', hello: 'Hello', route: 'Programmes, actions and deadlines are organised around your personal admissions route.', edit: 'Edit route',
+    workspace: 'Personal workspace', hello: 'Hello', routeTitle: 'Your admissions route', route: 'Programmes, actions and deadlines are organised around your personal admissions route.', edit: 'Edit route',
     progress: 'Admissions plan', complete: 'tasks completed', next: 'Next priority', allDone: 'All tasks completed', results: 'Check application results',
     programmes: 'Matched programmes', variants: 'options with different application routes', fitting: 'Recommended programmes', continue: 'Continue your shortlist', allOptions: 'All options',
     manage: 'Keep deadlines under control', manageText: 'Complete tasks, export your calendar and keep every important application milestone in view.', openPlan: 'Open plan',
@@ -41,7 +45,7 @@ export const Dashboard: React.FC = () => {
     chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements to complete', competition_uncertain: 'Competition outcome uncertain' },
     campusCode: 'TYSU Atlas', campusTitle: 'See the campus before choosing a university', campusText: 'Dorms, classrooms, libraries and student life are shown with the author, licence and original source for every material.', sourcePhoto: 'Sourced photos', licensed: 'Licence checked', compareCampuses: 'Compare universities', exploreCampus: 'Open Atlas',
   } : {
-    workspace: 'Личный кабинет', hello: 'Привет', route: 'Программы, действия и дедлайны собраны вокруг твоего личного маршрута поступления.', edit: 'Изменить маршрут',
+    workspace: 'Личный кабинет', hello: 'Привет', routeTitle: 'Твой маршрут поступления', route: 'Программы, действия и дедлайны собраны вокруг твоего личного маршрута поступления.', edit: 'Изменить маршрут',
     progress: 'План поступления', complete: 'задач выполнено', next: 'Ближайшая задача', allDone: 'Все задачи выполнены', results: 'Проверь результаты заявок',
     programmes: 'Подходящие программы', variants: 'вариантов с разными маршрутами подачи', fitting: 'Рекомендованные программы', continue: 'Продолжить подбор', allOptions: 'Все варианты',
     manage: 'Держи дедлайны под контролем', manageText: 'Отмечай задачи, экспортируй календарь и не теряй важные этапы подачи.', openPlan: 'Открыть план',
@@ -58,6 +62,10 @@ export const Dashboard: React.FC = () => {
     && (profile.universityRouteVariant ?? 'full') !== 'full';
   const isAlternativeRoute = (profile.educationGoal ?? 'university') !== 'university';
   const optionCount = isAlternativeRoute ? collegeRecommendations.length : recommendations.length;
+  const comparedCount = isAlternativeRoute ? comparedCollegeIds.length : comparedUniIds.length;
+  const profileName = profile.name.trim();
+  const hasPersonalName = Boolean(profileName)
+    && !['имя', 'name', 'аты', 'есім'].includes(profileName.toLocaleLowerCase());
   const routeLabels = language === 'kk'
     ? { options: 'Бағыттар', variants: 'профильге сәйкес мамандық бағыты', fitting: 'Ұсынылған бағыттар', evidence: 'Atlas · Қазақстан колледждері', evidenceTitle: 'Мамандық бойынша нақты колледждерді табыңыз', evidenceText: 'Atlas ресми ТжКБ каталогын мамандық коды бойынша сүзеді, содан кейін оқу орнын ашық дереккөздер арқылы тексеруге көмектеседі.', evidenceAction: 'Колледждерді табу', evidenceSource: 'Talap ресми картасы' }
     : language === 'en'
@@ -69,7 +77,7 @@ export const Dashboard: React.FC = () => {
       <header className="dashboard-intro">
         <div className="dashboard-intro__copy">
           <div className="punch-kicker">{copy.workspace}</div>
-          <h1>{copy.hello}, {profile.name}</h1>
+          <h1>{hasPersonalName ? `${copy.hello}, ${profileName}` : copy.routeTitle}</h1>
           <p>{copy.route} {profile.targetYear}.</p>
         </div>
         <button type="button" onClick={() => setCurrentStage(2)} className="dashboard-route-button">
@@ -85,24 +93,18 @@ export const Dashboard: React.FC = () => {
           <span className="dashboard-next-card__footer"><span>{nextTask?.dueLabel || copy.results}</span><ArrowRight aria-hidden="true" /></span>
         </button>
 
-        <div className="dashboard-metrics">
-          <button type="button" onClick={() => setCurrentStage(6)} className="dashboard-metric-card">
-            <span className="dashboard-metric-card__header"><span>{copy.progress}</span><Map aria-hidden="true" /></span>
-            <span className="dashboard-metric-card__value">{progressPercentage}%</span>
-            <span className="dashboard-metric-card__caption">{completedTasks} / {roadmapTasks.length} {copy.complete}</span>
-            <span className="dashboard-progress-track" role="progressbar" aria-label={copy.progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercentage}>
-              <span style={{ width: `${progressPercentage}%` }} />
-            </span>
-          </button>
-          <button type="button" onClick={() => setCurrentStage(4)} className="dashboard-metric-card">
-            <span className="dashboard-metric-card__header"><span>{isAlternativeRoute ? routeLabels.options : copy.programmes}</span><BookOpen aria-hidden="true" /></span>
-            <span className="dashboard-metric-card__value">{optionCount}</span>
-            <span className="dashboard-metric-card__caption">{isAlternativeRoute ? routeLabels.variants : copy.variants}</span>
-          </button>
-        </div>
+        <RoutePulse
+          language={language}
+          readinessScore={diagnostics.readinessScore}
+          optionCount={optionCount}
+          comparedCount={comparedCount}
+          progressPercentage={progressPercentage}
+          completedTasks={completedTasks}
+          totalTasks={roadmapTasks.length}
+          nextTask={nextTask}
+          onNavigate={setCurrentStage}
+        />
       </section>
-
-      <DiscoverySpotlight />
 
       <section className="dashboard-content-grid">
         <article className="dashboard-panel dashboard-programmes">
@@ -132,6 +134,8 @@ export const Dashboard: React.FC = () => {
           <button type="button" onClick={() => setCurrentStage(6)} className="dashboard-text-action">{copy.openPlan}<ArrowRight aria-hidden="true" /></button>
         </article>
       </section>
+
+      <DiscoverySpotlight />
 
       <section className="dashboard-feature-grid">
         {isAlternativeRoute && !isTipoRoute ? (

@@ -139,3 +139,54 @@ test('AITU IELTS benefit is visible on the regular Kazakhstan route too', () => 
   assert.ok(recommendation);
   assert.ok(recommendation.whyItFits.points.some(item => /освобождает от английского модуля AET/u.test(item)));
 });
+
+test('an undated catalogue source creates a programme-specific verification task, not an official deadline', () => {
+  const schoolProfile: UserProfile = {
+    ...tipoProfile,
+    level: 'grade_11',
+    universityRouteVariant: 'full',
+    targetYear: 2026,
+    entCombination: 'math_informatics',
+    ent: 110,
+    tvetUntScore: null,
+    tvetField: undefined,
+    tvetSpecialty: '',
+  };
+  const recommendations = computeRecommendations(schoolProfile, UNIVERSITIES, 'ru');
+  const tasks = generatePersonalRoadmap(schoolProfile, recommendations, ['aitu-se'], 'ru');
+  const verification = tasks.find(task => task.id === 'verify-cycle-aitu-se');
+
+  assert.ok(verification);
+  assert.equal(verification.dateKind, 'planning_target');
+  assert.equal(verification.relatedUniversityId, 'aitu-se');
+  assert.equal(verification.sourceUrl, 'https://astanait.edu.kz/admissions');
+  assert.match(verification.actionGuide ?? '', /стоимость/u);
+  assert.match(verification.actionGuide ?? '', /язык/u);
+  assert.match(verification.actionGuide ?? '', /дедлайн/u);
+  assert.equal(tasks.some(task => task.id === 'apply-aitu-se'), false);
+});
+
+test('reported sports or music results create a neutral evidence-pack task on a domestic route', () => {
+  const schoolProfile: UserProfile = {
+    ...tipoProfile,
+    level: 'grade_11',
+    universityRouteVariant: 'full',
+    entCombination: 'math_informatics',
+    ent: 110,
+    tvetUntScore: null,
+    tvetField: undefined,
+    tvetSpecialty: '',
+    sportsAchievementLevel: 'national',
+    sportsAchievementDetails: 'National youth tournament, 2025',
+    musicAchievementLevel: 'none',
+    musicAchievementDetails: '',
+  };
+  const tasks = generatePersonalRoadmap(schoolProfile, computeRecommendations(schoolProfile, UNIVERSITIES, 'ru'), [], 'ru');
+  const evidenceTask = tasks.find(task => task.id === 'portfolio');
+
+  assert.ok(evidenceTask);
+  assert.match(evidenceTask.title, /спортивных и музыкальных достижений/u);
+  assert.match(evidenceTask.description, /диплом|протокол/u);
+  assert.match(evidenceTask.description, /не обещание льготы/u);
+  assert.match(evidenceTask.actionGuide ?? '', /каждой выбранной программы/u);
+});

@@ -5,11 +5,20 @@
     "api/chach.ts": {
       "maxDuration": 45
     },
+    "api/admission-data.ts": {
+      "maxDuration": 30
+    },
     "api/index.py": {
       "maxDuration": 60,
       "includeFiles": "tysu-atlas-service/**"
     }
   },
+  "crons": [
+    {
+      "path": "/api/admission-data?action=fingerprint&limit=5",
+      "schedule": "17 3 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/health",

@@ -47,6 +47,8 @@ export type ScholarshipCoverage = 'full' | 'partial' | 'competitive';
 export type AdmissionRoute = 'nu_internal' | 'kz_grant' | 'kz_direct' | 'military_service' | 'international_direct';
 export type AdditionalExamKey = 'nuet' | 'ib' | 'a_level_ucas' | 'gre' | 'gmat';
 export type AdmissionScope = 'kz' | 'international' | 'both';
+/** Applicant-reported level of a non-academic achievement. It is context for fit and portfolio planning, not an admission bonus. */
+export type AchievementLevel = 'none' | 'school' | 'city' | 'regional' | 'national' | 'international';
 
 export interface UserProfile {
   name: string;
@@ -83,6 +85,12 @@ export interface UserProfile {
   additionalExams?: Partial<Record<AdditionalExamKey, number>>;
   olympiadLevel: 'none' | 'school' | 'city' | 'republic' | 'international';
   hasVolunteeringOrProjects: boolean;
+  /** Sports achievements are self-reported and must be verified against each programme's rules. */
+  sportsAchievementLevel?: AchievementLevel;
+  sportsAchievementDetails?: string;
+  /** Music achievements are self-reported and must be verified against each programme's rules. */
+  musicAchievementLevel?: AchievementLevel;
+  musicAchievementDetails?: string;
   notes: string;
   customRoadmapTasks?: UserRoadmapTask[];
 }

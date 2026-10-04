@@ -180,6 +180,72 @@ test('reuses the deterministic diagnostic readiness rules for personal scenarios
   }), 95);
 });
 
+test('uses reported sport and music results as bounded field-fit evidence, never a readiness shortcut', () => {
+  const sportsProgramme: UniversityProgram = {
+    ...university,
+    id: 'sports-programme',
+    field: 'sports_tourism',
+    programName: 'Sports Management',
+    catalogEvidence: {
+      status: 'source_checked',
+      sourceCycle: profile.targetYear,
+      verifiedFields: ['requirements', 'tuition', 'livingCost', 'funding', 'deadline'],
+    },
+  };
+  const baseSportsProfile: UserProfile = {
+    ...profile,
+    fields: ['sports_tourism'],
+    gpa: 2,
+    ielts: null,
+    ent: null,
+    budget: 'high_30k_plus',
+    sportsAchievementLevel: 'none',
+    sportsAchievementDetails: '',
+    musicAchievementLevel: 'none',
+    musicAchievementDetails: '',
+  };
+  const achievedProfile: UserProfile = {
+    ...baseSportsProfile,
+    sportsAchievementLevel: 'national',
+    sportsAchievementDetails: 'National swimming finalist, 2028',
+  };
+  const baseline = computeRecommendations(baseSportsProfile, [sportsProgramme], 'en')[0];
+  const withAchievement = computeRecommendations(achievedProfile, [sportsProgramme], 'en')[0];
+
+  assert.equal(withAchievement.matchScore - baseline.matchScore, 5);
+  assert.match(withAchievement.whyItFits.points.join(' '), /not treated as an automatic admission advantage/u);
+  assert.equal(calculateReadinessScore(achievedProfile), calculateReadinessScore(baseSportsProfile));
+
+  const musicProgramme: UniversityProgram = {
+    ...sportsProgramme,
+    id: 'music-programme',
+    field: 'creative_arts',
+    programName: 'Music Performance',
+  };
+  const baseMusicProfile: UserProfile = {
+    ...baseSportsProfile,
+    fields: ['creative_arts'],
+  };
+  const musicProfile: UserProfile = {
+    ...baseMusicProfile,
+    musicAchievementLevel: 'national',
+    musicAchievementDetails: 'National piano competition laureate, 2028',
+  };
+  const baseMusicRecommendation = computeRecommendations(baseMusicProfile, [musicProgramme], 'en')[0];
+  const musicRecommendation = computeRecommendations(musicProfile, [musicProgramme], 'en')[0];
+  assert.equal(musicRecommendation.matchScore - baseMusicRecommendation.matchScore, 5);
+  assert.match(musicRecommendation.whyItFits.points.join(' '), /audition rules still need separate verification/u);
+
+  const context = buildAdmissionsAiContext(achievedProfile, diagnostics, [withAchievement], [], 'en');
+  assert.deepEqual(context.profile.achievements.sports, {
+    level: 'national',
+    details: 'National swimming finalist, 2028',
+    evidenceNotice: 'Applicant-reported portfolio context; not a verified admission bonus or programme requirement.',
+  });
+  const trusted = buildTrustedAdmissionsContext(context, 'en');
+  assert.deepEqual((trusted.profile as { achievements?: unknown }).achievements, context.profile.achievements);
+});
+
 test('keeps a brand-new route at zero until targeting inputs exist', () => {
   const emptyProfile: UserProfile = {
     ...profile,

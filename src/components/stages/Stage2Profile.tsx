@@ -6,6 +6,7 @@ import { ENT_COMBINATIONS, getEntCombination } from '../../data/entCombinations'
 import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { countryLabels, entCombinationCopy, studyFieldLabels, targetCountryOptions } from '../../i18n/localizedData';
 import { AiQuickIntake } from '../profile/AiQuickIntake';
+import { ProfileAmbientArt } from '../profile/ProfileAmbientArt';
 import {
   User,
   GraduationCap,
@@ -13,7 +14,9 @@ import {
   DollarSign,
   ArrowRight,
   ArrowLeft,
-  Check
+  Check,
+  Music2,
+  Trophy,
 } from 'lucide-react';
 
 const STUDY_FIELD_IDS: StudyField[] = [
@@ -31,7 +34,11 @@ const STAGE2_COPY = {
     additionalTitle: 'Дополнительные экзамены', additionalText: 'Сохраняем их в профиле и учитываем там, где это уместно. Они не заменяют IELTS, SAT или ЕНТ автоматически.',
     extraHints: ['Для маршрута Nazarbayev University', 'Итоговый балл IB', 'UCAS Tariff points', 'Обычно нужен для магистратуры', 'Обычно нужен для бизнес-магистратуры'],
     olympiad: 'Олимпиадный уровень', olympiadLevels: ['Нет наград', 'Школьный уровень', 'Городской / районный призёр', 'Республиканская олимпиада', 'Международная олимпиада'],
-    activity: 'Есть пет-проекты, хакатоны или волонтёрство', activityHint: 'Усиливает holistic admissions при конкурсе стипендий',
+    activity: 'Есть пет-проекты, хакатоны или волонтёрство', activityHint: 'Добавляет контекст заявке, если программа действительно оценивает внеучебную активность',
+    achievementsTitle: 'Спорт и музыка', achievementsText: 'Добавьте только подтверждаемые достижения. TYSU учтёт их как материал для портфолио и соответствия направлению, но не как гарантированную льготу при поступлении.',
+    sportAchievement: 'Спортивное достижение', musicAchievement: 'Музыкальное достижение', achievementLevels: ['Нет достижений', 'Школьный уровень', 'Городской / районный', 'Областной / региональный', 'Республиканский', 'Международный'],
+    achievementDetails: 'Что именно удалось', sportPlaceholder: 'Например: 2 место на чемпионате области по плаванию', musicPlaceholder: 'Например: лауреат республиканского конкурса пианистов',
+    achievementProof: 'Название события, результат и год помогут позже собрать подтверждения. Правила учёта проверяются отдельно у каждого вуза.',
     kzBudgets: [
       ['grant_only', 'Только государственный грант', 'Конкурс грантов РК и целевые гранты'], ['low_5k', 'Контракт до 2,5 млн ₸ / год', 'Региональные и частные вузы Казахстана'], ['mid_15k', 'Контракт 2,5–7,5 млн ₸ / год', 'Частные и международные программы в РК'], ['high_30k_plus', 'Бюджет не ограничен', 'Любой вариант в Казахстане'],
     ],
@@ -53,7 +60,11 @@ const STAGE2_COPY = {
     additionalTitle: 'Қосымша емтихандар', additionalText: 'Нәтижелер профильде сақталады және орынды жерде ескеріледі. Олар IELTS, SAT немесе ҰБТ-ны автоматты түрде алмастырмайды.',
     extraHints: ['Nazarbayev University бағыты үшін', 'IB қорытынды балы', 'UCAS Tariff ұпайлары', 'Әдетте магистратураға қажет', 'Әдетте бизнес-магистратураға қажет'],
     olympiad: 'Олимпиада деңгейі', olympiadLevels: ['Марапат жоқ', 'Мектеп деңгейі', 'Қалалық / аудандық жүлдегер', 'Республикалық олимпиада', 'Халықаралық олимпиада'],
-    activity: 'Жеке жобалар, хакатондар немесе волонтёрлік тәжірибе бар', activityHint: 'Шәкіртақы конкурсында holistic admissions профилін күшейтеді',
+    activity: 'Жеке жобалар, хакатондар немесе волонтёрлік тәжірибе бар', activityHint: 'Бағдарлама сабақтан тыс белсенділікті бағаласа, өтінімге қосымша контекст береді',
+    achievementsTitle: 'Спорт және музыка', achievementsText: 'Тек растай алатын жетістіктерді қосыңыз. TYSU оларды портфолио мен бағытқа сәйкестік материалы ретінде ескереді, бірақ түсуге кепілдік беретін артықшылық деп санамайды.',
+    sportAchievement: 'Спорттық жетістік', musicAchievement: 'Музыкалық жетістік', achievementLevels: ['Жетістік жоқ', 'Мектеп деңгейі', 'Қалалық / аудандық', 'Облыстық / өңірлік', 'Республикалық', 'Халықаралық'],
+    achievementDetails: 'Нақты нәтиже', sportPlaceholder: 'Мысалы: жүзуден облыс чемпионатында 2-орын', musicPlaceholder: 'Мысалы: пианистердің республикалық байқауының лауреаты',
+    achievementProof: 'Іс-шара атауы, нәтиже және жыл кейін дәлелдерді жинауға көмектеседі. Әр ЖОО-ның есепке алу ережесі бөлек тексеріледі.',
     kzBudgets: [
       ['grant_only', 'Тек мемлекеттік грант', 'ҚР гранттары мен нысаналы гранттар конкурсы'], ['low_5k', 'Жылына 2,5 млн ₸ дейін', 'Қазақстандағы өңірлік және жекеменшік ЖОО'], ['mid_15k', 'Жылына 2,5–7,5 млн ₸', 'ҚР-дағы жекеменшік және халықаралық бағдарламалар'], ['high_30k_plus', 'Бюджет шектелмеген', 'Қазақстандағы кез келген нұсқа'],
     ],
@@ -75,7 +86,11 @@ const STAGE2_COPY = {
     additionalTitle: 'Additional exams', additionalText: 'These scores stay in your profile and are used where relevant. They do not automatically replace IELTS, SAT or the UNT.',
     extraHints: ['For the Nazarbayev University route', 'Final IB score', 'UCAS Tariff points', 'Usually required for graduate study', 'Usually required for a business master’s'],
     olympiad: 'Olympiad level', olympiadLevels: ['No awards', 'School level', 'City / district prize winner', 'National olympiad', 'International olympiad'],
-    activity: 'I have personal projects, hackathons or volunteering', activityHint: 'Strengthens a holistic scholarship application',
+    activity: 'I have personal projects, hackathons or volunteering', activityHint: 'Adds application context where a programme actually reviews extracurricular activity',
+    achievementsTitle: 'Sport and music', achievementsText: 'Add only achievements you can document. TYSU uses them as portfolio and field-fit context, never as an assumed admission advantage.',
+    sportAchievement: 'Sports achievement', musicAchievement: 'Music achievement', achievementLevels: ['No achievement', 'School level', 'City / district', 'Regional', 'National', 'International'],
+    achievementDetails: 'Specific result', sportPlaceholder: 'For example: 2nd place at a regional swimming championship', musicPlaceholder: 'For example: laureate of a national piano competition',
+    achievementProof: 'The event, result and year will help you collect evidence later. Every university decides separately whether it considers the achievement.',
     kzBudgets: [
       ['grant_only', 'State grant only', 'Kazakhstan state and targeted grant competitions'], ['low_5k', 'Up to ₸2.5M per year', 'Regional and private universities in Kazakhstan'], ['mid_15k', '₸2.5M–7.5M per year', 'Private and international programmes in Kazakhstan'], ['high_30k_plus', 'No fixed limit', 'Any option in Kazakhstan'],
     ],
@@ -220,9 +235,25 @@ export const Stage2Profile: React.FC = () => {
   const sectionNumbers = isStandardUniversityRoute
     ? { scope: '03', fields: '04', academic: '05', financial: '06' }
     : { scope: '', fields: '03', academic: '04', financial: '05' };
+  const profileSections = [
+    { id: 'profile-status', number: '01', label: t('currentStatus') },
+    { id: 'profile-route', number: '02', label: copy.routeTitle },
+    ...(isStandardUniversityRoute ? [{ id: 'profile-scope', number: sectionNumbers.scope, label: t('whereApply') }] : []),
+    { id: 'profile-fields', number: sectionNumbers.fields, label: t('subjects') },
+    { id: 'profile-academic', number: sectionNumbers.academic, label: t('academic') },
+    ...((isStandardUniversityRoute || isCollegeRoute) ? [{ id: 'profile-financial', number: sectionNumbers.financial, label: t('financial') }] : []),
+  ];
+
+  const scrollToProfileSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
 
   return (
     <div className="profile-page mobile-stage-shell py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
+      <ProfileAmbientArt />
       {/* Step Header */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
@@ -238,11 +269,20 @@ export const Stage2Profile: React.FC = () => {
         </p>
       </div>
 
+      <nav className="profile-mobile-index" aria-label={t('profileTitle')}>
+        {profileSections.map(section => (
+          <button key={section.id} type="button" onClick={() => scrollToProfileSection(section.id)}>
+            <span>{section.number}</span>
+            <span>{section.label}</span>
+          </button>
+        ))}
+      </nav>
+
       <div className="profile-form-shell bg-zinc-900/40 border border-zinc-800/90 rounded-2xl p-4 sm:p-8 space-y-8 backdrop-blur-sm">
         <AiQuickIntake language={language} profile={profile} updateProfile={updateProfile} />
 
         {/* Section 1: Базовые данные */}
-        <div className="space-y-4">
+        <div id="profile-status" className="profile-mobile-section space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <User className="w-3.5 h-3.5 text-zinc-400" />
             <span>01. {t('currentStatus')}</span>
@@ -324,7 +364,7 @@ export const Stage2Profile: React.FC = () => {
         </div>
 
         {/* The destination type is deliberately separate from level so future routes can plug into the same flow. */}
-        <div className="space-y-4">
+        <div id="profile-route" className="profile-mobile-section space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
             <span>02. {copy.routeTitle}</span>
@@ -384,7 +424,7 @@ export const Stage2Profile: React.FC = () => {
         </div>}
 
         {/* Section 2: Сценарий поступления */}
-        {isStandardUniversityRoute && <div className="space-y-4">
+        {isStandardUniversityRoute && <div id="profile-scope" className="profile-mobile-section space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
             <span>{sectionNumbers.scope}. {t('whereApply')}</span>
@@ -401,7 +441,7 @@ export const Stage2Profile: React.FC = () => {
         </div>}
 
         {/* Section 3: Направления */}
-        <div className="space-y-4">
+        <div id="profile-fields" className="profile-mobile-section space-y-4">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
             <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300">
               <BookOpen className="w-3.5 h-3.5 text-zinc-400" />
@@ -434,7 +474,7 @@ export const Stage2Profile: React.FC = () => {
         </div>
 
         {/* Section 4: Экзамены и академические баллы */}
-        <div className="space-y-4">
+        <div id="profile-academic" className="profile-mobile-section space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <GraduationCap className="w-3.5 h-3.5 text-zinc-400" />
             <span>{sectionNumbers.academic}. {t('academic')}</span>
@@ -651,10 +691,91 @@ export const Stage2Profile: React.FC = () => {
               </label>
             </div>
           </div>
+
+          <fieldset className="rounded-2xl border border-zinc-800/90 bg-zinc-950/35 p-4 sm:p-5">
+            <legend className="sr-only">{copy.achievementsTitle}</legend>
+            <div className="max-w-2xl">
+              <h3 className="text-sm font-semibold text-zinc-100 text-balance">{copy.achievementsTitle}</h3>
+              <p id="achievement-guidance" className="mt-1 text-[11px] leading-relaxed text-zinc-400 text-pretty">{copy.achievementsText}</p>
+            </div>
+
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              {([
+                {
+                  kind: 'sports',
+                  icon: Trophy,
+                  label: copy.sportAchievement,
+                  level: profile.sportsAchievementLevel ?? 'none',
+                  levelKey: 'sportsAchievementLevel' as const,
+                  details: profile.sportsAchievementDetails ?? '',
+                  detailsKey: 'sportsAchievementDetails' as const,
+                  placeholder: copy.sportPlaceholder,
+                },
+                {
+                  kind: 'music',
+                  icon: Music2,
+                  label: copy.musicAchievement,
+                  level: profile.musicAchievementLevel ?? 'none',
+                  levelKey: 'musicAchievementLevel' as const,
+                  details: profile.musicAchievementDetails ?? '',
+                  detailsKey: 'musicAchievementDetails' as const,
+                  placeholder: copy.musicPlaceholder,
+                },
+              ]).map(item => {
+                const AchievementIcon = item.icon;
+                const hasAchievement = item.level !== 'none';
+                const levelId = `${item.kind}-achievement-level`;
+                const detailsId = `${item.kind}-achievement-details`;
+                return (
+                  <section key={item.kind} className={`rounded-xl border p-3.5 transition-colors ${hasAchievement ? 'border-blue-500/50 bg-blue-500/[0.07]' : 'border-zinc-800 bg-zinc-950/55'}`}>
+                    <div className="flex items-center gap-2.5">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${hasAchievement ? 'bg-blue-500/15 text-blue-300' : 'bg-zinc-900 text-zinc-400'}`} aria-hidden="true">
+                        <AchievementIcon className="h-4 w-4" strokeWidth={1.8} />
+                      </span>
+                      <label htmlFor={levelId} className="text-xs font-semibold text-zinc-200">{item.label}</label>
+                    </div>
+                    <select
+                      id={levelId}
+                      name={item.levelKey}
+                      value={item.level}
+                      aria-describedby="achievement-guidance"
+                      onChange={(event) => updateProfile({
+                        [item.levelKey]: event.target.value as UserProfile[typeof item.levelKey],
+                        ...(event.target.value === 'none' ? { [item.detailsKey]: '' } : {}),
+                      })}
+                      className="mt-3 min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-xs text-white outline-none transition-colors focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/25"
+                    >
+                      {copy.achievementLevels.map((label, index) => {
+                        const value = ['none', 'school', 'city', 'regional', 'national', 'international'][index];
+                        return <option key={value} value={value}>{label}</option>;
+                      })}
+                    </select>
+                    {hasAchievement && (
+                      <div className="mt-3">
+                        <label htmlFor={detailsId} className="text-[11px] font-medium text-zinc-300">{copy.achievementDetails}</label>
+                        <textarea
+                          id={detailsId}
+                          name={item.detailsKey}
+                          value={item.details}
+                          maxLength={240}
+                          rows={2}
+                          placeholder={item.placeholder}
+                          onChange={(event) => updateProfile({ [item.detailsKey]: event.target.value.slice(0, 240) })}
+                          className="mt-1.5 min-h-20 w-full resize-y rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-xs leading-relaxed text-white outline-none transition-colors placeholder:text-zinc-600 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/25"
+                        />
+                        <div className="mt-1 text-right font-mono text-[10px] tabular-nums text-zinc-500">{item.details.length}/240</div>
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[10px] leading-relaxed text-zinc-500">{copy.achievementProof}</p>
+          </fieldset>
         </div>
 
         {/* Section 5: Financing and geography */}
-        {(isStandardUniversityRoute || isCollegeRoute) && <div className="space-y-4">
+        {(isStandardUniversityRoute || isCollegeRoute) && <div id="profile-financial" className="profile-mobile-section space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 border-b border-zinc-800 pb-2">
             <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
             <span>{sectionNumbers.financial}. {t('financial')}</span>

@@ -137,8 +137,16 @@ Copy-Item tysu-atlas-service/.env.example tysu-atlas-service/.env
 
 1. Создайте проект Supabase.
 2. Выполните [`supabase/schema.sql`](supabase/schema.sql) в SQL Editor один раз.
-3. Добавьте Project URL и publishable/anon key в `.env.local`.
-4. Не используйте service-role key в браузере.
+3. Затем выполните [`supabase/admission_data_registry.sql`](supabase/admission_data_registry.sql): он добавляет реестр источников, журнал проверок и обращения о неточных данных.
+4. После настройки переменных и запуска API импортируйте статический каталог точным reviewer-вызовом:
+
+   ```bash
+   curl --request POST http://localhost:5173/api/admission-data --header "Authorization: Bearer YOUR_ADMISSION_REVIEWER_SECRET" --header "Content-Type: application/json" --data '{"action":"seed"}'
+   ```
+
+   `seed` идемпотентен: он вставляет только отсутствующие пары `programme_id + target_cycle` как `manual`, `unverified`, `official_source`. Конфликтующие строки игнорируются целиком, поэтому существующие проверенные или опубликованные данные не сливаются и не перезаписываются.
+5. Добавьте Project URL и publishable/anon key в `.env.local`.
+6. Для серверного workflow добавьте отдельные `SUPABASE_URL`, service-role key и два секрета из таблицы ниже. Не используйте service-role key в браузере.
 
 ### 4. Запустите два процесса
 
@@ -164,13 +172,19 @@ npm run dev
 |---|---|---|
 | `VITE_SUPABASE_URL` | browser | URL проекта Supabase |
 | `VITE_SUPABASE_ANON_KEY` | browser | publishable/anon key Supabase, не service-role key |
+| `SUPABASE_URL` | server | URL того же Supabase-проекта для закрытого реестра источников |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | service-role key для REST/RPC реестра; никогда не добавлять `VITE_` |
+| `CRON_SECRET` | server | Bearer-секрет Vercel Cron, минимум 24 случайных символа |
+| `ADMISSION_REVIEWER_SECRET` | server | отдельный Bearer-секрет reviewer workflow, минимум 24 случайных символа |
+| `ADMISSION_AUTO_HOST_ALLOWLIST` | server | необязательный список точных hostname официальных источников через запятую; без него только ручная проверка |
 | `OPENAI_API_KEY` | server | Chach и AI-функции Atlas |
 | `TYSU_OPERATOR_NAME` | server | полное имя или наименование оператора для согласия |
 | `TYSU_OPERATOR_ID` | server | 12 цифр БИН/ИИН оператора для согласия |
 | `VITE_TYSU_PRIVACY_EMAIL` | browser | публичный служебный email по вопросам данных |
+| `VITE_TYSU_SUPPORT_EMAIL` | browser | необязательный служебный email для сообщений о неточных данных; без него используется Telegram поддержки |
 | `VITE_TYSU_PERSONAL_DATA_RESIDENCY` | browser | launch guard; значение `KZ` допустимо только после реального подтверждения размещения данных |
 
-Вместо `VITE_SUPABASE_URL` поддерживаются `NEXT_PUBLIC_SUPABASE_URL` и `SUPABASE_URL`. Вместо `VITE_SUPABASE_ANON_KEY` поддерживаются `NEXT_PUBLIC_SUPABASE_ANON_KEY` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+Вместо `VITE_SUPABASE_URL` в браузерной конфигурации поддерживаются `NEXT_PUBLIC_SUPABASE_URL` и `SUPABASE_URL`. Вместо `VITE_SUPABASE_ANON_KEY` поддерживаются `NEXT_PUBLIC_SUPABASE_ANON_KEY` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Закрытый workflow при этом требует именно `SUPABASE_URL` и не читает service-role key ни из одной `VITE_`-переменной.
 
 ### Atlas
 
@@ -208,8 +222,9 @@ TYSU рассчитан на один Vercel-проект из корня реп
 1. Импортируйте репозиторий и оставьте framework preset `Vite`.
 2. Добавьте production-переменные из таблицы выше.
 3. Убедитесь, что схема Supabase применена и RLS включён.
-4. Создайте новый deployment после изменения environment variables.
-5. Подключите `tysu.kz`, когда домен будет куплен и настроен.
+4. Сгенерируйте разные значения `CRON_SECRET` и `ADMISSION_REVIEWER_SECRET`; Vercel Cron сам отправляет первый в `Authorization: Bearer …`.
+5. Создайте новый deployment после изменения environment variables.
+6. Подключите `tysu.kz`, когда домен будет куплен и настроен.
 
 `vercel.json` публикует интерфейс, `/api/chach`, endpoint согласия и встроенный FastAPI Atlas. Отдельный Atlas-проект, отдельный домен и browser-переменная с Atlas URL в production не нужны.
 
@@ -230,6 +245,10 @@ TYSU рассчитан на один Vercel-проект из корня реп
 ## Источники и границы достоверности
 
 - Числовые требования программы попадают в расчёты как проверенные только вместе с источником и целевым циклом.
+- Для каждой программы существует запись реестра: официальный источник, проверяемые поля, дата последней проверки и этап публикации. Обнаруженное изменение сначала проходит верификацию и только затем обновляет публичный снимок.
+- В активный сезон требования, языковые условия и дедлайны перепроверяются чаще. Просроченные, неподтверждённые или изменившиеся данные получают предупреждение и не выдаются за подтверждённые.
+- Закрытый `GET /api/admission-data?action=due` возвращает очередь по reviewer- или cron-секрету. Reviewer запускает `begin`, передаёт полный шестиполевый `candidate`, затем выполняет `approve` или `reject`; после одобрения отдельный `publish` атомарно публикует снимок через Supabase RPC. Каждый переход добавляет строку аудита.
+- Ежедневный Vercel Cron вызывает `action=fingerprint`, максимум для пяти источников за запуск. Автоматическая проверка доступна только записи `automatic`/`hybrid`, если точный hostname её сохранённого официального URL есть в `ADMISSION_AUTO_HOST_ALLOWLIST`. Запрос ограничен 5 секундами и 512 KiB, редиректы не следуются. Fingerprint только обнаруживает изменение: он не извлекает и не публикует значения. Первый baseline создаётся лишь после ручной публикации; изменение всегда возвращается reviewer-у. Пустой allowlist или метод `manual` означает честный manual-only режим.
 - Реестр, энциклопедия, открытое медиа и обсуждение имеют разные уровни доказательности и не показываются как официальный источник вуза.
 - Atlas публикует фотографию только при подходящей открытой лицензии и наличии исходной страницы.
 - Отсутствие фотографии означает недостаток подтверждённого открытого материала, а не отсутствие объекта в реальности.
@@ -249,7 +268,7 @@ TYSU рассчитан на один Vercel-проект из корня реп
 │   ├── i18n/               # RU / KK / EN
 │   ├── lib/                # Supabase и клиентские API
 │   └── utils/              # рекомендации, Roadmap, scoring и экспорт
-├── supabase/schema.sql     # таблицы и RLS policies
+├── supabase/               # профиль, маршруты, реестр источников и RLS policies
 ├── tysu-atlas-service/     # FastAPI Atlas и адаптеры источников
 ├── vercel.json             # единый production deployment
 └── vite.config.ts          # frontend, local API и Atlas proxy

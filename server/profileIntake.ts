@@ -6,11 +6,13 @@ const admissionScopes = ['kz', 'international', 'both'] as const;
 const entCombinations = ['math_physics', 'math_informatics', 'math_geography', 'biology_chemistry', 'biology_geography', 'foreign_world_history', 'geography_foreign', 'world_history_law', 'world_history_geography', 'language_literature', 'chemistry_physics', 'creative_exams'] as const;
 const budgets = ['grant_only', 'low_5k', 'mid_15k', 'high_30k_plus'] as const;
 const olympiadLevels = ['none', 'school', 'city', 'republic', 'international'] as const;
+const achievementLevels = ['none', 'school', 'city', 'regional', 'national', 'international'] as const;
 
 const observedFields = [
   'name', 'age', 'level', 'educationGoal', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries',
   'admissionScope', 'entCombination', 'budget', 'ielts', 'sat', 'ent', 'toefl',
-  'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects', 'notes',
+  'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects',
+  'sportsAchievementLevel', 'sportsAchievementDetails', 'musicAchievementLevel', 'musicAchievementDetails', 'notes',
 ] as const;
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: 'null' }] });
@@ -62,6 +64,10 @@ export const PROFILE_INTAKE_FORMAT = {
           }),
           olympiadLevel: nullableEnum(olympiadLevels),
           hasVolunteeringOrProjects: nullable({ type: 'boolean' }),
+          sportsAchievementLevel: nullableEnum(achievementLevels),
+          sportsAchievementDetails: nullable({ type: 'string', maxLength: 240 }),
+          musicAchievementLevel: nullableEnum(achievementLevels),
+          musicAchievementDetails: nullable({ type: 'string', maxLength: 240 }),
           notes: nullable({ type: 'string' }),
         },
       },
@@ -678,6 +684,61 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
     .find(level => hasOlympiadLevel(level));
   put('olympiadLevel', isEnumValue(olympiadLevels, source.olympiadLevel)
     && (applicantText === undefined || detectedOlympiadLevel === source.olympiadLevel));
+
+  const achievementLevelEvidence: Record<(typeof achievementLevels)[number], RegExp> = {
+    none: /(?:no|without)\s+(?:sports?|athletic|music|musical)\s+(?:award|achievement|prize)|нет\s+(?:спортивн|музыкальн).{0,18}(?:наград|достижен)|(?:спорттық|музыкалық).{0,18}(?:жетістік|марапат)\s+жоқ/iu,
+    school: /\b(?:school|interschool)(?:[- ]level)?\b|школьн[\p{L}]*\s+уров|мектеп(?:тік)?\s+деңгей/iu,
+    city: /\b(?:city|district)(?:[- ]level)?\b|городск[\p{L}]*|районн[\p{L}]*|қалалық|аудандық/iu,
+    regional: /\bregional(?:[- ]level)?\b|областн[\p{L}]*|региональн[\p{L}]*|облыстық|өңірлік/iu,
+    national: /\b(?:national|republican)(?:[- ]level)?\b|республиканск[\p{L}]*|национальн[\p{L}]*|республикалық|ұлттық/iu,
+    international: /\binternational(?:[- ]level)?\b|международн[\p{L}]*|халықаралық/iu,
+  };
+  const sportsContext = /\b(?:sport|athletic|football|soccer|basketball|volleyball|tennis|swimming|boxing|wrestling|gymnastics|chess)\b|спорт[\p{L}]*|футбол[\p{L}]*|баскетбол[\p{L}]*|волейбол[\p{L}]*|теннис[\p{L}]*|плавани[\p{L}]*|бокс[\p{L}]*|борьб[\p{L}]*|гимнастик[\p{L}]*|шахмат[\p{L}]*|жүзу|күрес/iu;
+  const musicContext = /\b(?:music|musical|piano|pianist|violin|guitar|vocal|choir|orchestra|composer)\b|музык[\p{L}]*|пианин[\p{L}]*|фортепиан[\p{L}]*|скрипк[\p{L}]*|гитар[\p{L}]*|вокал[\p{L}]*|хор[\p{L}]*|оркестр[\p{L}]*|ән|домбыра|күй/iu;
+  const achievementResult = /\b(?:won|winner|placed|place|medal|medalist|laureate|champion|award|prize|received|earned)\b|(?:победил[\p{L}]*|выиграл[\p{L}]*|занял[\p{L}]*|место|призёр|медалист|лауреат|чемпион|наград[\p{L}]*)|(?:жеңімпаз|жүлдегер|орын\s+алдым|медаль|лауреат|чемпион)/iu;
+  const explicitNoAchievement = (kind: RegExp) => regexMatches(sourceText, achievementLevelEvidence.none).some(match => {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const range = clauseRange(sourceText, start, end);
+    const clause = sourceText.slice(range.start, range.end);
+    return kind.test(clause)
+      && hasApplicantOwnership(sourceText, start, end)
+      && !hasFutureOrGoalEvidence(sourceText, start, end)
+      && (hasSelfMarker(sourceText, start, end) || isDirectShortAnswer(clause));
+  });
+  const detectedAchievementLevel = (kind: RegExp) => {
+    if (explicitNoAchievement(kind)) return 'none';
+    const priority = ['international', 'national', 'regional', 'city', 'school'] as const;
+    return priority.find(level => regexMatches(sourceText, achievementLevelEvidence[level]).some(match => {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      const range = clauseRange(sourceText, start, end);
+      const clause = sourceText.slice(range.start, range.end);
+      return kind.test(clause)
+        && achievementResult.test(clause)
+        && hasApplicantOwnership(sourceText, start, end)
+        && !isNegatedEvidence(sourceText, start, end)
+        && !hasFutureOrGoalEvidence(sourceText, start, end)
+        && (hasSelfMarker(sourceText, start, end) || isDirectShortAnswer(clause));
+    }));
+  };
+  const detectedSportsAchievement = applicantText === undefined ? source.sportsAchievementLevel : detectedAchievementLevel(sportsContext);
+  const detectedMusicAchievement = applicantText === undefined ? source.musicAchievementLevel : detectedAchievementLevel(musicContext);
+  const acceptsSportsAchievement = isEnumValue(achievementLevels, source.sportsAchievementLevel)
+    && detectedSportsAchievement === source.sportsAchievementLevel;
+  const acceptsMusicAchievement = isEnumValue(achievementLevels, source.musicAchievementLevel)
+    && detectedMusicAchievement === source.musicAchievementLevel;
+  put('sportsAchievementLevel', acceptsSportsAchievement);
+  put('musicAchievementLevel', acceptsMusicAchievement);
+  const sportsAchievementDetails = typeof source.sportsAchievementDetails === 'string' ? source.sportsAchievementDetails.trim() : '';
+  const musicAchievementDetails = typeof source.musicAchievementDetails === 'string' ? source.musicAchievementDetails.trim() : '';
+  put('sportsAchievementDetails', acceptsSportsAchievement && source.sportsAchievementLevel !== 'none'
+    && sportsAchievementDetails.length > 0 && sportsAchievementDetails.length <= 240
+    && (applicantText === undefined || normalizedSource.includes(sportsAchievementDetails.toLocaleLowerCase())));
+  put('musicAchievementDetails', acceptsMusicAchievement && source.musicAchievementLevel !== 'none'
+    && musicAchievementDetails.length > 0 && musicAchievementDetails.length <= 240
+    && (applicantText === undefined || normalizedSource.includes(musicAchievementDetails.toLocaleLowerCase())));
+
   const completedActivity = /(?:\bI\b|\bwe\b).{0,12}(?:have\s+)?(?:volunteer(?:ed)?|built|created|completed|joined|participated).{0,24}(?:project|hackathon|volunteer)?|(?:project|hackathon|volunteer).{0,18}(?:experience|participant|member|completed)|(?:я|мы).{0,12}(?:волонт[\p{L}]*|создал[\p{L}]*|завершил[\p{L}]*|участвовал[\p{L}]*).{0,24}(?:проект|хакатон|волонт)?|(?:проект|хакатон|волонт).{0,18}(?:опыт|участник|заверш[\p{L}]*)|(?:мен|біз).{0,12}(?:ерікт[\p{L}]*|жасадым|аяқтадым|қатыстым).{0,24}(?:жоба|хакатон|ерікт)?|(?:жоба|хакатон|ерікт).{0,18}(?:тәжірибе|қатысушы|аяқтал)/iu;
   const noActivity = /(?:no|without)\s+(?:projects?|hackathons?|volunteer)|(?:do\s+not|don['’]?t|does\s+not|doesn['’]?t)\s+(?:(?:have|do|join)\s+|participate\s+in\s+)(?:any\s+)?(?:projects?|hackathons?|volunteer)|haven['’]?t\s+(?:done|joined)\s+(?:any\s+)?(?:projects?|hackathons?|volunteer)|нет\s+(?:проект|волонт|хакатон)|не\s+(?:участвовал(?:а)?|занимался|занималась).{0,18}(?:проект|волонт|хакатон)|жоба.{0,15}жоқ|ерікт.{0,15}жоқ/iu;
   const hasNoActivity = regexMatches(sourceText, noActivity).some(match => {

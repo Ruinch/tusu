@@ -581,7 +581,7 @@ export const Stage5Compare: React.FC = () => {
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300 text-xs">
                 {/* Локация */}
                 <tr className="hover:bg-zinc-800/20">
-                  <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.location}</td>
+                  <td className="compare-matrix__label sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.location}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       {getLocalizedUniversityData(uni, language).city}, {getLocalizedUniversityData(uni, language).countryName}
@@ -591,7 +591,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Стоимость */}
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
-                  <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.tuition}</td>
+                  <td className="compare-matrix__label compare-matrix__label--alt sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.tuition}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <ComparisonEvidenceCell value={comparisonCell(uni.id, 'tuition')} sourceLabel={evidenceCopy.source} />
@@ -601,7 +601,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Стипендия */}
                 <tr className="hover:bg-zinc-800/20">
-                  <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.scholarship}</td>
+                  <td className="compare-matrix__label sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.scholarship}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <ComparisonEvidenceCell value={comparisonCell(uni.id, 'funding')} sourceLabel={evidenceCopy.source} />
@@ -611,7 +611,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Расходы */}
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
-                  <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.housing}</td>
+                  <td className="compare-matrix__label compare-matrix__label--alt sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.housing}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <ComparisonEvidenceCell value={comparisonCell(uni.id, 'livingCost')} sourceLabel={evidenceCopy.source} />
@@ -621,7 +621,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Тесты */}
                 <tr className="hover:bg-zinc-800/20">
-                  <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.tests}</td>
+                  <td className="compare-matrix__label sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.tests}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <ComparisonEvidenceCell value={comparisonCell(uni.id, 'requirements')} sourceLabel={evidenceCopy.source} />
@@ -631,7 +631,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Дедлайн */}
                 <tr className="hover:bg-zinc-800/20 bg-zinc-950/40">
-                  <td className="sticky left-0 z-10 bg-[#101014] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.deadline}</td>
+                  <td className="compare-matrix__label compare-matrix__label--alt sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.deadline}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <ComparisonEvidenceCell value={comparisonCell(uni.id, 'deadline')} sourceLabel={evidenceCopy.source} />
@@ -641,7 +641,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Карьера */}
                 <tr className="hover:bg-zinc-800/20">
-                  <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.career}</td>
+                  <td className="compare-matrix__label sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.career}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800 text-zinc-400 leading-relaxed">
                       {getLocalizedUniversityData(uni, language).careerProspects}
@@ -651,7 +651,7 @@ export const Stage5Compare: React.FC = () => {
 
                 {/* Сайт */}
                 <tr className="hover:bg-zinc-800/20">
-                  <td className="sticky left-0 z-10 bg-[#17171a] p-4 font-mono text-zinc-400 text-[11px] uppercase">{copy.official}</td>
+                  <td className="compare-matrix__label sticky left-0 z-10 p-4 text-zinc-400 text-[11px]">{copy.official}</td>
                   {comparedUnis.map((uni) => (
                     <td key={uni.id} className="min-w-64 p-4 border-l border-zinc-800">
                       <a

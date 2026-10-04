@@ -57,7 +57,7 @@ export const Stepper: React.FC = () => {
   const activeSection = sections.find(section => section.pages.some(page => page.stage === currentStage)) ?? sections[0];
 
   return (
-    <div className="workspace-navigation">
+    <div className={`workspace-navigation ${activeSection.pages.length === 1 ? 'workspace-navigation--mobile-contextless' : ''}`}>
       <div className="workspace-navigation__inner">
         <nav className="workspace-navigation__primary" aria-label={copy.navigation}>
           {sections.map(section => {
@@ -96,19 +96,43 @@ export const Stepper: React.FC = () => {
         </nav>}
 
         <div className="workspace-navigation__mobile">
-          <span>{activeSection.label}</span>
-          <label className="sr-only" htmlFor="workspace-page-selector">{copy.page}</label>
-          <select
-            id="workspace-page-selector"
-            value={currentStage}
-            onChange={event => setCurrentStage(Number(event.target.value) as StageNumber)}
-          >
-            {sections.map(section => (
-              <optgroup key={section.id} label={section.label}>
-                {section.pages.map(page => <option key={page.stage} value={page.stage}>{page.label}</option>)}
-              </optgroup>
-            ))}
-          </select>
+          {activeSection.pages.length > 1 && (
+            <nav className="workspace-navigation__mobile-pages" aria-label={copy.page}>
+              {activeSection.pages.map(page => (
+                <button
+                  key={page.stage}
+                  type="button"
+                  onClick={() => setCurrentStage(page.stage)}
+                  className={currentStage === page.stage ? 'workspace-navigation__mobile-page--active' : ''}
+                  aria-current={currentStage === page.stage ? 'page' : undefined}
+                >
+                  {page.label}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          <nav className="workspace-navigation__mobile-dock" aria-label={copy.navigation}>
+            {sections.map(section => {
+              const Icon = section.icon;
+              const isActive = section.id === activeSection.id;
+              const destination = isActive
+                ? section.pages.find(page => page.stage === currentStage)?.stage ?? section.pages[0].stage
+                : section.pages[0].stage;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => setCurrentStage(destination)}
+                  className={isActive ? 'workspace-navigation__mobile-section--active' : ''}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{section.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </div>
     </div>

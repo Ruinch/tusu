@@ -11,11 +11,13 @@
     "atlas:dev": "python -m uvicorn app.main:app --app-dir tysu-atlas-service --host 127.0.0.1 --port 8765",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test server/aiContext.test.ts server/atlasGrounding.test.ts server/chach.test.ts server/chachError.test.ts server/comparisonEstimates.test.ts server/comparisonResearch.test.ts server/comparisonResearchCache.test.ts server/discoveryScoring.test.ts server/privacyConsent.test.ts server/profileIntake.test.ts server/publishedComparisonEvidence.test.ts server/responseSafety.test.ts server/routeOwnership.test.ts server/routeReset.test.ts server/tvetRecommendations.test.ts server/universityFocus.test.ts server/vercelConfig.test.ts",
+    "test": "node --experimental-strip-types --test server/admissionDataRegistry.test.ts server/admissionRegistryFrontend.test.ts server/admissionRegistryWorkflow.test.ts server/aiContext.test.ts server/atlasGrounding.test.ts server/chach.test.ts server/chachError.test.ts server/comparisonEstimates.test.ts server/comparisonResearch.test.ts server/comparisonResearchCache.test.ts server/discoveryScoring.test.ts server/privacyConsent.test.ts server/profileIntake.test.ts server/publishedComparisonEvidence.test.ts server/responseSafety.test.ts server/routeOwnership.test.ts server/routeReset.test.ts server/tvetRecommendations.test.ts server/universityFocus.test.ts server/vercelConfig.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "canvas-confetti": "^1.9.4",
+    "gsap": "^3.15.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.46.0",
     "react": "^19.2.8",

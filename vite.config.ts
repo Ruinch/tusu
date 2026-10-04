@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import { handleAdmissionRegistryRequest } from './server/admissionRegistryWorkflow.ts'
 import { handleChachRequest } from './server/chach.ts'
 import { handlePrivacyConsentRequest } from './server/privacyConsent.ts'
 
@@ -87,6 +88,44 @@ export default defineConfig(({ mode }) => {
             res.statusCode = response.status
             response.headers.forEach((value, name) => res.setHeader(name, value))
             res.end(await response.text())
+          })
+        },
+      },
+      {
+        name: 'admission-registry-vercel-api-local',
+        configureServer(server) {
+          server.middlewares.use('/api/admission-data', async (req, res) => {
+            try {
+              const rawBody = await new Promise<string>((resolve, reject) => {
+                const chunks: Buffer[] = []
+                req.on('data', chunk => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)))
+                req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+                req.on('error', reject)
+              })
+              const headers = new Headers()
+              for (const [name, value] of Object.entries(req.headers)) {
+                if (Array.isArray(value)) value.forEach(item => headers.append(name, item))
+                else if (value !== undefined) headers.set(name, value)
+              }
+              const method = req.method || 'GET'
+              const suffix = req.url && req.url !== '/' ? req.url : ''
+              const path = suffix.startsWith('/api/admission-data')
+                ? suffix
+                : `/api/admission-data${suffix}`
+              const request = new Request(`http://${req.headers.host || 'localhost:5173'}${path}`, {
+                method,
+                headers,
+                body: method === 'GET' || method === 'HEAD' ? undefined : rawBody,
+              })
+              const response = await handleAdmissionRegistryRequest(request, serverEnv)
+              res.statusCode = response.status
+              response.headers.forEach((value, name) => res.setHeader(name, value))
+              res.end(await response.text())
+            } catch {
+              res.statusCode = 500
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ code: 'server_error' }))
+            }
           })
         },
       },

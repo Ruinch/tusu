@@ -553,6 +553,61 @@
   .essay-advisor__draft-counts { font-size: 8px; }
 }
 
+/* Phone typography must remain readable while the three-workspace layout is
+ * compressed. These rules deliberately come after the narrow overrides. */
+@media (max-width: 767px) {
+  .essay-advisor__eyebrow,
+  .essay-advisor__field-label,
+  .essay-advisor__programme-trigger-status > span,
+  .essay-advisor__programme-popover-head span,
+  .essay-advisor__programme-scopes button,
+  .essay-advisor__programme-notice,
+  .essay-advisor__programme-result-copy > span,
+  .essay-advisor__programme-result-copy small,
+  .essay-advisor__programme-result-meta em,
+  .essay-advisor__programme-context > span,
+  .essay-advisor__programme-context > span strong,
+  .essay-advisor__programme-context a,
+  .essay-advisor__verify-note,
+  .essay-advisor__tabs button,
+  .essay-advisor__section-marker > span,
+  .essay-advisor__draft-counts {
+    font-size: 11px;
+  }
+
+  .essay-advisor__side-intro,
+  .essay-advisor__evidence-item > strong,
+  .essay-advisor__checklist-items button,
+  .essay-advisor__range-card > div span,
+  .essay-advisor__route-card > p,
+  .essay-advisor__route-card small,
+  .essay-advisor__watch-out p,
+  .essay-advisor__principle p,
+  .essay-advisor__workspace-heading > div:first-child > span,
+  .essay-advisor__section-marker b,
+  .essay-advisor__section-content dd,
+  .essay-advisor__starter p,
+  .essay-advisor__empty-draft > p,
+  .essay-advisor__word-guide p,
+  .essay-advisor__word-guide > span,
+  .essay-advisor__review-intro p,
+  .essay-advisor__privacy-notes p,
+  .essay-advisor__review-error,
+  .essay-advisor__review-success p,
+  .essay-advisor__sources a {
+    font-size: 12px;
+  }
+
+  .essay-advisor__button,
+  .essay-advisor__starter button,
+  .essay-advisor__empty-draft button,
+  .essay-advisor__programme-scopes button,
+  .essay-advisor__programme-context a,
+  .essay-advisor__tabs button {
+    min-height: 44px;
+  }
+}
+
 @keyframes essay-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes essay-panel-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes essay-spin { to { transform: rotate(360deg); } }

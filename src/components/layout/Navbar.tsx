@@ -17,7 +17,7 @@ import {
 type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const mobileActionsRef = useRef<HTMLDivElement>(null);
@@ -84,14 +84,17 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               className="brand-lockup__image"
             />
           </div>
-          <span className="hidden sm:inline font-bold text-[15px] tracking-[-0.02em] text-zinc-100">
-            TYSU
+          <span className="brand-lockup__copy">
+            <strong>TYSU</strong>
+            <small>{language === 'kk' ? 'Түсу маршруты' : language === 'en' ? 'Admissions route' : 'Маршрут поступления'}</small>
           </span>
         </button>
 
         {/* Keep the header focused: account stays visible, secondary tools live in one menu. */}
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
-          <LanguageSwitcher />
+          <div className="product-header__language">
+            <LanguageSwitcher />
+          </div>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('open-account-hub'))}
@@ -103,15 +106,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             <span className="hidden md:inline">{t('account')}</span>
           </button>
 
-          {!hasRouteTools ? <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
-            title={theme === 'dark' ? t('lightTheme') : t('darkTheme')}
-            className="product-header__control flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-emerald-700 hover:text-emerald-400"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button> : <div ref={mobileActionsRef} className="relative">
+          <div ref={mobileActionsRef} className="relative">
             <button
               ref={actionsTriggerRef}
               type="button"
@@ -125,6 +120,9 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             </button>
             {mobileActionsOpen && (
               <div ref={actionsPanelRef} id="product-actions-popover" className="product-actions-popover absolute right-0 top-12 z-50 max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-950 p-2 shadow-2xl">
+                <div className="product-actions-popover__language">
+                  <LanguageSwitcher />
+                </div>
                 {hasRouteTools && <>
                   <button
                     type="button"
@@ -185,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                 )}
               </div>
             )}
-          </div>}
+          </div>
         </div>
       </div>
     </header>

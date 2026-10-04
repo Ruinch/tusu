@@ -30,7 +30,7 @@ const COPY = {
     tooShort: 'Добавьте немного больше деталей — минимум 20 символов.', genericError: 'Не удалось разобрать профиль. Попробуйте ещё раз.',
     retryError: 'Сервис временно недоступен. Попробуйте ещё раз чуть позже.', yes: 'Да', no: 'Нет', empty: 'Не указано',
     fieldLabels: {
-      name: 'Имя', age: 'Возраст', level: 'Текущий уровень', educationGoal: 'Маршрут обучения', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'География поступления', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', notes: 'Заметки',
+      name: 'Имя', age: 'Возраст', level: 'Текущий уровень', educationGoal: 'Маршрут обучения', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'География поступления', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', sportsAchievementLevel: 'Уровень в спорте', sportsAchievementDetails: 'Спортивное достижение', musicAchievementLevel: 'Уровень в музыке', musicAchievementDetails: 'Музыкальное достижение', notes: 'Заметки',
     },
   },
   kk: {
@@ -44,7 +44,7 @@ const COPY = {
     tooShort: 'Көбірек мәлімет қосыңыз — кемінде 20 таңба.', genericError: 'Профильді талдау мүмкін болмады. Қайталап көріңіз.',
     retryError: 'Сервис уақытша қолжетімсіз. Сәл кейінірек қайталап көріңіз.', yes: 'Иә', no: 'Жоқ', empty: 'Көрсетілмеген',
     fieldLabels: {
-      name: 'Аты', age: 'Жасы', level: 'Қазіргі деңгейі', educationGoal: 'Оқу бағыты', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Түсу географиясы', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', notes: 'Ескертпелер',
+      name: 'Аты', age: 'Жасы', level: 'Қазіргі деңгейі', educationGoal: 'Оқу бағыты', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Түсу географиясы', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', sportsAchievementLevel: 'Спорт деңгейі', sportsAchievementDetails: 'Спорттық жетістік', musicAchievementLevel: 'Музыка деңгейі', musicAchievementDetails: 'Музыкалық жетістік', notes: 'Ескертпелер',
     },
   },
   en: {
@@ -58,7 +58,7 @@ const COPY = {
     tooShort: 'Add a little more detail — at least 20 characters.', genericError: 'We could not analyse the profile. Please try again.',
     retryError: 'The service is temporarily unavailable. Please try again shortly.', yes: 'Yes', no: 'No', empty: 'Not specified',
     fieldLabels: {
-      name: 'Name', age: 'Age', level: 'Current level', educationGoal: 'Education route', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Admission geography', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', notes: 'Notes',
+      name: 'Name', age: 'Age', level: 'Current level', educationGoal: 'Education route', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Admission geography', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', sportsAchievementLevel: 'Sports level', sportsAchievementDetails: 'Sports achievement', musicAchievementLevel: 'Music level', musicAchievementDetails: 'Music achievement', notes: 'Notes',
     },
   },
 } as const;
@@ -88,6 +88,11 @@ const OLYMPIAD_LABELS = {
   kk: { none: 'Марапат жоқ', school: 'Мектеп деңгейі', city: 'Қалалық / аудандық', republic: 'Республикалық', international: 'Халықаралық' },
   en: { none: 'No awards', school: 'School level', city: 'City / district', republic: 'National', international: 'International' },
 } as const;
+const ACHIEVEMENT_LABELS = {
+  ru: { none: 'Нет достижений', school: 'Школьный', city: 'Городской / районный', regional: 'Областной / региональный', national: 'Республиканский', international: 'Международный' },
+  kk: { none: 'Жетістік жоқ', school: 'Мектеп', city: 'Қалалық / аудандық', regional: 'Облыстық / өңірлік', national: 'Республикалық', international: 'Халықаралық' },
+  en: { none: 'No achievement', school: 'School', city: 'City / district', regional: 'Regional', national: 'National', international: 'International' },
+} as const;
 
 type ProfileKey = keyof UserProfile;
 const sameValue = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
@@ -102,6 +107,7 @@ function formatValue(key: ProfileKey, value: unknown, language: AppLanguage, emp
   if (key === 'entCombination') return entCombinationCopy[language][value as keyof typeof entCombinationCopy.ru]?.subjects ?? String(value);
   if (key === 'budget') return BUDGET_LABELS[language][value as BudgetTier] ?? String(value);
   if (key === 'olympiadLevel') return OLYMPIAD_LABELS[language][value as keyof typeof OLYMPIAD_LABELS.ru] ?? String(value);
+  if (key === 'sportsAchievementLevel' || key === 'musicAchievementLevel') return ACHIEVEMENT_LABELS[language][value as keyof typeof ACHIEVEMENT_LABELS.ru] ?? String(value);
   if (key === 'hasVolunteeringOrProjects') return value ? yes : no;
   if (key === 'additionalExams' && typeof value === 'object') return Object.entries(value as Record<string, unknown>).map(([exam, score]) => `${exam.toUpperCase()}: ${score}`).join(', ') || empty;
   if (Array.isArray(value)) return value.join(', ');

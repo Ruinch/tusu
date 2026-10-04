@@ -4,7 +4,13 @@ import { type AppLanguage, useLanguage } from '../../context/LanguageContext';
 import { ChanceCategory, RecommendationTier, TargetCountry } from '../../types';
 import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
 import { getAdmissionRoute } from '../../utils/admissionRoute';
-import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
+import { evaluateAdmissionDataTrust } from '../../utils/admissionDataRegistry';
+import { useAdmissionRegistry } from '../../context/AdmissionRegistryContext';
+import {
+  readAdmissionFieldObject,
+  readAdmissionNumber,
+  readAdmissionString,
+} from '../../lib/admissionRegistry';
 import { countryLabels, formatDate, getLocalizedUniversityData, studyFieldLabels } from '../../i18n/localizedData';
 import { WhatIfSimulator } from '../recommendations/WhatIfSimulator';
 import {
@@ -81,15 +87,28 @@ export const Stage4Recommendations: React.FC = () => {
     planning: 'Жоспарлық жазба — осы цикл үшін қайта тексеру қажет',
     verify: 'Ағымдағы бағдарлама бетінен тексеріңіз',
     noNumbers: 'Бұл цикл үшін расталған сандық дерек жоқ',
+    stale: 'Тексеру мерзімі өтті — ресми беттен жаңартыңыз',
+    pending: 'Дереккөздегі өзгеріс тексеріліп жатыр',
+    failed: 'Соңғы тексеру аяқталмады',
+    lastChecked: 'Соңғы тексеру',
   } : language === 'en' ? {
     planning: 'Planning record — recheck for this cycle',
     verify: 'Verify on the current programme page',
     noNumbers: 'No source-checked numeric data for this cycle',
+    stale: 'The check is overdue — refresh from the official page',
+    pending: 'A source change is under review',
+    failed: 'The latest source check did not complete',
+    lastChecked: 'Last checked',
   } : {
     planning: 'Планировочная запись — нужна проверка для этого цикла',
     verify: 'Проверьте на актуальной странице программы',
     noNumbers: 'Нет проверенных числовых данных для этого цикла',
+    stale: 'Срок проверки истёк — обновите по официальной странице',
+    pending: 'Изменение источника проходит проверку',
+    failed: 'Последняя проверка не завершилась',
+    lastChecked: 'Последняя проверка',
   };
+  const { getRecord } = useAdmissionRegistry();
   const {
     recommendations,
     comparedUniIds,
@@ -226,14 +245,60 @@ export const Stage4Recommendations: React.FC = () => {
       </div>}
 
       {/* Compact catalogue: details are opened only for the programme the user is studying. */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="recommendation-list grid gap-4 lg:grid-cols-2">
         {filteredRecommendations.slice(0, visibleCount).map((rec) => {
           const uni = rec.university;
-          const deadline = getDeadlineForTargetYear(uni.applicationDeadline, uni.deadlineLabel, profile.targetYear);
-          const sourceCheckedForTargetCycle = isSourceCheckedForTargetCycle(uni, profile.targetYear);
-          const formattedDeadline = sourceCheckedForTargetCycle
-            ? language === 'ru' ? uni.deadlineLabel : `${formatDate(deadline.date, language)} — ${language === 'kk' ? 'барлық санатты дереккөзден тексеріңіз' : 'check the source for every intake category'}`
+          const admissionRecord = getRecord(uni.id, profile.targetYear);
+          const admissionTrust = admissionRecord
+            ? evaluateAdmissionDataTrust(admissionRecord, profile.targetYear)
+            : null;
+          const sourceCheckedForTargetCycle = admissionTrust?.canPresentAsConfirmed ?? false;
+          const sourceDeadline = admissionRecord
+            ? readAdmissionString(admissionRecord, 'deadlines', 'applicationDeadline')
+            : null;
+          const sourceDeadlineLabel = admissionRecord
+            ? readAdmissionString(admissionRecord, 'deadlines', 'label')
+            : null;
+          const deadline = sourceDeadline
+            ? getDeadlineForTargetYear(sourceDeadline, sourceDeadlineLabel ?? sourceDeadline, profile.targetYear)
+            : null;
+          const formattedDeadline = sourceCheckedForTargetCycle && deadline
+            ? sourceDeadlineLabel ?? formatDate(deadline.date, language)
             : evidenceCopy.verify;
+          const tuition = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionFieldObject(admissionRecord, 'tuition')
+            : null;
+          const tuitionAmount = typeof tuition?.amount === 'number' ? tuition.amount : null;
+          const tuitionCurrency = typeof tuition?.currency === 'string' ? tuition.currency : 'USD';
+          const scholarship = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionFieldObject(admissionRecord, 'scholarships')
+            : null;
+          const scholarshipName = typeof scholarship?.name === 'string' ? scholarship.name : null;
+          const minIelts = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionNumber(admissionRecord, 'language_requirements', 'minIelts')
+            : null;
+          const minSat = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionNumber(admissionRecord, 'admission_requirements', 'minSat')
+            : null;
+          const minEnt = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionNumber(admissionRecord, 'admission_requirements', 'minEnt')
+            : null;
+          const minGpa = admissionRecord && sourceCheckedForTargetCycle
+            ? readAdmissionNumber(admissionRecord, 'admission_requirements', 'minGpa')
+            : null;
+          const sourceUrl = admissionRecord?.source.url ?? uni.officialSourceUrl;
+          const verificationNotice = sourceCheckedForTargetCycle
+            ? copy.verifiedProgramme
+            : admissionTrust?.status === 'stale'
+              ? evidenceCopy.stale
+              : admissionTrust?.status === 'pending_verification'
+                ? evidenceCopy.pending
+                : admissionTrust?.status === 'check_failed'
+                  ? evidenceCopy.failed
+                  : evidenceCopy.planning;
+          const checkedLabel = admissionTrust?.lastCheckedAt
+            ? `${evidenceCopy.lastChecked}: ${formatDate(admissionTrust.lastCheckedAt, language)}`
+            : verificationNotice;
           const admissionRoute = getAdmissionRoute(uni, language);
           const localizedUniversity = getLocalizedUniversityData(uni, language);
           const isCompared = comparedUniIds.includes(uni.id);
@@ -241,15 +306,15 @@ export const Stage4Recommendations: React.FC = () => {
           return (
             <div
               key={uni.id}
-              className={`rounded-2xl border transition-all overflow-hidden bg-zinc-900/40 backdrop-blur-sm ${expandedUniId === uni.id ? 'lg:col-span-2' : ''} ${
+              className={`recommendation-card rounded-2xl border transition-all overflow-hidden bg-zinc-900/40 backdrop-blur-sm ${expandedUniId === uni.id ? 'lg:col-span-2' : ''} ${
                 isCompared
                   ? 'border-zinc-500 bg-zinc-900/80 shadow-md'
                   : 'border-zinc-800/90 hover:border-zinc-700'
               }`}
             >
               {/* Header */}
-              <div className="p-5 sm:p-6 border-b border-zinc-800/80 flex flex-col gap-4">
-                <div className="space-y-1 flex-1 min-w-0">
+              <div className="recommendation-card__header p-5 sm:p-6 border-b border-zinc-800/80 flex flex-col gap-4">
+                <div className="recommendation-card__identity space-y-1 flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-lg text-white">{uni.name}</h3>
                     <span className="text-xs text-zinc-400">({uni.nativeName})</span>
@@ -265,11 +330,11 @@ export const Stage4Recommendations: React.FC = () => {
                     <span>•</span>
                     <span>{localizedUniversity.language}</span>
                     <span>•</span>
-                    <span>{rec.tvetPathway ? rec.tvetPathway.sourceLabel : sourceCheckedForTargetCycle ? copy.verifiedProgramme : evidenceCopy.planning}</span>
+                    <span>{rec.tvetPathway ? rec.tvetPathway.sourceLabel : verificationNotice}</span>
                   </div>
                 </div>
 
-                <div className="grid w-full shrink-0 gap-2 sm:flex sm:w-auto sm:items-center">
+                <div className="recommendation-card__actions grid w-full shrink-0 gap-2 sm:flex sm:w-auto sm:items-center">
                   <button
                     type="button"
                     onClick={() => setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName })}
@@ -300,7 +365,7 @@ export const Stage4Recommendations: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:hidden">
+                <div className="recommendation-card__status shrink-0 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 lg:hidden">
                   <div className="text-[11px] text-zinc-400 font-mono">
                     {copy.requirementStatus} <span className="text-zinc-200 font-medium">{rec.tvetPathway ? copy.tvetStatus[rec.tvetPathway.routeStatus] : copy.chance[rec.chanceCategory as ChanceCategory]}</span>
                   </div>
@@ -308,7 +373,7 @@ export const Stage4Recommendations: React.FC = () => {
               </div>
 
               {/* Detailed data is deliberately collapsed so a large catalogue is quick to scan. */}
-              {expandedUniId === uni.id && <div className="p-5 sm:p-6 space-y-4">
+              {expandedUniId === uni.id && <div className="recommendation-card__details p-5 sm:p-6 space-y-4">
                 <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                   <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-1.5">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{copy.applicationRoute}</div>
@@ -370,14 +435,16 @@ export const Stage4Recommendations: React.FC = () => {
                     </div>
                     <div className="font-semibold text-zinc-100">
                       {sourceCheckedForTargetCycle
-                        ? (uni.tuitionUsdPerYear === 0
-                          ? (uni.scholarshipCoverage === 'full' ? copy.fullGrant : '$0')
-                          : `$${uni.tuitionUsdPerYear.toLocaleString()}`)
+                        ? (tuitionAmount === null
+                          ? evidenceCopy.noNumbers
+                          : tuitionAmount === 0
+                            ? copy.fullGrant
+                            : `${tuitionCurrency === 'USD' ? '$' : `${tuitionCurrency} `}${tuitionAmount.toLocaleString()}`)
                         : evidenceCopy.noNumbers}
                     </div>
                     <div className="text-[10px] leading-relaxed text-zinc-400 sm:truncate mt-0.5">
                       {sourceCheckedForTargetCycle
-                        ? (language === 'ru' ? uni.scholarshipName : copy.scholarship[uni.scholarshipCoverage])
+                        ? (scholarshipName ?? evidenceCopy.verify)
                         : evidenceCopy.verify}
                     </div>
                   </div>
@@ -391,11 +458,11 @@ export const Stage4Recommendations: React.FC = () => {
                       {rec.tvetPathway
                         ? <>{rec.tvetPathway.requiredTvetUntScore !== undefined ? `${language === 'en' ? 'TVET UNT' : language === 'kk' ? 'ТжКБ ҰБТ' : 'ЕНТ ТиПО'} ${rec.tvetPathway.requiredTvetUntScore}/70` : copy.tvetStatus[rec.tvetPathway.routeStatus]}</>
                         : sourceCheckedForTargetCycle
-                        ? <>{uni.minIelts > 0 ? `IELTS ${uni.minIelts}+` : copy.noLanguageTest} {uni.minSat ? `• SAT ${uni.minSat}+` : ''} {uni.minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${uni.minEnt}+` : ''}</>
+                        ? <>{minIelts ? `IELTS ${minIelts}+` : copy.noLanguageTest} {minSat ? `• SAT ${minSat}+` : ''} {minEnt ? `• ${language === 'en' ? 'UNT' : language === 'kk' ? 'ҰБТ' : 'ЕНТ'} ${minEnt}+` : ''}</>
                         : evidenceCopy.noNumbers}
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
-                      {rec.tvetPathway?.languageBenefit ?? (sourceCheckedForTargetCycle ? <>{copy.minGpa} {uni.minGpa}</> : evidenceCopy.verify)}
+                      {rec.tvetPathway?.languageBenefit ?? (sourceCheckedForTargetCycle && minGpa !== null ? <>{copy.minGpa} {minGpa}</> : evidenceCopy.verify)}
                     </div>
                   </div>
 
@@ -418,10 +485,10 @@ export const Stage4Recommendations: React.FC = () => {
                       <span>{copy.verification}</span>
                     </div>
                     <div className="text-zinc-200 text-xs leading-relaxed sm:truncate">
-                      {localizedUniversity.dataSourceNotice}
+                      {checkedLabel}
                     </div>
                     <a
-                      href={uni.officialSourceUrl}
+                      href={sourceUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="text-[10px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1 mt-0.5"
@@ -470,7 +537,7 @@ export const Stage4Recommendations: React.FC = () => {
                   </div>
 
                   <a
-                    href={uni.officialSourceUrl}
+                    href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="flex min-h-11 w-full items-center justify-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-200 sm:w-auto"
