@@ -36,10 +36,10 @@ const COPY = {
     close: 'Закрыть форму',
     success: 'Сообщение получено и сохранено для проверки.',
     unavailable: 'Вход в аккаунт нужен для сохранения сообщения в системе. Можно передать те же сведения через поддержку.',
-    failed: 'Не удалось сохранить сообщение. Оно не было отмечено как отправленное — используйте поддержку или попробуйте ещё раз.',
+    failed: 'Не удалось сохранить сообщение. Оно не было отмечено как отправленное - используйте поддержку или попробуйте ещё раз.',
     email: 'Открыть email',
     telegram: 'Открыть Telegram',
-    subject: (institution: string) => `Неточность в данных о поступлении — ${institution}`,
+    subject: (institution: string) => `Неточность в данных о поступлении - ${institution}`,
     fallbackIntro: 'Здравствуйте. Я заметил(а) возможную неточность в данных TYSU.',
     fieldNames: {
       tuition: 'Стоимость', admission_requirements: 'Требования', language_requirements: 'Язык', deadlines: 'Дедлайн', scholarships: 'Стипендии', living_costs: 'Проживание',
@@ -57,10 +57,10 @@ const COPY = {
     close: 'Пішінді жабу',
     success: 'Хабарлама алынды және тексеру үшін сақталды.',
     unavailable: 'Хабарламаны жүйеде сақтау үшін аккаунтқа кіру қажет. Осы мәліметті қолдау қызметіне де жіберуге болады.',
-    failed: 'Хабарламаны сақтау мүмкін болмады. Ол жіберілді деп белгіленген жоқ — қолдау қызметін пайдаланыңыз немесе қайталап көріңіз.',
+    failed: 'Хабарламаны сақтау мүмкін болмады. Ол жіберілді деп белгіленген жоқ - қолдау қызметін пайдаланыңыз немесе қайталап көріңіз.',
     email: 'Email ашу',
     telegram: 'Telegram ашу',
-    subject: (institution: string) => `Қабылдау деректеріндегі қате — ${institution}`,
+    subject: (institution: string) => `Қабылдау деректеріндегі қате - ${institution}`,
     fallbackIntro: 'Сәлеметсіз бе. TYSU деректерінде ықтимал қате байқадым.',
     fieldNames: {
       tuition: 'Оқу ақысы', admission_requirements: 'Талаптар', language_requirements: 'Тіл', deadlines: 'Мерзім', scholarships: 'Шәкіртақы', living_costs: 'Тұру',
@@ -78,10 +78,10 @@ const COPY = {
     close: 'Close report form',
     success: 'Your report was received and saved for review.',
     unavailable: 'Sign in to save a report in the review system. You can send the same details to support instead.',
-    failed: 'The report could not be saved. It was not marked as sent — use support or try again.',
+    failed: 'The report could not be saved. It was not marked as sent - use support or try again.',
     email: 'Open email',
     telegram: 'Open Telegram',
-    subject: (institution: string) => `Incorrect admission data — ${institution}`,
+    subject: (institution: string) => `Incorrect admission data - ${institution}`,
     fallbackIntro: 'Hello. I noticed a possible error in TYSU admission data.',
     fieldNames: {
       tuition: 'Tuition', admission_requirements: 'Requirements', language_requirements: 'Language', deadlines: 'Deadline', scholarships: 'Scholarships', living_costs: 'Living costs',
@@ -189,7 +189,7 @@ export const AdmissionDataReportForm: React.FC<Props> = ({
       <form
         id={`${id}-panel`}
         onSubmit={handleSubmit}
-        className="col-span-full mt-2 w-full rounded-xl border border-slate-200 bg-white/95 p-4 text-left text-slate-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-950/95 dark:text-zinc-100"
+        className="admission-report-form col-span-full mt-2 w-full rounded-xl border border-slate-200 bg-white/95 p-4 text-left text-slate-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-950/95 dark:text-zinc-100"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -207,7 +207,7 @@ export const AdmissionDataReportForm: React.FC<Props> = ({
         </div>
 
         <div className="mt-3 grid gap-3">
-          <label htmlFor={`${id}-field`} className="grid gap-1.5 text-xs font-medium">
+          <label htmlFor={`${id}-field`} className="grid gap-2 text-xs font-medium">
             <span>{copy.fieldLabel}</span>
             <select
               id={`${id}-field`}
@@ -221,7 +221,7 @@ export const AdmissionDataReportForm: React.FC<Props> = ({
             </select>
           </label>
 
-          <label htmlFor={`${id}-message`} className="grid gap-1.5 text-xs font-medium">
+          <label htmlFor={`${id}-message`} className="grid gap-2 text-xs font-medium">
             <span>{copy.messageLabel}</span>
             <textarea
               id={`${id}-message`}
@@ -235,7 +235,7 @@ export const AdmissionDataReportForm: React.FC<Props> = ({
               required
               rows={3}
               placeholder={copy.messagePlaceholder}
-              className="min-h-24 resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="min-h-24 resize-y rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </label>
         </div>
@@ -244,7 +244,7 @@ export const AdmissionDataReportForm: React.FC<Props> = ({
           <button
             type="submit"
             disabled={submission === 'submitting' || message.trim().length < 10}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-[background-color,color,transform] hover:bg-blue-500 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-[background-color,color,transform] hover:bg-blue-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submission === 'submitting'
               ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />

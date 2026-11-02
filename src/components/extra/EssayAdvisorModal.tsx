@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAdmissionRegistry } from '../../context/AdmissionRegistryContext';
 import { UNIVERSITIES } from '../../data/universities';
-import { getLocalizedUniversityData, studyFieldLabels } from '../../i18n/localizedData';
+import { formatDate, getLocalizedUniversityData, studyFieldLabels } from '../../i18n/localizedData';
+import { readAdmissionString } from '../../lib/admissionRegistry';
 import { requestDocumentReview, type ChachTextResult } from '../../lib/supabase';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { describeChachError } from '../../utils/chachError';
+import { getDeadlineForTargetYear } from '../../utils/admissionCycle';
+import { evaluateAdmissionDataTrust } from '../../utils/admissionDataRegistry';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { AiRichText } from '../ai/AiRichText';
 import {
@@ -27,7 +31,6 @@ import {
   PenLine,
   Search,
   ShieldCheck,
-  Sparkles,
   Target,
   X,
 } from 'lucide-react';
@@ -53,6 +56,7 @@ export const EssayAdvisorModal: React.FC = () => {
     comparedUniIds,
   } = useApp();
   const { language } = useLanguage();
+  const { getRecord } = useAdmissionRegistry();
   const [activePane, setActivePane] = useState<WorkspacePane>('plan');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [checklistByUniversity, setChecklistByUniversity] = useState<Record<string, boolean[]>>({});
@@ -100,7 +104,7 @@ export const EssayAdvisorModal: React.FC = () => {
   const isCurrentReviewing = reviewingUniId === selectedUniId;
 
   const copy = language === 'kk' ? {
-    eyebrow: 'ӨТІНІМ ЖҰМЫС КЕҢІСТІГІ',
+    eyebrow: 'Өтінім жұмыс кеңістігі',
     title: 'Мотивациялық эссе шеберханасы',
     subtitle: 'Ойды жоспарлаңыз, дәлелдерді тексеріңіз, нұсқа жазыңыз және Chach-пен жетілдіріңіз.',
     close: 'Жабу',
@@ -116,20 +120,22 @@ export const EssayAdvisorModal: React.FC = () => {
     currentProgramme: 'Таңдалды',
     matchLabel: 'сәйкестік',
     draftSaved: (words: number) => `${words} сөздік нұсқа`,
-    separateDrafts: 'Әр бағдарлама үшін жеке нұсқа сақталады — ауысқанда мәтін жоғалмайды.',
+    separateDrafts: 'Әр бағдарлама үшін жеке нұсқа сақталады - ауысқанда мәтін жоғалмайды.',
     applicationContext: 'Өтінім контексті',
     deadline: 'Мерзім',
+    deadlinePending: (year: number) => `${year} жылға тексеріңіз`,
+    deadlineCheckHint: (year: number) => `${year} қабылдау циклі үшін мерзім бастапқы дереккөзбен расталмаған. Ресми қабылдау парағын тексеріңіз.`,
     targetEntry: 'Түсу жылы',
     officialPage: 'Ресми қабылдау парағы',
     verifyPrompt: 'Эссе сұрағы мен сөз шегін өтініш беретін цикл үшін ресми парақтан міндетті түрде тексеріңіз.',
     planTab: '01 · Жоспар',
     draftTab: '02 · Жазу және тексеру',
     evidenceTitle: 'Профильдегі дәлелдер',
-    evidenceIntro: 'Төмендегі деректер — бастау нүктесі. Эсседе әрқайсысына контекст, өз үлесіңіз және нәтиже қосыңыз.',
+    evidenceIntro: 'Төмендегі деректер - бастау нүктесі. Эсседе әрқайсысына контекст, өз үлесіңіз және нәтиже қосыңыз.',
     evidenceNeedsDetail: 'мәлімет қосыңыз',
     field: 'Бағыт',
     projects: 'Жоба / волонтёрлік',
-    projectsValue: 'Профильде белгіленген — рөліңіз бен нәтижені нақтылаңыз',
+    projectsValue: 'Профильде белгіленген - рөліңіз бен нәтижені нақтылаңыз',
     olympiad: 'Олимпиада',
     readinessTitle: 'Нұсқаның дайындығы',
     readinessHint: 'Мұны AI талдауына дейінгі жеке тексеру ретінде пайдаланыңыз.',
@@ -138,9 +144,9 @@ export const EssayAdvisorModal: React.FC = () => {
     planningRangeValue: '500–650 сөз',
     planningRangeHint: 'Бұл ресми талап емес. Бағдарлама шегі әрқашан басым.',
     routeInsight: 'Маршрут сигналы',
-    routeInsightHint: 'Бұл — жоспарлау белгісі; оны эсседе факт ретінде көшірмеңіз.',
+    routeInsightHint: 'Бұл - жоспарлау белгісі; оны эсседе факт ретінде көшірмеңіз.',
     watchOut: 'Назар аударатын тәуекел',
-    principleTitle: 'Бір эссе — үш анық жауап',
+    principleTitle: 'Бір эссе - үш анық жауап',
     principleText: 'Неліктен сіз? Неліктен осы бағдарлама? Осы біліммен нақты не істейсіз? Әр жауапты бір шынайы оқиға және тексерілетін нәтижемен байланыстырыңыз.',
     planTitle: 'Төрт бөлімді оқиға желісі',
     planDescription: 'Бөлімді ашып жазуды бастаңыз. Жақша ішіндегі белгілерді өзіңіздің тексерілетін деректеріңізбен ауыстырыңыз.',
@@ -182,7 +188,7 @@ export const EssayAdvisorModal: React.FC = () => {
     sources: 'Тексеру дереккөздері',
     noFitSignal: 'Бұл бағдарлама бойынша жеке сәйкестік сигналы әлі есептелмеген. Ресми талаптарды қарап, өз тәжірибеңізбен нақты байланыс табыңыз.',
   } : language === 'en' ? {
-    eyebrow: 'APPLICATION WORKSPACE',
+    eyebrow: 'Application workspace',
     title: 'Motivation essay studio',
     subtitle: 'Plan the story, audit the evidence, draft in your own voice, then refine it with Chach.',
     close: 'Close',
@@ -201,6 +207,8 @@ export const EssayAdvisorModal: React.FC = () => {
     separateDrafts: 'Each programme keeps its own draft, so switching never replaces your text.',
     applicationContext: 'Application context',
     deadline: 'Deadline',
+    deadlinePending: (year: number) => `Verify for ${year}`,
+    deadlineCheckHint: (year: number) => `The deadline has not been source-checked for the ${year} entry cycle. Verify it on the official admissions page.`,
     targetEntry: 'Entry year',
     officialPage: 'Official admissions page',
     verifyPrompt: 'Always verify the essay prompt and word limit on the official page for your application cycle.',
@@ -211,7 +219,7 @@ export const EssayAdvisorModal: React.FC = () => {
     evidenceNeedsDetail: 'add detail',
     field: 'Field',
     projects: 'Project / volunteering',
-    projectsValue: 'Marked in profile — specify your role and outcome',
+    projectsValue: 'Marked in profile - specify your role and outcome',
     olympiad: 'Olympiad',
     readinessTitle: 'Draft readiness',
     readinessHint: 'Use this as your own pre-flight check before asking AI for feedback.',
@@ -264,7 +272,7 @@ export const EssayAdvisorModal: React.FC = () => {
     sources: 'Sources used for verification',
     noFitSignal: 'There is no personalised fit signal for this programme yet. Check its official requirements and identify a genuine connection from your own experience.',
   } : {
-    eyebrow: 'РАБОЧЕЕ ПРОСТРАНСТВО ЗАЯВКИ',
+    eyebrow: 'Рабочее пространство заявки',
     title: 'Студия мотивационного эссе',
     subtitle: 'Соберите историю, проверьте доказательства, напишите свой текст и улучшите его с Chach.',
     close: 'Закрыть',
@@ -280,9 +288,11 @@ export const EssayAdvisorModal: React.FC = () => {
     currentProgramme: 'Выбрано',
     matchLabel: 'совпадение',
     draftSaved: (words: number) => `Черновик · ${words} слов`,
-    separateDrafts: 'Для каждой программы хранится отдельный черновик — при переключении текст не пропадёт.',
+    separateDrafts: 'Для каждой программы хранится отдельный черновик - при переключении текст не пропадёт.',
     applicationContext: 'Контекст заявки',
     deadline: 'Дедлайн',
+    deadlinePending: (year: number) => `Проверить для ${year}`,
+    deadlineCheckHint: (year: number) => `Срок для цикла поступления ${year} не подтверждён первоисточником. Проверьте официальную страницу приёма.`,
     targetEntry: 'Год поступления',
     officialPage: 'Официальная страница приёма',
     verifyPrompt: 'Обязательно проверьте вопрос эссе и лимит слов на официальной странице для своего цикла подачи.',
@@ -293,7 +303,7 @@ export const EssayAdvisorModal: React.FC = () => {
     evidenceNeedsDetail: 'нужны детали',
     field: 'Направление',
     projects: 'Проект / волонтёрство',
-    projectsValue: 'Отмечено в профиле — уточните свою роль и результат',
+    projectsValue: 'Отмечено в профиле - уточните свою роль и результат',
     olympiad: 'Олимпиада',
     readinessTitle: 'Готовность черновика',
     readinessHint: 'Используйте как личную проверку перед запросом обратной связи у AI.',
@@ -304,7 +314,7 @@ export const EssayAdvisorModal: React.FC = () => {
     routeInsight: 'Сигнал из маршрута',
     routeInsightHint: 'Это ориентир для планирования, а не фраза для вставки в эссе.',
     watchOut: 'На что обратить внимание',
-    principleTitle: 'Одно эссе — три ясных ответа',
+    principleTitle: 'Одно эссе - три ясных ответа',
     principleText: 'Почему вы? Почему эта программа? Что вы сделаете с этой возможностью? Свяжите каждый ответ с реальным опытом и результатом, который можно подтвердить.',
     planTitle: 'Соберите историю из четырёх частей',
     planDescription: 'Добавляйте заготовку раздела, когда нужен импульс. Замените каждую скобку проверяемой информацией.',
@@ -346,6 +356,25 @@ export const EssayAdvisorModal: React.FC = () => {
     sources: 'Источники для проверки',
     noFitSignal: 'Для этой программы ещё нет персонального сигнала соответствия. Проверьте официальные требования и найдите честную связь с собственным опытом.',
   };
+
+  const admissionRecord = getRecord(currentUni.id, profile.targetYear);
+  const admissionTrust = admissionRecord
+    ? evaluateAdmissionDataTrust(admissionRecord, profile.targetYear)
+    : null;
+  const sourceDeadline = admissionRecord
+    ? readAdmissionString(admissionRecord, 'deadlines', 'applicationDeadline')
+    : null;
+  const sourceDeadlineEvidence = sourceDeadline
+    ? getDeadlineForTargetYear(sourceDeadline, sourceDeadline, profile.targetYear)
+    : null;
+  const deadlineConfirmed = Boolean(
+    admissionTrust?.canPresentAsConfirmed
+    && admissionRecord?.fields.deadlines.verification === 'verified'
+    && sourceDeadlineEvidence?.isTargetYear,
+  );
+  const deadlineLabel = deadlineConfirmed && sourceDeadlineEvidence
+    ? formatDate(sourceDeadlineEvidence.date, language)
+    : copy.deadlinePending(profile.targetYear);
 
   const recommendationById = useMemo(() => new Map(
     recommendations.map(item => [item.university.id, item] as const),
@@ -636,7 +665,7 @@ export const EssayAdvisorModal: React.FC = () => {
 
   const exportDraft = () => {
     if (!draft.trim()) return;
-    const heading = `${currentUni.name} — ${localizedUniversity.programName}\n${copy.targetEntry}: ${profile.targetYear}\n\n`;
+    const heading = `${currentUni.name} - ${localizedUniversity.programName}\n${copy.targetEntry}: ${profile.targetYear}\n\n`;
     const file = new Blob([heading, draft.trim(), '\n'], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
@@ -713,7 +742,7 @@ export const EssayAdvisorModal: React.FC = () => {
               aria-controls="essay-programme-picker"
               onClick={() => setIsProgrammePickerOpen(open => !open)}
             >
-              <span className="essay-advisor__programme-logo" aria-hidden="true">{currentUni.logo}</span>
+              <span className="essay-advisor__programme-logo" aria-hidden="true">{currentUni.name.slice(0, 2).toLocaleUpperCase(language)}</span>
               <span className="essay-advisor__programme-trigger-copy">
                 <strong>{currentUni.name}</strong>
                 <span>{localizedUniversity.programName}</span>
@@ -740,6 +769,7 @@ export const EssayAdvisorModal: React.FC = () => {
                     ref={programmeSearchRef}
                     value={programmeQuery}
                     onChange={event => setProgrammeQuery(event.target.value)}
+                    aria-label={copy.searchProgramme}
                     placeholder={copy.searchProgramme}
                     autoComplete="off"
                   />
@@ -779,7 +809,7 @@ export const EssayAdvisorModal: React.FC = () => {
                         key={university.id}
                         onClick={() => selectProgramme(university.id)}
                       >
-                        <span className="essay-advisor__programme-result-logo" aria-hidden="true">{university.logo}</span>
+                        <span className="essay-advisor__programme-result-logo" aria-hidden="true">{university.name.slice(0, 2).toLocaleUpperCase(language)}</span>
                         <span className="essay-advisor__programme-result-copy">
                           <strong>{university.name}</strong>
                           <span>{localized.programName}</span>
@@ -806,9 +836,12 @@ export const EssayAdvisorModal: React.FC = () => {
             <div className="essay-advisor__programme-context">
               <span><MapPin aria-hidden="true" />{localizedUniversity.city}, {localizedUniversity.countryName}</span>
               <span>{copy.targetEntry}<strong>{profile.targetYear}</strong></span>
-              <span>{copy.deadline}<strong>{currentUni.deadlineLabel}</strong></span>
-              <a href={currentUni.officialSourceUrl} target="_blank" rel="noreferrer">
-                {copy.officialPage}<ExternalLink aria-hidden="true" />
+              <span title={deadlineConfirmed ? undefined : copy.deadlineCheckHint(profile.targetYear)}>
+                {copy.deadline}<strong>{deadlineLabel}</strong>
+                {!deadlineConfirmed && <span className="sr-only">{copy.deadlineCheckHint(profile.targetYear)}</span>}
+              </span>
+              <a href={currentUni.officialSourceUrl} target="_blank" rel="noreferrer" aria-label={copy.officialPage} title={copy.officialPage}>
+                <span className="essay-advisor__official-source-label">{copy.officialPage}</span><ExternalLink aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -907,7 +940,7 @@ export const EssayAdvisorModal: React.FC = () => {
             {activePane === 'plan' ? (
               <div className="essay-advisor__plan" role="tabpanel">
                 <section className="essay-advisor__principle">
-                  <div className="essay-advisor__principle-icon" aria-hidden="true"><Sparkles /></div>
+                  <div className="essay-advisor__principle-icon" aria-hidden="true"><BookOpen /></div>
                   <div><span>{copy.principleTitle}</span><p>{copy.principleText}</p></div>
                 </section>
 
@@ -1002,14 +1035,14 @@ export const EssayAdvisorModal: React.FC = () => {
                     disabled={reviewing || draft.trim().length < MIN_REVIEW_LENGTH}
                     onClick={handleReview}
                   >
-                    {isCurrentReviewing ? <LoaderCircle className="essay-advisor__spinner" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+                    {isCurrentReviewing ? <LoaderCircle className="essay-advisor__spinner" aria-hidden="true" /> : <PenLine aria-hidden="true" />}
                     {isCurrentReviewing ? copy.reviewing : reviewing ? copy.reviewBusy : review ? copy.reviewAgain : copy.reviewAction}
                   </button>
                 </div>
 
                 <section className="essay-advisor__review-card">
                   <div className="essay-advisor__review-intro">
-                    <div className="essay-advisor__review-icon" aria-hidden="true"><Sparkles /></div>
+                    <div className="essay-advisor__review-icon" aria-hidden="true"><BookOpen /></div>
                     <div><h3>{copy.reviewTitle}</h3><p>{copy.reviewText}</p></div>
                   </div>
                   <div className="essay-advisor__privacy-notes">

@@ -1,18 +1,10 @@
 import React from 'react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import {
-  ArrowRight,
-  Building2,
-  CalendarDays,
-  Compass,
-  Map,
-  Sparkles,
-  Target,
-} from 'lucide-react';
 import { DiscoverySpotlight } from '../discovery/DiscoveryLab';
 import { RoutePulse } from './RoutePulse';
-import '../../styles/route-pulse.css';
+import { ActionButton } from '../ui/ActionButton';
 
 export const Dashboard: React.FC = () => {
   const {
@@ -29,33 +21,41 @@ export const Dashboard: React.FC = () => {
   } = useApp();
   const { language } = useLanguage();
   const copy = language === 'kk' ? {
-    workspace: 'Жеке кабинет', hello: 'Сәлем', routeTitle: 'Сенің түсу маршрутың', route: 'Бағдарламалар, әрекеттер мен мерзімдер сіздің жеке түсу бағытыңызға жиналды.', edit: 'Маршрутты өзгерту',
-    progress: 'Түсу жоспары', complete: 'тапсырма орындалды', next: 'Жақын міндет', allDone: 'Барлық тапсырма орындалды', results: 'Өтінім нәтижелерін тексеріңіз',
-    programmes: 'Сәйкес бағдарламалар', variants: 'әртүрлі өтініш жолы бар нұсқа', fitting: 'Ұсынылған бағдарламалар', continue: 'Іріктеуді жалғастыру', allOptions: 'Барлық нұсқалар',
-    manage: 'Мерзімдер бақылауда', manageText: 'Тапсырмаларды белгілеңіз, күнтізбені экспорттаңыз және өтінімнің маңызды кезеңдерін жіберіп алмаңыз.', openPlan: 'Жоспарды ашу',
-    tools: 'Түсу штабы', toolsText: 'Келесі қадам, бағыт барысы, жеке сигнал, портфолио және Chach бір жұмыс кеңістігінде.', openAccount: 'Штабты ашу',
+    workspace: 'Жеке кабинет', routeTitle: 'Сенің маршрутың', route: 'Бағдарламаларың, мерзімдерің және келесі қадамың - бір жерде', edit: 'Маршрутты өзгерту',
+    next: 'Сенің келесі қадамың', allDone: 'Жоспардағы барлық тапсырма орындалды', results: 'Өтінім нәтижелерін тексеріңіз', openTask: 'Тапсырманы ашу',
+    noPlan: 'Түсу жоспарын құрыңыз', noPlanText: 'Бағдарламаларды таңдағаннан кейін тапсырмалар мен мерзімдер осы жерде пайда болады',
+    fitting: 'Ұсынылған бағдарламалар', continue: 'Бағдарламаларды таңдаңыз', allOptions: 'Барлық нұсқалар', emptyOptions: 'Ұсыныстарды көру үшін профильді толтырыңыз',
+    manage: 'Тапсыру мерзімдері', manageText: 'Тапсырмаларды белгілеңіз, күнтізбені экспорттаңыз және өтінімнің маңызды кезеңдерін бақылаңыз', planTitle: 'Күнтізбе және тапсырмалар', openPlan: 'Жоспарды ашу',
+    tools: 'Жеке кабинет', toolsText: 'Маршрут барысы, портфолио және Chach кеңестері', openAccount: 'Кабинетті ашу',
     chance: { requirements_met: 'Талаптар орындалды', requirements_missing: 'Талаптарды аяқтау керек', competition_uncertain: 'Конкурс нәтижесі белгісіз' },
-    campusCode: 'TYSU Atlas', campusTitle: 'Университетті таңдамай тұрып кампусты көріңіз', campusText: 'Жатақхана, аудитория, кітапхана және студенттік өмір туралы материалдар авторы, лицензиясы және бастапқы дереккөзімен көрсетіледі.', sourcePhoto: 'Дереккөзі бар фото', licensed: 'Лицензиясы тексерілген', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'Atlas-ты ашу',
+    campusCode: 'TYSU Atlas', campusTitle: 'Өзіңді кампуста елестет', campusText: 'Жатақхана, аудиториялар, кітапхана - студенттік өмірің қандай болуы мүмкін екенін зертте', sourcePhoto: 'Авторы мен дереккөзі көрсетілген', licensed: 'Лицензиясы тексерілген', compareCampuses: 'Университеттерді салыстыру', exploreCampus: 'Atlas-ты ашу',
   } : language === 'en' ? {
-    workspace: 'Personal workspace', hello: 'Hello', routeTitle: 'Your admissions route', route: 'Programmes, actions and deadlines are organised around your personal admissions route.', edit: 'Edit route',
-    progress: 'Admissions plan', complete: 'tasks completed', next: 'Next priority', allDone: 'All tasks completed', results: 'Check application results',
-    programmes: 'Matched programmes', variants: 'options with different application routes', fitting: 'Recommended programmes', continue: 'Continue your shortlist', allOptions: 'All options',
-    manage: 'Keep deadlines under control', manageText: 'Complete tasks, export your calendar and keep every important application milestone in view.', openPlan: 'Open plan',
-    tools: 'Admissions command centre', toolsText: 'Your next action, route progress, personal signal, portfolio and Chach in one focused workspace.', openAccount: 'Open command centre',
+    workspace: 'Personal workspace', routeTitle: 'Your route', route: 'Your programmes, deadlines and next move - all in one place', edit: 'Edit route',
+    next: 'Your next move', allDone: 'Every task in your plan is complete', results: 'Check your application results', openTask: 'Open task',
+    noPlan: 'Build your admissions plan', noPlanText: 'Choose programmes to see your tasks and deadlines here',
+    fitting: 'Recommended programmes', continue: 'Choose your programmes', allOptions: 'All options', emptyOptions: 'Complete your profile to see recommendations',
+    manage: 'Application deadlines', manageText: 'Complete tasks, export your calendar and keep track of your application milestones', planTitle: 'Calendar and tasks', openPlan: 'Open plan',
+    tools: 'Your workspace', toolsText: 'Route progress, your portfolio and advice from Chach', openAccount: 'Open workspace',
     chance: { requirements_met: 'Requirements met', requirements_missing: 'Requirements to complete', competition_uncertain: 'Competition outcome uncertain' },
-    campusCode: 'TYSU Atlas', campusTitle: 'See the campus before choosing a university', campusText: 'Dorms, classrooms, libraries and student life are shown with the author, licence and original source for every material.', sourcePhoto: 'Sourced photos', licensed: 'Licence checked', compareCampuses: 'Compare universities', exploreCampus: 'Open Atlas',
+    campusCode: 'TYSU Atlas', campusTitle: 'Picture yourself on campus', campusText: 'Explore dorms, classrooms and libraries to get a feel for student life', sourcePhoto: 'Author and source included', licensed: 'Licence checked', compareCampuses: 'Compare universities', exploreCampus: 'Open Atlas',
   } : {
-    workspace: 'Личный кабинет', hello: 'Привет', routeTitle: 'Твой маршрут поступления', route: 'Программы, действия и дедлайны собраны вокруг твоего личного маршрута поступления.', edit: 'Изменить маршрут',
-    progress: 'План поступления', complete: 'задач выполнено', next: 'Ближайшая задача', allDone: 'Все задачи выполнены', results: 'Проверь результаты заявок',
-    programmes: 'Подходящие программы', variants: 'вариантов с разными маршрутами подачи', fitting: 'Рекомендованные программы', continue: 'Продолжить подбор', allOptions: 'Все варианты',
-    manage: 'Держи дедлайны под контролем', manageText: 'Отмечай задачи, экспортируй календарь и не теряй важные этапы подачи.', openPlan: 'Открыть план',
-    tools: 'Штаб поступления', toolsText: 'Следующий шаг, прогресс маршрута, личный сигнал, портфолио и Chach в одном рабочем пространстве.', openAccount: 'Открыть штаб',
-    chance: { requirements_met: 'Требования закрыты', requirements_missing: 'Нужно закрыть требования', competition_uncertain: 'Высокая неопределённость конкурса' },
-    campusCode: 'TYSU Atlas', campusTitle: 'Посмотри кампус до того, как выберешь вуз', campusText: 'Общежития, аудитории, библиотеки и студенческая жизнь показываются с автором, лицензией и первоисточником каждого материала.', sourcePhoto: 'Фото с источником', licensed: 'Лицензия проверена', compareCampuses: 'Сравнение вузов', exploreCampus: 'Открыть Atlas',
+    workspace: 'Личный кабинет', routeTitle: 'Твой маршрут', route: 'Твои программы, сроки и следующий шаг - в одном месте', edit: 'Изменить маршрут',
+    next: 'Твой следующий шаг', allDone: 'Все задачи плана выполнены', results: 'Проверь результаты заявок', openTask: 'Открыть задачу',
+    noPlan: 'Собери план поступления', noPlanText: 'Выбери программы, чтобы увидеть здесь задачи и сроки подачи',
+    fitting: 'Рекомендованные программы', continue: 'Выбери программы', allOptions: 'Все варианты', emptyOptions: 'Заполни профиль, чтобы увидеть рекомендации',
+    manage: 'Сроки подачи', manageText: 'Отмечай задачи, экспортируй календарь и следи за этапами поступления', planTitle: 'Календарь и задачи', openPlan: 'Открыть план',
+    tools: 'Личный кабинет', toolsText: 'Прогресс маршрута, портфолио и советы Chach', openAccount: 'Открыть кабинет',
+    chance: { requirements_met: 'Требования закрыты', requirements_missing: 'Нужно закрыть требования', competition_uncertain: 'Результат конкурса неизвестен' },
+    campusCode: 'TYSU Atlas', campusTitle: 'Представь себя в кампусе', campusText: 'Общежитие, аудитории, библиотека - посмотри, какой может быть твоя студенческая жизнь', sourcePhoto: 'С автором и первоисточником', licensed: 'Лицензия проверена', compareCampuses: 'Сравнение вузов', exploreCampus: 'Открыть Atlas',
   };
 
   const nextTask = roadmapTasks.find(task => !task.isCompleted);
+  const taskDate = nextTask?.dueDate ? new Date(nextTask.dueDate) : null;
+  const validTaskDate = taskDate && Number.isFinite(taskDate.getTime()) ? taskDate : null;
+  const dateLocale = language === 'kk' ? 'kk-KZ' : language === 'en' ? 'en-GB' : 'ru-RU';
+  const planningLabel = language === 'kk' ? 'Жеке жоспарыңда' : language === 'en' ? 'In your own plan' : 'По твоему плану';
   const completedTasks = roadmapTasks.filter(task => task.isCompleted).length;
+  const hasTasks = roadmapTasks.length > 0;
   const topPrograms = recommendations.slice(0, 3);
   const topCollegePathways = collegeRecommendations.slice(0, 3);
   const isTipoRoute = (profile.level === 'college_student' || profile.level === 'college_graduate')
@@ -67,31 +67,42 @@ export const Dashboard: React.FC = () => {
   const hasPersonalName = Boolean(profileName)
     && !['имя', 'name', 'аты', 'есім'].includes(profileName.toLocaleLowerCase());
   const routeLabels = language === 'kk'
-    ? { options: 'Бағыттар', variants: 'профильге сәйкес мамандық бағыты', fitting: 'Ұсынылған бағыттар', evidence: 'Atlas · Қазақстан колледждері', evidenceTitle: 'Мамандық бойынша нақты колледждерді табыңыз', evidenceText: 'Atlas ресми ТжКБ каталогын мамандық коды бойынша сүзеді, содан кейін оқу орнын ашық дереккөздер арқылы тексеруге көмектеседі.', evidenceAction: 'Колледждерді табу', evidenceSource: 'Talap ресми картасы' }
+    ? { fitting: 'Ұсынылған бағыттар', evidence: 'Atlas · Қазақстан колледждері', evidenceTitle: 'Мамандық бойынша колледждерді табыңыз', evidenceText: 'ТжКБ ресми каталогын мамандық коды бойынша сүзіп, оқу орны туралы ашық дереккөздерді тексеріңіз', evidenceAction: 'Колледждерді табу', evidenceSource: 'Talap ресми картасы' }
     : language === 'en'
-      ? { options: 'Directions', variants: 'specialty directions matched to the profile', fitting: 'Matched directions', evidence: 'Atlas · Kazakhstan colleges', evidenceTitle: 'Find real colleges by specialty', evidenceText: 'Atlas filters the official TVET catalogue by specialty code, then helps verify each institution against open sources.', evidenceAction: 'Find colleges', evidenceSource: 'Official Talap map' }
-      : { options: 'Направления', variants: 'направлений специальностей под профиль', fitting: 'Подходящие направления', evidence: 'Atlas · колледжи Казахстана', evidenceTitle: 'Найди реальные колледжи по специальности', evidenceText: 'Atlas фильтрует официальный каталог ТиПО по коду специальности, а затем помогает проверить учреждение по открытым источникам.', evidenceAction: 'Найти колледжи', evidenceSource: 'Официальная карта Talap' };
+      ? { fitting: 'Matched directions', evidence: 'Atlas · Kazakhstan colleges', evidenceTitle: 'Find colleges by specialty', evidenceText: 'Filter the official TVET catalogue by specialty code and check each institution against open sources', evidenceAction: 'Find colleges', evidenceSource: 'Official Talap map' }
+      : { fitting: 'Подходящие направления', evidence: 'Atlas · колледжи Казахстана', evidenceTitle: 'Найди колледжи по специальности', evidenceText: 'Отфильтруй официальный каталог ТиПО по коду специальности и проверь учебное заведение по открытым источникам', evidenceAction: 'Найти колледжи', evidenceSource: 'Официальная карта Talap' };
 
   return (
-    <div className="dashboard-page mx-auto w-full max-w-7xl space-y-6 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-      <header className="dashboard-intro">
-        <div className="dashboard-intro__copy">
-          <div className="punch-kicker">{copy.workspace}</div>
-          <h1>{hasPersonalName ? `${copy.hello}, ${profileName}` : copy.routeTitle}</h1>
-          <p>{copy.route} {profile.targetYear}.</p>
+    <div className="dashboard-page admissions-dashboard">
+      <header className="admissions-dashboard__intro">
+        <div className="admissions-dashboard__intro-copy">
+          <p className="admissions-dashboard__context">{copy.workspace}{hasPersonalName && <span> / {profileName}</span>}</p>
+          <h1>{copy.routeTitle} <span>{profile.targetYear}</span></h1>
+          <p className="admissions-dashboard__description">{copy.route}</p>
         </div>
-        <button type="button" onClick={() => setCurrentStage(2)} className="dashboard-route-button">
-          <Compass aria-hidden="true" />
-          {copy.edit}
-        </button>
+        <button type="button" onClick={() => setCurrentStage(2)} className="admissions-dashboard__button admissions-dashboard__button--secondary">{copy.edit}</button>
       </header>
 
-      <section className="dashboard-command-grid" aria-label={copy.workspace}>
-        <button type="button" onClick={() => setCurrentStage(7)} className="dashboard-next-card">
-          <span className="dashboard-next-card__topline"><span>{copy.next}</span><Target aria-hidden="true" /></span>
-          <strong>{nextTask?.title || copy.allDone}</strong>
-          <span className="dashboard-next-card__footer"><span>{nextTask?.dueLabel || copy.results}</span><ArrowRight aria-hidden="true" /></span>
-        </button>
+      <section className="admissions-dashboard__command" aria-label={copy.next}>
+        <article className="admissions-dashboard__next">
+          <div className="admissions-dashboard__next-copy">
+            <div className="admissions-dashboard__next-meta">
+              <span>{copy.next}</span>
+              {nextTask?.dueLabel && !validTaskDate && <time dateTime={nextTask.dueDate}>{nextTask.dueLabel}</time>}
+            </div>
+            <h2>{nextTask?.title || (hasTasks ? copy.allDone : copy.noPlan)}</h2>
+            <p>{nextTask?.description || (hasTasks ? copy.results : copy.noPlanText)}</p>
+          </div>
+          <div className="admissions-dashboard__next-side">
+            {validTaskDate && <div className="admissions-dashboard__date-note">
+              <span>{planningLabel}</span>
+              <time dateTime={nextTask?.dueDate}><strong>{new Intl.DateTimeFormat(dateLocale, { day: '2-digit', timeZone: 'UTC' }).format(validTaskDate)}</strong><span>{new Intl.DateTimeFormat(dateLocale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(validTaskDate)}</span></time>
+            </div>}
+            <ActionButton tone="lime" onClick={() => setCurrentStage(nextTask ? 7 : hasTasks ? 6 : 4)} className="admissions-dashboard__next-action">
+              {nextTask ? copy.openTask : hasTasks ? copy.openPlan : copy.allOptions}
+            </ActionButton>
+          </div>
+        </article>
 
         <RoutePulse
           language={language}
@@ -106,67 +117,64 @@ export const Dashboard: React.FC = () => {
         />
       </section>
 
-      <section className="dashboard-content-grid">
-        <article className="dashboard-panel dashboard-programmes">
-          <header className="dashboard-panel__header">
-            <div><div className="dashboard-panel__eyebrow">{isAlternativeRoute ? routeLabels.fitting : copy.fitting}</div><h2>{copy.continue}</h2></div>
-            <button type="button" onClick={() => setCurrentStage(4)} className="dashboard-text-action">{copy.allOptions}<ArrowRight aria-hidden="true" /></button>
+      <section className="admissions-dashboard__content">
+        <article className="admissions-dashboard__panel admissions-dashboard__programmes">
+          <header className="admissions-dashboard__panel-header">
+            <div><p className="admissions-dashboard__eyebrow">{isAlternativeRoute ? routeLabels.fitting : copy.fitting}</p><h2>{copy.continue}</h2></div>
+            <button type="button" onClick={() => setCurrentStage(4)} className="admissions-dashboard__text-action">{copy.allOptions}<ArrowRight aria-hidden="true" /></button>
           </header>
-          <div className="dashboard-programme-list">
+          <div className="admissions-dashboard__programme-list">
             {isAlternativeRoute ? topCollegePathways.map(rec => (
-              <button key={rec.pathway.id} type="button" onClick={() => setCurrentStage(4)} className="dashboard-programme-row">
-                <span><strong>{rec.pathway.title[language]}</strong><small>{rec.pathway.qualification[language]}</small></span>
-                <span className="dashboard-programme-row__meta">{rec.matchScore}</span>
+              <button key={rec.pathway.id} type="button" onClick={() => setCurrentStage(4)} className="admissions-dashboard__programme">
+                <span className="admissions-dashboard__programme-copy"><strong>{rec.pathway.title[language]}</strong><small>{rec.pathway.qualification[language]}</small></span>
+                <span className="admissions-dashboard__programme-meta">{rec.matchScore}<span aria-hidden="true"> / 100</span></span>
               </button>
             )) : topPrograms.map(rec => (
-              <button key={rec.university.id} type="button" onClick={() => setCurrentStage(4)} className="dashboard-programme-row">
-                <span><strong>{rec.university.name}</strong><small>{rec.university.programName}</small>{isTipoRoute && rec.tvetPathway && <small className="dashboard-programme-row__path">{rec.tvetPathway.title}</small>}</span>
-                <span className="dashboard-programme-row__meta">{isTipoRoute ? `${language === 'kk' ? 'сәйкестік' : language === 'en' ? 'fit' : 'индекс'} ${rec.matchScore}` : copy.chance[rec.chanceCategory]}</span>
+              <button key={rec.university.id} type="button" onClick={() => setCurrentStage(4)} className="admissions-dashboard__programme">
+                <span className="admissions-dashboard__programme-copy"><strong>{rec.university.name}</strong><small>{rec.university.programName}</small>{isTipoRoute && rec.tvetPathway && <small>{rec.tvetPathway.title}</small>}</span>
+                <span className="admissions-dashboard__programme-meta">{isTipoRoute ? `${language === 'kk' ? 'Сәйкестік' : language === 'en' ? 'Fit' : 'Индекс'} ${rec.matchScore}` : copy.chance[rec.chanceCategory]}</span>
               </button>
             ))}
+            {optionCount === 0 && <p className="admissions-dashboard__empty">{copy.emptyOptions}</p>}
           </div>
         </article>
 
-        <article className="dashboard-panel dashboard-deadlines">
-          <div className="dashboard-panel__icon"><CalendarDays aria-hidden="true" /></div>
-          <h2>{copy.manage}</h2>
-          <p>{copy.manageText}</p>
-          <button type="button" onClick={() => setCurrentStage(6)} className="dashboard-text-action">{copy.openPlan}<ArrowRight aria-hidden="true" /></button>
+        <article className="admissions-dashboard__panel admissions-dashboard__deadlines">
+          <div><p className="admissions-dashboard__eyebrow">{copy.manage}</p><h2>{copy.planTitle}</h2><p>{copy.manageText}</p></div>
+          <button type="button" onClick={() => setCurrentStage(6)} className="admissions-dashboard__text-action">{copy.openPlan}<ArrowRight aria-hidden="true" /></button>
         </article>
       </section>
 
       <DiscoverySpotlight />
 
-      <section className="dashboard-feature-grid">
+      <section className="admissions-dashboard__features">
         {isAlternativeRoute && !isTipoRoute ? (
-          <article className="dashboard-atlas-card">
-            <div className="dashboard-atlas-card__content">
-              <div className="dashboard-panel__eyebrow"><Map aria-hidden="true" />{routeLabels.evidence}</div>
+          <article className="admissions-dashboard__panel admissions-dashboard__atlas">
+            <div className="admissions-dashboard__atlas-content">
+              <p className="admissions-dashboard__eyebrow">{routeLabels.evidence}</p>
               <h2>{routeLabels.evidenceTitle}</h2>
               <p>{routeLabels.evidenceText}</p>
-              <div className="dashboard-atlas-card__actions">
-                <button type="button" onClick={() => setCampusExplorerOpen(true, { name: topCollegePathways[0]?.pathway.title[language] || '', kind: 'college', specialtyCode: topCollegePathways[0]?.pathway.specialtyCode, country: 'Kazakhstan' })} className="dashboard-primary-action">{routeLabels.evidenceAction}<ArrowRight aria-hidden="true" /></button>
-                <a href="https://map.talap.edu.kz/map/" target="_blank" rel="noreferrer" className="dashboard-secondary-action">{routeLabels.evidenceSource}<span aria-hidden="true">↗</span></a>
+              <div className="admissions-dashboard__actions">
+                <button type="button" onClick={() => setCampusExplorerOpen(true, { name: topCollegePathways[0]?.pathway.title[language] || '', kind: 'college', specialtyCode: topCollegePathways[0]?.pathway.specialtyCode, country: 'Kazakhstan' })} className="admissions-dashboard__button admissions-dashboard__button--secondary">{routeLabels.evidenceAction}<ArrowRight aria-hidden="true" /></button>
+                <a href="https://map.talap.edu.kz/map/" target="_blank" rel="noreferrer" className="admissions-dashboard__text-action">{routeLabels.evidenceSource}<ArrowUpRight aria-hidden="true" /></a>
               </div>
             </div>
           </article>
         ) : (
-          <article className="dashboard-atlas-card">
-            <div className="dashboard-atlas-card__content">
-              <div className="dashboard-panel__eyebrow"><Building2 aria-hidden="true" />{copy.campusCode}</div>
+          <article className="admissions-dashboard__panel admissions-dashboard__atlas">
+            <div className="admissions-dashboard__atlas-content">
+              <p className="admissions-dashboard__eyebrow">{copy.campusCode}</p>
               <h2>{copy.campusTitle}</h2>
               <p>{copy.campusText}</p>
-              <div className="dashboard-atlas-card__signals"><span>{copy.sourcePhoto}</span><span>{copy.licensed}</span><span>{copy.compareCampuses}</span></div>
-              <button type="button" onClick={() => setCampusExplorerOpen(true, isTipoRoute ? { name: '', kind: 'university', country: 'Kazakhstan' } : undefined)} className="dashboard-primary-action">{copy.exploreCampus}<ArrowRight aria-hidden="true" /></button>
+              <ul className="admissions-dashboard__atlas-sources"><li>{copy.sourcePhoto}</li><li>{copy.licensed}</li><li>{copy.compareCampuses}</li></ul>
+              <button type="button" onClick={() => setCampusExplorerOpen(true, isTipoRoute ? { name: '', kind: 'university', country: 'Kazakhstan' } : undefined)} className="admissions-dashboard__button admissions-dashboard__button--secondary">{copy.exploreCampus}<ArrowRight aria-hidden="true" /></button>
             </div>
           </article>
         )}
 
-        <article className="dashboard-panel dashboard-tools-card">
-          <div className="dashboard-panel__icon"><Sparkles aria-hidden="true" /></div>
-          <h2>{copy.tools}</h2>
-          <p>{copy.toolsText}</p>
-          <button type="button" onClick={() => window.dispatchEvent(new Event('open-account-hub'))} className="dashboard-text-action">{copy.openAccount}<ArrowRight aria-hidden="true" /></button>
+        <article className="admissions-dashboard__panel admissions-dashboard__account">
+          <div><p className="admissions-dashboard__eyebrow">TYSU</p><h2>{copy.tools}</h2><p>{copy.toolsText}</p></div>
+          <button type="button" onClick={() => window.dispatchEvent(new Event('open-account-hub'))} className="admissions-dashboard__text-action">{copy.openAccount}<ArrowRight aria-hidden="true" /></button>
         </article>
       </section>
     </div>

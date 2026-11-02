@@ -1,0 +1,1151 @@
+/* TYSU workflow craft pass — adapted with Unslop by Damir Sokolovsky
+   https://heydamir.design/unslop · CC BY 4.0 */
+
+.product-shell .workflow-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 32px 32px 48px;
+  color: var(--product-text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.product-shell .workflow-page > * + * {
+  margin-top: 24px;
+}
+
+.product-shell .workflow-page :is(h1, h2, h3, h4) {
+  color: var(--product-text);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.product-shell .workflow-page :is(button, input, select, textarea, summary) {
+  font-family: inherit;
+}
+
+.product-shell .workflow-page :is(input, select, textarea) {
+  font-weight: 400;
+}
+
+.product-shell .workflow-page :is(button, summary) {
+  font-weight: 500;
+}
+
+.product-shell .workflow-page button,
+.product-shell .workflow-page summary {
+  min-height: 44px;
+}
+
+.product-shell .workflow-page :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--product-brand);
+  outline-offset: 3px;
+}
+
+.product-shell .workflow-page svg {
+  stroke-width: 1.75;
+}
+
+.product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"], .mobile-stage-nav button) {
+  font-weight: 600;
+}
+
+.product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"]) {
+  box-shadow: var(--product-button-shadow);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease);
+}
+
+.product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"]):active:not(:disabled) {
+  transform: scale(var(--product-press-scale, .96));
+  box-shadow: none;
+}
+
+.product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"]):disabled {
+  box-shadow: none;
+}
+
+.product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"], .mobile-stage-nav button) svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  color: inherit !important;
+}
+
+.product-shell .workflow-header {
+  margin-bottom: 32px;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.product-shell .workflow-header h1 {
+  max-width: 880px;
+  margin-top: 8px;
+  font-size: clamp(28px, 3.2vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -.025em;
+}
+
+.product-shell .workflow-header p {
+  max-width: 720px;
+  margin: 12px 0 0;
+  color: var(--product-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.product-shell .workflow-kicker {
+  color: var(--product-brand-strong) !important;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.product-shell .workflow-kicker > span:nth-child(n + 2) {
+  display: none;
+}
+
+.product-shell .workflow-card,
+.product-shell .workflow-section,
+.product-shell .profile-intake,
+.product-shell .workflow-simulator,
+.product-shell .college-specialty-card {
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+  box-shadow: none;
+}
+
+.product-shell .workflow-assistant {
+  padding: 24px;
+  border-color: var(--product-brand-line) !important;
+  background: var(--product-brand-panel) !important;
+  box-shadow: none;
+}
+
+.product-shell .workflow-assistant > div > div:first-child > div:first-child,
+.product-shell .workflow-assistant > div > div:first-child > div:first-child svg {
+  color: var(--product-brand-strong);
+}
+
+.product-shell .workflow-disclosure {
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-card, 8px);
+  background: var(--product-surface);
+}
+
+.product-shell .workflow-disclosure > summary {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: inherit;
+  color: var(--product-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.product-shell .workflow-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.product-shell .workflow-disclosure > summary:hover {
+  background: var(--product-surface-muted);
+}
+
+.product-shell .workflow-disclosure > summary:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 3px;
+}
+
+.product-shell .workflow-disclosure > summary > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--product-muted);
+}
+
+.product-shell .workflow-disclosure[open] > summary {
+  border-bottom: 1px solid var(--product-line);
+  border-radius: var(--product-radius-card, 8px) var(--product-radius-card, 8px) 0 0;
+}
+
+.product-shell .workflow-disclosure[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.product-shell .workflow-disclosure > .profile-intake,
+.product-shell .workflow-disclosure > .workflow-simulator,
+.product-shell .workflow-disclosure > .workflow-assistant {
+  border: 0;
+  border-radius: 0 0 var(--product-radius-card, 8px) var(--product-radius-card, 8px);
+  box-shadow: none;
+}
+
+.product-shell .comparison-source-note {
+  padding: 12px 16px;
+  color: var(--product-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.product-shell .comparison-source-note > div > div:first-child {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* The form reads as one sequence of labeled sections, with room for real data. */
+.product-shell .profile-form-shell {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.product-shell .profile-form-shell > * + * {
+  margin-top: 24px;
+}
+
+.product-shell .profile-form-shell > .workflow-section {
+  padding: 24px;
+  border-color: var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+  box-shadow: none;
+}
+
+.product-shell .workflow-section__title,
+.product-shell .workflow-section__title-row {
+  padding-bottom: 16px;
+  border-color: var(--product-line);
+  color: var(--product-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.product-shell .workflow-section__title-row .workflow-section__title {
+  padding-bottom: 0;
+}
+
+.product-shell .workflow-section__title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--product-brand) !important;
+}
+
+.product-shell .profile-intake__body {
+  padding: 24px;
+  border-color: var(--product-line);
+}
+
+.product-shell .profile-intake__icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--product-brand-line);
+  border-radius: var(--product-radius-control, 10px);
+  color: var(--product-brand-strong);
+  background: var(--product-brand-soft);
+}
+
+.product-shell .profile-intake__body > div:first-child > div:last-child > div:first-child {
+  color: var(--product-subtle);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.product-shell .profile-intake h2 {
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.product-shell .profile-intake textarea {
+  min-height: 144px;
+  margin-top: 20px;
+  resize: vertical;
+  background: var(--product-surface);
+}
+
+.product-shell .profile-intake__body > div:last-child > p {
+  max-width: 560px;
+  font-size: 12px;
+}
+
+.product-shell .profile-page :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--product-line-strong);
+  border-radius: var(--product-radius-control, 8px);
+  color: var(--product-text);
+  background: var(--product-surface);
+  font-size: 14px;
+  line-height: 1.4;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.product-shell .profile-page :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled) {
+  border-color: var(--product-brand-line) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .profile-page :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus:not(:disabled) {
+  border-color: var(--product-brand) !important;
+  background: var(--product-surface) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--product-brand) 12%, transparent);
+}
+
+.product-shell .profile-page input[type="range"] {
+  min-height: 44px;
+  accent-color: var(--product-brand);
+}
+
+.product-shell .profile-page :is(label[for], label[class~="font-medium"], label > span:first-child) {
+  font-weight: 600;
+}
+
+.product-shell .profile-page input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--product-brand);
+}
+
+.product-shell .profile-page .choice-card {
+  min-height: 56px;
+  padding: 16px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-control, 8px);
+  color: var(--product-muted);
+  background: var(--product-surface);
+  box-shadow: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.product-shell .profile-page .choice-card:hover {
+  border-color: var(--product-brand-line) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .profile-page .choice-card--selected,
+.product-shell .profile-page button[aria-pressed="true"] {
+  border-color: var(--product-brand) !important;
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--product-brand);
+}
+
+.product-shell .profile-page .choice-selection-mark {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--product-lime);
+  border-radius: 50%;
+  color: var(--product-lime-ink);
+  background: var(--product-lime);
+}
+
+.product-shell .profile-page .choice-selection-mark svg {
+  stroke-width: 2.5;
+}
+
+.product-shell .profile-page .choice-card > :first-child {
+  font-weight: 600;
+}
+
+.product-shell .profile-score-field {
+  padding: 16px;
+  background: var(--product-surface-muted);
+}
+
+.product-shell .profile-score-field > div:first-child {
+  min-height: 44px;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.product-shell .profile-score-field > div:first-child > span:first-child {
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.product-shell .profile-score-field > div:first-child > span:last-child {
+  flex-shrink: 0;
+  color: var(--product-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Readiness is an editorial report: one score and two useful reading columns. */
+.product-shell .diagnostic-overview {
+  padding: 24px;
+}
+
+.product-shell .diagnostic-score {
+  width: 208px;
+  gap: 8px;
+  padding: 20px;
+  border: 0;
+  border-left: 1px solid var(--product-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .diagnostic-score > div:nth-child(2) {
+  color: var(--product-brand-strong) !important;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-shell .diagnostic-score > div[role="progressbar"] > div {
+  background: var(--product-brand) !important;
+}
+
+.product-shell .diagnostic-score > span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.product-shell .diagnostic-findings {
+  padding: 24px;
+}
+
+.product-shell .diagnostic-findings > div:first-child {
+  min-height: 24px;
+  align-items: flex-start;
+  color: var(--product-text);
+  font-size: 16px;
+}
+
+.product-shell .diagnostic-findings > div:first-child > span:first-child {
+  margin-top: 8px;
+}
+
+.product-shell .diagnostic-findings ul {
+  margin-top: 16px;
+}
+
+.product-shell .diagnostic-findings li {
+  margin-top: 12px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--product-line);
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.6;
+}
+
+.product-shell .diagnostic-findings li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.product-shell .diagnostic-strategy {
+  padding: 24px;
+  border-left: 2px solid var(--product-brand) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+/* Catalogue cards become full-width programme rows with comparable actions. */
+.product-shell .recommendation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-shell .recommendation-toolbar {
+  gap: 16px;
+  padding: 12px 16px;
+  border-color: var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+}
+
+.product-shell .recommendation-toolbar button {
+  min-height: 44px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.product-shell .recommendation-toolbar button:hover:not(:disabled) {
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .recommendation-toolbar > div:first-child {
+  min-width: 0;
+}
+
+.product-shell .recommendation-toolbar button[aria-pressed="true"] {
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-soft) !important;
+}
+
+.product-shell .recommendation-toolbar select {
+  min-width: 160px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.product-shell .recommendation-card {
+  min-width: 0;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.product-shell .recommendation-card--selected {
+  border-color: var(--product-brand-line) !important;
+}
+
+.product-shell .recommendation-card__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 24px;
+  align-items: start;
+  padding: 24px;
+  border-bottom: 0;
+}
+
+.product-shell .recommendation-card__identity h3 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.product-shell .recommendation-card__identity > div:last-child {
+  gap: 8px 12px;
+  margin-top: 8px;
+  color: var(--product-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.product-shell .recommendation-card__actions {
+  display: flex;
+  width: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.product-shell .recommendation-card__actions > button {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-color: var(--product-line-strong);
+  border-radius: var(--product-radius-control, 8px);
+  color: var(--product-muted);
+  background: var(--product-surface);
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.product-shell .recommendation-card__actions > button:hover:not(:disabled) {
+  border-color: var(--product-brand) !important;
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .recommendation-card__actions > button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.product-shell .recommendation-card__actions > button[aria-pressed="true"] {
+  border-color: var(--product-brand-line) !important;
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-soft) !important;
+}
+
+.product-shell .recommendation-card__desktop-status {
+  display: none;
+}
+
+.product-shell .recommendation-card__status {
+  display: block;
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+.product-shell .recommendation-card__details {
+  padding: 24px;
+  border-top: 1px solid var(--product-line);
+}
+
+.product-shell .recommendation-card__details p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.product-shell .recommendation-card__details a {
+  min-height: 44px;
+  align-items: center;
+}
+
+.product-shell .workflow-simulator {
+  background: var(--product-surface);
+}
+
+.product-shell .workflow-simulator > div:first-child {
+  padding: 24px;
+  border-color: var(--product-line);
+}
+
+.product-shell .workflow-simulator h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.product-shell .workflow-simulator :is(input, select) {
+  min-height: 44px;
+  padding: 12px;
+  background: var(--product-surface);
+}
+
+/* Comparisons retain sticky parameters, horizontal scrolling and source labels. */
+.product-shell .compare-matrix {
+  border-color: var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+}
+
+.product-shell .compare-matrix-scroll {
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--product-line-strong) transparent;
+}
+
+.product-shell .compare-matrix th {
+  background: var(--product-surface);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.product-shell .compare-matrix th,
+.product-shell .compare-matrix td {
+  padding: 20px;
+  vertical-align: top;
+  border-color: var(--product-line);
+}
+
+.product-shell .compare-matrix .compare-matrix__label {
+  width: 200px;
+  background: var(--product-surface);
+  color: var(--product-muted);
+  font-size: 14px;
+}
+
+.product-shell .compare-matrix tr:nth-child(even) td {
+  background: var(--product-surface-muted);
+}
+
+.product-shell .compare-matrix .workflow-icon-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.product-shell .comparison-evidence-badge {
+  min-height: 24px;
+  border-color: var(--product-line);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.product-shell .college-specialty-card {
+  padding: 24px;
+}
+
+.product-shell .college-specialty-card--selected {
+  border-color: var(--product-brand-line) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .college-specialty-card__compare[aria-pressed="true"] {
+  border: 1px solid var(--product-brand-line) !important;
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-soft) !important;
+}
+
+.product-shell .workflow-page--college article > a {
+  min-height: 44px;
+  align-items: center;
+}
+
+.product-shell .workflow-page--college dl > div + div {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--product-line);
+}
+
+.product-shell .focus-current-task {
+  padding: 32px;
+  border-color: var(--product-brand-line) !important;
+  background: var(--product-brand-panel) !important;
+  box-shadow: none;
+}
+
+.product-shell .focus-current-task > div:nth-child(2) > h2 {
+  max-width: 840px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+/* Roadmap keeps its queue and source tools, using the same material as the form. */
+.product-shell .workflow-page.roadmap-page {
+  --roadmap-surface: var(--product-surface);
+  --roadmap-surface-strong: var(--product-surface);
+  --roadmap-surface-soft: var(--product-surface-muted);
+  --roadmap-raised: var(--product-surface-muted);
+  --roadmap-line: var(--product-line);
+  --roadmap-line-strong: var(--product-line-strong);
+  --roadmap-text: var(--product-text);
+  --roadmap-muted: var(--product-muted);
+  --roadmap-faint: var(--product-subtle);
+  --roadmap-accent: var(--product-brand);
+  --roadmap-accent-strong: var(--product-brand-strong);
+  --roadmap-accent-soft: var(--product-brand-soft);
+  --roadmap-accent-line: var(--product-brand-line);
+  --roadmap-success: var(--product-success);
+  --roadmap-success-soft: var(--product-surface-muted);
+  --roadmap-warning: var(--product-warning);
+  --roadmap-warning-soft: var(--product-surface-muted);
+  --roadmap-danger: var(--product-danger);
+  --roadmap-danger-soft: var(--product-surface-muted);
+  gap: 24px;
+}
+
+.product-shell .roadmap-page > * + * {
+  margin-top: 0;
+}
+
+.product-shell .roadmap-page :is(small, dt),
+.product-shell .roadmap-quarter__title-row > span,
+.product-shell .roadmap-programme__actions > button:not(.roadmap-programme__report-link) span {
+  font-size: 12px;
+}
+
+.product-shell .roadmap-header h1 {
+  margin-top: 8px;
+  font-size: clamp(28px, 3.2vw, 32px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.product-shell .roadmap-header__copy > p {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.product-shell .roadmap-kicker,
+.product-shell .roadmap-section-kicker,
+.product-shell .roadmap-next-card__eyebrow,
+.product-shell .roadmap-filter-label {
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.product-shell .roadmap-kicker > :nth-child(n + 2) {
+  display: none;
+}
+
+.product-shell .roadmap-button,
+.product-shell .roadmap-programme__actions > :is(button, a),
+.product-shell .roadmap-task__edit-actions button,
+.product-shell .roadmap-source-link {
+  min-height: 44px;
+  border-radius: var(--product-radius-control, 8px);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.product-shell .roadmap-button--primary {
+  border-color: var(--product-action-bg);
+  color: var(--product-action-ink);
+  background: var(--product-action-bg);
+  box-shadow: var(--product-button-shadow);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease);
+}
+
+.product-shell .roadmap-button--primary:hover:not(:disabled) {
+  border-color: var(--product-action-hover);
+  background: var(--product-action-hover);
+}
+
+.product-shell .roadmap-button--primary:active:not(:disabled) {
+  transform: scale(var(--product-press-scale, .96));
+  box-shadow: none;
+}
+
+.product-shell .roadmap-button--primary:disabled {
+  box-shadow: none;
+}
+
+.product-shell :is(.roadmap-button, .roadmap-programme__actions > :is(button, a), .roadmap-task__edit-actions button) svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.product-shell .roadmap-next-card,
+.product-shell .roadmap-progress-card,
+.product-shell .roadmap-plan,
+.product-shell .roadmap-programmes,
+.product-shell .roadmap-task-form,
+.product-shell .roadmap-support-card {
+  border-color: var(--product-line);
+  border-radius: var(--product-radius-card, 12px);
+  background: var(--product-surface);
+  box-shadow: none;
+}
+
+.product-shell .roadmap-next-card {
+  min-height: 276px;
+  padding: 24px;
+  border-left: 2px solid var(--product-brand);
+  border-color: var(--product-brand-line);
+  background: var(--product-brand-panel);
+}
+
+.product-shell .roadmap-next-card::after {
+  content: none;
+}
+
+.product-shell .roadmap-next-card h2 {
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+.product-shell .roadmap-progress-card {
+  padding: 24px;
+}
+
+.product-shell .roadmap-progress-card__head strong,
+.product-shell .roadmap-metrics strong {
+  font-weight: 500;
+}
+
+.product-shell .roadmap-progress-track span,
+.product-shell .roadmap-quarter__progress span {
+  background: var(--product-brand);
+}
+
+.product-shell .roadmap-programme {
+  padding: 20px;
+  border-color: var(--product-line);
+  background: var(--product-surface);
+  box-shadow: none;
+}
+
+.product-shell .roadmap-programmes__header,
+.product-shell .roadmap-plan__header {
+  padding: 24px;
+  background: transparent;
+}
+
+.product-shell .roadmap-programme__identity > svg,
+.product-shell .roadmap-support-card__icon {
+  border-color: var(--product-brand-line);
+  color: var(--product-brand-strong);
+  background: var(--product-brand-soft);
+}
+
+.product-shell .roadmap-programme__identity h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.product-shell .roadmap-programme__fields {
+  gap: 8px;
+}
+
+.product-shell .roadmap-programme__fields li {
+  min-height: 32px;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.product-shell .roadmap-task {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px;
+  border-color: var(--product-line);
+  border-radius: 8px;
+  background: var(--product-surface);
+}
+
+.product-shell .roadmap-task--next {
+  border-left: 2px solid var(--product-brand);
+  background: var(--product-brand-panel);
+}
+
+.product-shell .roadmap-task--personal:not(.roadmap-task--completed) {
+  border-color: var(--product-line-strong);
+}
+
+.product-shell .roadmap-task__check {
+  width: 44px;
+  height: 44px;
+  border-color: var(--product-line-strong);
+  border-radius: var(--product-radius-control, 8px);
+  color: var(--product-surface);
+}
+
+.product-shell .roadmap-task__check[aria-pressed="true"] {
+  border-color: var(--product-success);
+  background: var(--product-success);
+}
+
+.product-shell .roadmap-task__check svg {
+  stroke-width: 2;
+}
+
+.product-shell .roadmap-task__title {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.product-shell .roadmap-task__description,
+.product-shell .roadmap-guide p,
+.product-shell .roadmap-support-card__body p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.product-shell .roadmap-quarter--current .roadmap-quarter__rail span {
+  box-shadow: none;
+}
+
+.product-shell .roadmap-quarter__rail i {
+  background: var(--product-line);
+}
+
+.product-shell .roadmap-priority,
+.product-shell .roadmap-category,
+.product-shell .roadmap-personal,
+.product-shell .roadmap-due,
+.product-shell .roadmap-trust,
+.product-shell .roadmap-programme__cycle {
+  min-height: 24px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.product-shell .roadmap-filter-scroll button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.product-shell .roadmap-quarter__title-row h3 {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.product-shell .roadmap-task-form {
+  padding: 24px;
+}
+
+.product-shell .roadmap-field > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .product-shell .workflow-page.mobile-stage-shell {
+    padding: 24px 16px calc(var(--mobile-workspace-dock-height, 4.35rem) + 32px);
+  }
+
+  .product-shell .workflow-page > * + * {
+    margin-top: 20px;
+  }
+
+  .product-shell .workflow-header {
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+
+  .product-shell .workflow-header h1,
+  .product-shell .roadmap-header h1 {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+
+  .product-shell .workflow-header p,
+  .product-shell .roadmap-header__copy > p {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .product-shell .profile-form-shell > .workflow-section,
+  .product-shell .profile-intake__body,
+  .product-shell .workflow-assistant,
+  .product-shell .diagnostic-overview,
+  .product-shell .diagnostic-findings,
+  .product-shell .diagnostic-strategy,
+  .product-shell .focus-current-task,
+  .product-shell .college-specialty-card {
+    padding: 20px;
+  }
+
+  .product-shell .profile-form-shell .choice-card {
+    padding: 16px !important;
+  }
+
+  .product-shell .profile-page > .profile-mobile-index {
+    border-color: var(--product-line);
+    background: var(--product-bg);
+    backdrop-filter: none;
+  }
+
+  .product-shell .profile-mobile-index button {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-color: var(--product-line);
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .product-shell .profile-mobile-index button span:first-child {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .product-shell .profile-page :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    font-size: 16px;
+  }
+
+  .product-shell .diagnostic-score {
+    width: 100%;
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--product-line);
+  }
+
+  .product-shell .recommendation-card__header {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 20px !important;
+  }
+
+  .product-shell .recommendation-card__identity h3 {
+    font-size: 20px !important;
+    line-height: 1.35;
+  }
+
+  .product-shell .recommendation-card__actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-shell .recommendation-card__actions > button {
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  .product-shell .recommendation-card__actions > button:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .product-shell .recommendation-card__details {
+    padding: 20px !important;
+  }
+
+  .product-shell .recommendation-card__status {
+    padding: 0;
+    background: transparent !important;
+    line-height: 1.55;
+  }
+
+  .product-shell .recommendation-toolbar {
+    padding: 12px;
+  }
+
+  .product-shell .recommendation-toolbar > div:first-child {
+    width: 100%;
+  }
+
+  .product-shell .recommendation-toolbar > div:last-child,
+  .product-shell .recommendation-toolbar select {
+    width: 100%;
+  }
+
+  .product-shell .workflow-simulator > div:first-child {
+    padding: 20px;
+  }
+
+  .product-shell .workflow-simulator :is(input, select) {
+    font-size: 16px;
+  }
+
+  .product-shell .focus-current-task > div:nth-child(2) > h2 {
+    font-size: 24px;
+  }
+
+  .product-shell .roadmap-page.mobile-stage-shell {
+    gap: 20px;
+  }
+
+  .product-shell .roadmap-page > * + * {
+    margin-top: 0;
+  }
+
+  .product-shell .roadmap-programmes__header,
+  .product-shell .roadmap-plan__header,
+  .product-shell .roadmap-next-card,
+  .product-shell .roadmap-progress-card,
+  .product-shell .roadmap-task-form {
+    padding: 20px;
+  }
+
+  .product-shell .roadmap-task {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .product-shell .roadmap-task__title {
+    font-size: 16px;
+  }
+
+  .product-shell .roadmap-task__description {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-shell .workflow-page :is(.punch-primary, button[class~="bg-zinc-100"]):active:not(:disabled),
+  .product-shell .roadmap-button--primary:active:not(:disabled) {
+    transform: none;
+  }
+}

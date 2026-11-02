@@ -16,7 +16,7 @@ import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
 import { DiscoveryLab } from './components/discovery/DiscoveryLab';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AlternativeComparisonStage, AlternativeDiagnosticStage, AlternativeRecommendationsStage } from './components/college/AlternativeAdmissionStages';
 import { AdmissionRegistryProvider } from './context/AdmissionRegistryContext';
 import { StageExperience, type StageExperienceVariant } from './components/experience/StageExperience';
@@ -93,6 +93,7 @@ const MainContent: React.FC = () => {
 };
 
 const AppFrame: React.FC = () => {
+  const { language } = useLanguage();
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
   const hasRoute = isEducationRouteComplete(profile);
   const [theme, setTheme] = useState<ColorTheme>(() => {
@@ -105,12 +106,12 @@ const AppFrame: React.FC = () => {
     document.documentElement.style.colorScheme = theme;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.documentElement.classList.toggle('light', theme === 'light');
-    document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#071426' : '#f6f8fb');
+    document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#101d32' : '#f3f8ff');
   }, [theme]);
   const showWorkspaceNavigation = !isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute);
   return (
-      <div className={`punch-shell product-shell theme-${theme} oxide-shell ${showWorkspaceNavigation ? 'has-workspace-navigation' : ''} ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen selection:bg-blue-200 selection:text-slate-950 font-sans`}>
-        <a className="skip-link" href="#main-content">Перейти к содержанию</a>
+      <div className={`punch-shell product-shell theme-${theme} ${showWorkspaceNavigation ? 'has-workspace-navigation' : ''} ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen font-sans`}>
+        <a className="skip-link" href="#main-content">{language === 'kk' ? 'Негізгі мазмұнға өту' : language === 'en' ? 'Skip to content' : 'Перейти к содержанию'}</a>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
           {showWorkspaceNavigation && <Stepper />}

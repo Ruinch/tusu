@@ -36,14 +36,14 @@ export const CalendarExportModal: React.FC = () => {
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) setIsCalendarModalOpen(false); }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="calendar-export-title" className="tool-modal calendar-modal mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm " onMouseDown={event => { if (event.target === event.currentTarget) setIsCalendarModalOpen(false); }}>
       <div className="mobile-modal-panel mobile-modal-panel--compact bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/60">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <Calendar className="w-5 h-5 text-zinc-300" />
             <div>
-              <h3 className="text-base font-bold text-white">{copy.title}</h3>
+              <h3 id="calendar-export-title" className="text-base font-semibold text-white">{copy.title}</h3>
               <p className="text-xs text-zinc-400 mt-0.5">
                 {copy.subtitle}
               </p>
@@ -60,21 +60,21 @@ export const CalendarExportModal: React.FC = () => {
         </div>
 
         {/* Content */}
-        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-5 text-xs text-zinc-300">
+        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-5 text-sm text-zinc-300">
           {/* Action Box */}
           <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="font-semibold text-zinc-100">
                 {copy.count(roadmapTasks.length)}
               </div>
-              <p className="text-zinc-400 text-[11px] mt-0.5">
+              <p className="text-zinc-400 text-xs mt-0.5">
                 {copy.includes}
               </p>
             </div>
 
             <button
               onClick={handleDownload}
-              className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex w-full items-center justify-center gap-1.5 shadow-sm transition-colors shrink-0 cursor-pointer sm:w-auto"
+              className="px-4 py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex w-full items-center justify-center gap-2 shadow-sm transition-colors shrink-0 cursor-pointer sm:w-auto"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{copy.download}</span>
@@ -83,21 +83,21 @@ export const CalendarExportModal: React.FC = () => {
 
           {/* Guide */}
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="flex items-center gap-2 font-sans text-xs normal-case tracking-normal text-zinc-400">
               <Smartphone className="w-3.5 h-3.5" />
               <span>{copy.guide}</span>
             </div>
-            <div className="grid sm:grid-cols-2 gap-2.5">
+            <div className="grid sm:grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
                 <div className="font-semibold text-zinc-200">Apple Calendar / iOS:</div>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                <p className="text-xs text-zinc-400 leading-relaxed">
                   {copy.apple}
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
                 <div className="font-semibold text-zinc-200">Google Calendar:</div>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                <p className="text-xs text-zinc-400 leading-relaxed">
                   {copy.google}
                 </p>
               </div>
@@ -106,20 +106,20 @@ export const CalendarExportModal: React.FC = () => {
 
           {/* List */}
           <div className="space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="font-sans text-xs normal-case tracking-normal text-zinc-400">
               {copy.events}
             </div>
-            <div className="space-y-1.5 sm:max-h-48 sm:overflow-y-auto sm:pr-1">
+            <div className="space-y-2 sm:max-h-48 sm:overflow-y-auto sm:pr-1">
               {roadmapTasks.map((t) => (
                 <div
                   key={t.id}
-                  className="p-2.5 rounded-lg bg-zinc-950/50 border border-zinc-800/80 flex items-center justify-between gap-2"
+                  className="p-3 rounded-lg bg-zinc-950/50 border border-zinc-800/80 flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <Clock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                     <span className="truncate text-zinc-200">{t.title}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-zinc-400 shrink-0">
+                  <span className="font-sans text-xs text-zinc-400 shrink-0">
                     {t.dateKind === 'source_deadline' ? copy.verified : copy.planning} · {t.dueLabel}
                   </span>
                 </div>

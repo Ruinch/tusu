@@ -1,0 +1,350 @@
+/* Admissions route: a confident next move, real tasks and short programme lists.
+ * Design pass informed by Unslop, Damir Sokolovsky (@heydamir), CC BY 4.0.
+ */
+.product-shell .admissions-dashboard {
+  display: flex;
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 32px;
+  margin: 0 auto;
+  padding: 32px;
+  color: var(--product-text);
+}
+
+.product-shell .admissions-dashboard :is(h1, h2, p) { margin: 0; }
+.product-shell .admissions-dashboard :is(button, a) { -webkit-tap-highlight-color: transparent; }
+.product-shell .admissions-dashboard :is(button, a):focus-visible {
+  outline: 2px solid var(--product-focus, var(--product-brand));
+  outline-offset: 4px;
+}
+
+.product-shell .admissions-dashboard__intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.product-shell .admissions-dashboard__intro-copy { min-width: 0; }
+.product-shell .admissions-dashboard__context {
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.product-shell .admissions-dashboard__intro h1 {
+  margin-top: 8px;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.product-shell .admissions-dashboard__intro h1 span {
+  color: var(--product-brand-strong);
+  font-variant-numeric: tabular-nums;
+}
+.product-shell .admissions-dashboard__intro .admissions-dashboard__description {
+  margin-top: 12px;
+  color: var(--product-muted);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.product-shell .admissions-dashboard__button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  transition: color 160ms cubic-bezier(.2, 0, 0, 1), background-color 160ms cubic-bezier(.2, 0, 0, 1), border-color 160ms cubic-bezier(.2, 0, 0, 1);
+}
+.product-shell .admissions-dashboard__button--primary {
+  color: var(--product-action-ink);
+  background: var(--product-action-bg);
+}
+.product-shell .admissions-dashboard__button--primary:hover {
+  background: var(--product-action-hover);
+}
+.product-shell .admissions-dashboard__button--secondary {
+  color: var(--product-text);
+  border-color: var(--product-line-strong, var(--product-line));
+  background: var(--product-surface);
+}
+.product-shell .admissions-dashboard__button--secondary:hover {
+  color: var(--product-brand-strong);
+  border-color: var(--product-brand-line);
+  background: var(--product-brand-soft);
+}
+.product-shell .admissions-dashboard :is(.admissions-dashboard__button, .admissions-dashboard__text-action) svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke-width: 1.5;
+}
+
+.product-shell .admissions-dashboard__command { display: grid; gap: 16px; }
+.product-shell .admissions-dashboard__next {
+  display: flex;
+  min-width: 0;
+  min-height: 248px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 32px;
+  color: var(--product-action-ink);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--product-action-bg);
+}
+.product-shell .admissions-dashboard__next-copy { min-width: 0; max-width: 760px; }
+.product-shell .admissions-dashboard__next-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--product-action-ink);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.product-shell .admissions-dashboard__next-meta time {
+  padding-left: 16px;
+  border-left: 1px solid rgb(255 255 255 / 40%);
+}
+.product-shell .admissions-dashboard__next h2 {
+  margin-top: 16px;
+  max-width: 32ch;
+  color: var(--product-action-ink);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.product-shell .admissions-dashboard__next p {
+  max-width: 72ch;
+  margin-top: 16px;
+  color: var(--product-action-ink);
+  font-size: 14px;
+  line-height: 24px;
+}
+.product-shell .admissions-dashboard__next > .admissions-dashboard__button { white-space: nowrap; }
+.product-shell .admissions-dashboard__next > .admissions-dashboard__button--primary {
+  color: var(--product-action-hover);
+  background: var(--product-action-ink);
+}
+.product-shell .admissions-dashboard__next > .admissions-dashboard__button--primary:hover {
+  color: var(--product-action-hover);
+  background: color-mix(in srgb, var(--product-action-ink) 92%, var(--product-action-bg));
+}
+.product-shell .admissions-dashboard__next > .admissions-dashboard__button:focus-visible {
+  outline-color: var(--product-action-ink);
+}
+.admissions-dashboard__next-side { display: flex; min-width: 208px; flex-direction: column; align-items: stretch; gap: 24px; --action-focus: #fff; }
+.admissions-dashboard__date-note { padding: 16px 20px; border: 1px solid rgb(255 255 255 / 24%); border-radius: 16px; background: rgb(255 255 255 / 9%); }
+.admissions-dashboard__date-note > span { font-size: 12px; font-weight: 500; }
+.admissions-dashboard__date-note > time { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
+.admissions-dashboard__date-note strong { color: var(--product-lime); font-size: 44px; font-weight: 650; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.admissions-dashboard__date-note > time > span { max-width: 84px; color: var(--product-action-ink); font-size: 13px; line-height: 1.4; }
+.product-shell .admissions-dashboard__next-meta { font-weight: 550; }
+.product-shell .admissions-dashboard__next-meta > span { padding: 4px 8px; color: var(--product-lime-ink); border-radius: 6px; background: var(--product-lime); }
+.product-shell .admissions-dashboard__next-meta time { padding-left: 0; border: 0; }
+@media (max-width: 767px) {
+  .admissions-dashboard__next-side { min-width: 0; width: 100%; flex-direction: column; gap: 20px; }
+  .admissions-dashboard__date-note { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 16px; }
+  .admissions-dashboard__date-note > time { margin: 0; }
+  .admissions-dashboard__date-note strong { font-size: 32px; }
+  .admissions-dashboard__date-note > span { max-width: 100px; }
+}
+
+.product-shell .admissions-dashboard__content,
+.product-shell .admissions-dashboard__features {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: stretch;
+  gap: 24px;
+}
+.product-shell .admissions-dashboard__panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--product-line);
+  border-radius: 16px;
+  background: var(--product-surface);
+}
+.product-shell .admissions-dashboard__panel h2 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+.product-shell .admissions-dashboard__eyebrow {
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.product-shell .admissions-dashboard__eyebrow + h2 { margin-top: 8px; }
+.product-shell .admissions-dashboard__panel-header {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.product-shell .admissions-dashboard__text-action {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--product-brand-strong);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: none;
+  transition: color 160ms cubic-bezier(.2, 0, 0, 1);
+}
+.product-shell .admissions-dashboard__text-action:hover { color: var(--product-brand); }
+.product-shell .admissions-dashboard__programme-list { margin-top: 24px; }
+.product-shell .admissions-dashboard__programme {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 168px);
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+  color: var(--product-text);
+  border: 0;
+  border-top: 1px solid var(--product-line);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  transition: background-color 160ms cubic-bezier(.2, 0, 0, 1);
+}
+.product-shell .admissions-dashboard__programme:hover { background: var(--product-brand-panel); }
+.product-shell .admissions-dashboard__programme-copy { min-width: 0; }
+.product-shell .admissions-dashboard__programme-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.product-shell .admissions-dashboard__programme-copy small {
+  display: block;
+  margin-top: 4px;
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.product-shell .admissions-dashboard__programme-meta {
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.product-shell .admissions-dashboard__empty {
+  padding: 24px 0;
+  border-top: 1px solid var(--product-line);
+  color: var(--product-muted);
+  font-size: 14px;
+  line-height: 24px;
+}
+.product-shell .admissions-dashboard__deadlines,
+.product-shell .admissions-dashboard__account {
+  display: flex;
+  min-height: 248px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.product-shell :is(.admissions-dashboard__deadlines, .admissions-dashboard__account) h2 + p,
+.product-shell .admissions-dashboard__atlas h2 + p {
+  margin-top: 16px;
+  color: var(--product-muted);
+  font-size: 14px;
+  line-height: 24px;
+}
+.product-shell .admissions-dashboard__atlas { padding: 32px; }
+.product-shell .admissions-dashboard__atlas h2 { max-width: 36ch; font-size: 24px; line-height: 32px; }
+.product-shell .admissions-dashboard__atlas h2 + p { max-width: 64ch; }
+.product-shell .admissions-dashboard__atlas-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 20px 0 24px;
+  padding: 0;
+  color: var(--product-muted);
+  font-size: 12px;
+  line-height: 20px;
+  list-style: none;
+}
+.product-shell .admissions-dashboard__atlas-sources li:not(:last-child) {
+  padding-right: 16px;
+  border-right: 1px solid var(--product-line);
+}
+.product-shell .admissions-dashboard__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+
+@media (max-width: 1100px) {
+  .product-shell .admissions-dashboard__next { align-items: flex-start; flex-direction: column; gap: 24px; }
+}
+@media (max-width: 900px) {
+  .product-shell .admissions-dashboard__content,
+  .product-shell .admissions-dashboard__features { grid-template-columns: minmax(0, 1fr); }
+  .product-shell .admissions-dashboard__deadlines,
+  .product-shell .admissions-dashboard__account { min-height: 0; }
+}
+@media (max-width: 640px) {
+  .product-shell .admissions-dashboard { gap: 24px; padding: 24px 20px; }
+  .product-shell .admissions-dashboard__intro { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .product-shell .admissions-dashboard__intro h1 { font-size: 36px; line-height: 40px; }
+  .product-shell .admissions-dashboard__next { min-height: 0; gap: 24px; padding: 24px; }
+  .product-shell .admissions-dashboard__next h2 { font-size: 28px; line-height: 34px; }
+  .product-shell .admissions-dashboard__panel,
+  .product-shell .admissions-dashboard__atlas { padding: 20px; }
+  .product-shell .admissions-dashboard__panel-header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .product-shell .admissions-dashboard__programme-list { margin-top: 16px; }
+  .product-shell .admissions-dashboard__programme { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .product-shell .admissions-dashboard__programme-meta { text-align: left; }
+  .product-shell .admissions-dashboard__atlas h2 { font-size: 24px; line-height: 32px; }
+  .product-shell .admissions-dashboard__atlas-sources { flex-direction: column; gap: 4px; }
+  .product-shell .admissions-dashboard__atlas-sources li:not(:last-child) { padding-right: 0; border-right: 0; }
+}
+@media (max-width: 360px) {
+  .product-shell .admissions-dashboard { padding-inline: 16px; }
+  .product-shell .admissions-dashboard__next { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-shell .admissions-dashboard :is(button, a) { transition: none; }
+}

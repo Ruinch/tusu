@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,7 +20,7 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  MessageSquareText,
   Target,
   Trash2,
   X,
@@ -46,22 +45,22 @@ const ADMISSION_FIELDS: AdmissionDataField[] = ['tuition', 'admission_requiremen
 const DAY_MS = 86_400_000;
 const STAGE6_COPY = {
   ru: {
-    code: 'ПЕРСОНАЛЬНЫЙ ПЛАН', mode: 'ЗАДАЧИ И СРОКИ', export: 'Экспорт в календарь',
-    visaTitle: 'Виза — после получения оффера', visaText: 'Визовый шаг уже включён в план. Финальный список документов проверяйте на сайте посольства: правила, финансовые суммы и сроки могут измениться.', visaFlow: ['Оффер', 'Финансы', 'Страховка', 'Запись'],
-    emptyTitle: 'Начните собирать свой маршрут', empty: 'Выберите программы в каталоге — план автоматически добавит проверку дедлайнов и требований. Или создайте первую личную задачу.', chooseProgrammes: 'Выбрать программы',
+    code: 'Персональный план', mode: 'Задачи и сроки', export: 'Экспорт в календарь',
+    visaTitle: 'Виза - после получения оффера', visaText: 'Визовый шаг уже включён в план. Финальный список документов проверяйте на сайте посольства: правила, финансовые суммы и сроки могут измениться.', visaFlow: ['Оффер', 'Финансы', 'Страховка', 'Запись'],
+    emptyTitle: 'Начните собирать свой маршрут', empty: 'Выберите программы в каталоге - план автоматически добавит проверку дедлайнов и требований. Или создайте первую личную задачу.', chooseProgrammes: 'Выбрать программы',
     verificationPending: 'Для выбранных программ пока нет проверенных дедлайнов целевого цикла. Задачи проверки официальных страниц уже добавлены в план.',
-    sourcesTitle: 'Маршруты по выбранным программам', sourcesText: 'У каждой программы — свой источник, статус проверки и связанные задачи. Неподтверждённые данные не выдаются за актуальные.',
+    sourcesTitle: 'Маршруты по выбранным программам', sourcesText: 'У каждой программы - свой источник, статус проверки и связанные задачи. Неподтверждённые данные не выдаются за актуальные.',
     cycle: (year: number) => `Цикл ${year}`, programmeTasks: (count: number) => `${count} ${count === 1 ? 'задача' : count > 1 && count < 5 ? 'задачи' : 'задач'} в плане`,
     trustStatus: { confirmed: 'Проверено', stale: 'Нужно обновить', unverified: 'Не подтверждено', pending_verification: 'Изменения проверяются', check_failed: 'Проверка не завершена' },
-    trustMessage: { confirmed: 'Источник, цикл и ключевые поля подтверждены.', stale: 'Срок повторной проверки прошёл — сверьте данные до подачи.', unverified: 'Нет датированной проверки: используйте значения только как ориентир.', pending_verification: 'Обнаружено изменение; старые данные нельзя считать актуальными.', check_failed: 'Источник не удалось проверить — запросите подтверждение у приёмной комиссии.' },
+    trustMessage: { confirmed: 'Источник, цикл и ключевые поля подтверждены.', stale: 'Срок повторной проверки прошёл - сверьте данные до подачи.', unverified: 'Нет датированной проверки: используйте значения только как ориентир.', pending_verification: 'Обнаружено изменение; старые данные нельзя считать актуальными.', check_failed: 'Источник не удалось проверить - запросите подтверждение у приёмной комиссии.' },
     dataCoverage: (count: number) => `${count} из ${ADMISSION_FIELDS.length} полей подтверждено`, checked: 'Последняя проверка', neverChecked: 'Ещё не проверено', nextCheck: 'Следующая проверка', checkNow: 'Проверить сейчас',
     fields: { tuition: 'Стоимость', admission_requirements: 'Требования', language_requirements: 'Язык', deadlines: 'Дедлайн', scholarships: 'Стипендии', living_costs: 'Проживание' },
     openSource: 'Открыть источник', reportIssue: 'Сообщить о неточности', showProgrammeTasks: 'Показать задачи',
-    reportSubject: (name: string) => `Неточность в данных о поступлении — ${name}`,
+    reportSubject: (name: string) => `Неточность в данных о поступлении - ${name}`,
     reportBody: (name: string, programme: string, sourceUrl: string) => `Здравствуйте.\n\nЯ заметил(а) возможную неточность в данных TYSU.\nВуз: ${name}\nПрограмма: ${programme}\nИсточник: ${sourceUrl}\n\nЧто именно нужно проверить:\n`,
     overview: 'Состояние плана', progress: 'Общий прогресс', completed: (done: number, total: number) => `${done} из ${total} задач выполнено`, remaining: 'Осталось', attention: 'В ближайшие 14 дней', tasks: (count: number) => `${count} ${count === 1 ? 'задача' : count > 1 && count < 5 ? 'задачи' : 'задач'}`,
     nextLabel: 'Следующий приоритет', nextText: 'Эта задача выбрана по сроку и приоритету.', viewInPlan: 'Показать в плане', markDone: 'Отметить выполненной', allDone: 'Маршрут пройден', allDoneText: 'Все задачи закрыты. Можно проверить завершённые пункты или добавить следующий личный шаг.', showCompleted: 'Посмотреть выполненные',
-    planTitle: 'План по кварталам', planText: 'Сроки, приоритеты и критерии готовности — в одной рабочей очереди.', showing: (visible: number, total: number) => `Показано ${visible} из ${total}`,
+    planTitle: 'План по кварталам', planText: 'Сроки, приоритеты и критерии готовности - в одной рабочей очереди.', showing: (visible: number, total: number) => `Показано ${visible} из ${total}`,
     status: 'Статус', statuses: { open: 'В работе', all: 'Все', completed: 'Выполнено' }, category: 'Категория',
     categories: { all: 'Все категории', exams: 'Экзамены', documents: 'Документы и эссе', finance: 'Финансы', activities: 'Активности' },
     priorities: { critical: 'Критический', important: 'Важный', recommended: 'Рекомендуемый' },
@@ -74,18 +73,18 @@ const STAGE6_COPY = {
     back: 'Назад к сравнению', forward: 'Перейти к главному действию', completionLabel: (title: string, completed: boolean) => completed ? `Вернуть «${title}» в работу` : `Отметить «${title}» выполненной`,
   },
   kk: {
-    code: 'ЖЕКЕ ЖОСПАР', mode: 'МІНДЕТТЕР МЕН МЕРЗІМДЕР', export: 'Күнтізбеге экспорттау',
-    visaTitle: 'Виза — оффер алғаннан кейін', visaText: 'Виза қадамы жоспарға енгізілді. Құжаттардың соңғы тізімін елшілік сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгеруі мүмкін.', visaFlow: ['Оффер', 'Қаржы', 'Сақтандыру', 'Жазылу'],
-    emptyTitle: 'Өз бағытыңызды құра бастаңыз', empty: 'Каталогтан бағдарламаларды таңдаңыз — жоспар мерзімдер мен талаптарды тексеру қадамдарын автоматты түрде қосады. Немесе алғашқы жеке міндетіңізді жасаңыз.', chooseProgrammes: 'Бағдарламаларды таңдау',
+    code: 'Жеке жоспар', mode: 'Міндеттер мен мерзімдер', export: 'Күнтізбеге экспорттау',
+    visaTitle: 'Виза - оффер алғаннан кейін', visaText: 'Виза қадамы жоспарға енгізілді. Құжаттардың соңғы тізімін елшілік сайтынан тексеріңіз: ережелер, қаржы сомасы және мерзімдер өзгеруі мүмкін.', visaFlow: ['Оффер', 'Қаржы', 'Сақтандыру', 'Жазылу'],
+    emptyTitle: 'Өз бағытыңызды құра бастаңыз', empty: 'Каталогтан бағдарламаларды таңдаңыз - жоспар мерзімдер мен талаптарды тексеру қадамдарын автоматты түрде қосады. Немесе алғашқы жеке міндетіңізді жасаңыз.', chooseProgrammes: 'Бағдарламаларды таңдау',
     verificationPending: 'Таңдалған бағдарламалардың мақсатты цикл мерзімдері әлі тексерілмеген. Ресми беттерді тексеру міндеттері жоспарға қосылды.',
     sourcesTitle: 'Таңдалған бағдарламалар бойынша бағыттар', sourcesText: 'Әр бағдарламаның өз дереккөзі, тексеру күйі және байланысты міндеттері бар. Расталмаған деректер өзекті деп көрсетілмейді.',
     cycle: (year: number) => `${year} циклі`, programmeTasks: (count: number) => `Жоспарда ${count} міндет`,
     trustStatus: { confirmed: 'Тексерілді', stale: 'Жаңарту керек', unverified: 'Расталмаған', pending_verification: 'Өзгерістер тексерілуде', check_failed: 'Тексеру аяқталмады' },
-    trustMessage: { confirmed: 'Дереккөз, цикл және негізгі өрістер расталды.', stale: 'Қайта тексеру мерзімі өтті — өтінімге дейін деректерді салыстырыңыз.', unverified: 'Күні көрсетілген тексеру жоқ: мәндерді тек бағдар ретінде пайдаланыңыз.', pending_verification: 'Өзгеріс анықталды; ескі деректерді өзекті деп санауға болмайды.', check_failed: 'Дереккөз тексерілмеді — қабылдау комиссиясынан растау алыңыз.' },
+    trustMessage: { confirmed: 'Дереккөз, цикл және негізгі өрістер расталды.', stale: 'Қайта тексеру мерзімі өтті - өтінімге дейін деректерді салыстырыңыз.', unverified: 'Күні көрсетілген тексеру жоқ: мәндерді тек бағдар ретінде пайдаланыңыз.', pending_verification: 'Өзгеріс анықталды; ескі деректерді өзекті деп санауға болмайды.', check_failed: 'Дереккөз тексерілмеді - қабылдау комиссиясынан растау алыңыз.' },
     dataCoverage: (count: number) => `${ADMISSION_FIELDS.length} өрістің ${count} расталды`, checked: 'Соңғы тексеру', neverChecked: 'Әлі тексерілмеген', nextCheck: 'Келесі тексеру', checkNow: 'Қазір тексеру',
     fields: { tuition: 'Оқу ақысы', admission_requirements: 'Талаптар', language_requirements: 'Тіл', deadlines: 'Мерзім', scholarships: 'Шәкіртақы', living_costs: 'Тұру' },
     openSource: 'Дереккөзді ашу', reportIssue: 'Қате ақпаратты хабарлау', showProgrammeTasks: 'Міндеттерді көрсету',
-    reportSubject: (name: string) => `Қабылдау деректеріндегі қате — ${name}`,
+    reportSubject: (name: string) => `Қабылдау деректеріндегі қате - ${name}`,
     reportBody: (name: string, programme: string, sourceUrl: string) => `Сәлеметсіз бе.\n\nTYSU деректерінде ықтимал қате байқадым.\nЖОО: ${name}\nБағдарлама: ${programme}\nДереккөз: ${sourceUrl}\n\nНені тексеру керек:\n`,
     overview: 'Жоспар күйі', progress: 'Жалпы прогресс', completed: (done: number, total: number) => `${total} міндеттің ${done} орындалды`, remaining: 'Қалды', attention: 'Келесі 14 күнде', tasks: (count: number) => `${count} міндет`,
     nextLabel: 'Келесі басымдық', nextText: 'Бұл міндет мерзімі мен басымдығына қарай таңдалды.', viewInPlan: 'Жоспарда көрсету', markDone: 'Орындалды деп белгілеу', allDone: 'Бағыт аяқталды', allDoneText: 'Барлық міндет жабылды. Орындалған тармақтарды тексеруге немесе келесі жеке қадамды қосуға болады.', showCompleted: 'Орындалғандарды көру',
@@ -102,8 +101,8 @@ const STAGE6_COPY = {
     back: 'Салыстыруға оралу', forward: 'Негізгі әрекетке өту', completionLabel: (title: string, completed: boolean) => completed ? `«${title}» міндетін қайта жұмысқа алу` : `«${title}» міндетін орындалды деп белгілеу`,
   },
   en: {
-    code: 'PERSONAL PLAN', mode: 'TASKS AND DEADLINES', export: 'Export to calendar',
-    visaTitle: 'Visa — start after your offer', visaText: 'The visa step is already in your plan. Check the embassy website for the final document list: rules, financial amounts and timelines can change.', visaFlow: ['Offer', 'Funds', 'Insurance', 'Appointment'],
+    code: 'Personal plan', mode: 'Tasks and deadlines', export: 'Export to calendar',
+    visaTitle: 'Visa - start after your offer', visaText: 'The visa step is already in your plan. Check the embassy website for the final document list: rules, financial amounts and timelines can change.', visaFlow: ['Offer', 'Funds', 'Insurance', 'Appointment'],
     emptyTitle: 'Start building your route', empty: 'Choose programmes from the catalogue and the plan will add deadline and requirement checks automatically. Or create your first personal task.', chooseProgrammes: 'Choose programmes',
     verificationPending: 'Target-cycle deadlines are not source-checked for the selected programmes yet. Tasks to verify the official pages are already in your plan.',
     sourcesTitle: 'Routes for your selected programmes', sourcesText: 'Each programme has its own source, verification status and linked tasks. Unverified data is never presented as current.',
@@ -113,7 +112,7 @@ const STAGE6_COPY = {
     dataCoverage: (count: number) => `${count} of ${ADMISSION_FIELDS.length} fields verified`, checked: 'Last checked', neverChecked: 'Not checked yet', nextCheck: 'Next check', checkNow: 'Check now',
     fields: { tuition: 'Tuition', admission_requirements: 'Requirements', language_requirements: 'Language', deadlines: 'Deadline', scholarships: 'Scholarships', living_costs: 'Living costs' },
     openSource: 'Open official source', reportIssue: 'Report incorrect information', showProgrammeTasks: 'Show tasks',
-    reportSubject: (name: string) => `Incorrect admission data — ${name}`,
+    reportSubject: (name: string) => `Incorrect admission data - ${name}`,
     reportBody: (name: string, programme: string, sourceUrl: string) => `Hello.\n\nI noticed a possible error in TYSU admission data.\nUniversity: ${name}\nProgramme: ${programme}\nSource: ${sourceUrl}\n\nWhat should be checked:\n`,
     overview: 'Plan snapshot', progress: 'Overall progress', completed: (done: number, total: number) => `${done} of ${total} tasks completed`, remaining: 'Remaining', attention: 'Next 14 days', tasks: (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`,
     nextLabel: 'Next priority', nextText: 'Selected from your route by deadline and priority.', viewInPlan: 'View in plan', markDone: 'Mark as done', allDone: 'Route complete', allDoneText: 'Every task is closed. Review completed items or add your next personal step.', showCompleted: 'View completed',
@@ -230,14 +229,8 @@ export const Stage6Roadmap: React.FC = () => {
     return () => window.cancelAnimationFrame(frame);
   }, [isTaskFormOpen, editingTaskId]);
 
-  const celebrate = (particleCount = 40) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    confetti({ particleCount, spread: 55, origin: { y: 0.72 } });
-  };
-
-  const handleToggle = (taskId: string, currentStatus: boolean) => {
+  const handleToggle = (taskId: string) => {
     toggleTaskCompletion(taskId);
-    if (!currentStatus) celebrate();
   };
 
   const openAiCoach = () => {
@@ -349,7 +342,7 @@ export const Stage6Roadmap: React.FC = () => {
           type="button"
           aria-pressed={task.isCompleted}
           aria-label={copy.completionLabel(task.title, task.isCompleted)}
-          onClick={() => handleToggle(task.id, task.isCompleted)}
+          onClick={() => handleToggle(task.id)}
           className="roadmap-task__check"
         >
           {task.isCompleted && <Check aria-hidden="true" />}
@@ -360,7 +353,7 @@ export const Stage6Roadmap: React.FC = () => {
             <div className="roadmap-task__tags">
               <span className={`roadmap-priority roadmap-priority--${task.priority}`}>{copy.priorities[task.priority]}</span>
               <span className="roadmap-category">{copy.categories[task.category]}</span>
-              {isPersonal && <span className="roadmap-personal"><Sparkles aria-hidden="true" />{copy.personal}</span>}
+              {isPersonal && <span className="roadmap-personal"><MessageSquareText aria-hidden="true" />{copy.personal}</span>}
             </div>
             <span className={`roadmap-due roadmap-due--${dueMeta.tone}`}>
               <CalendarDays aria-hidden="true" />
@@ -410,7 +403,7 @@ export const Stage6Roadmap: React.FC = () => {
   };
 
   return (
-    <div className="mobile-stage-shell roadmap-page">
+    <div className="workflow-page workflow-page--roadmap mobile-stage-shell roadmap-page">
       <header className="roadmap-header">
         <div className="roadmap-header__copy">
           <div className="roadmap-kicker"><span>{copy.code}</span><i aria-hidden="true" /><span>{copy.mode}</span></div>
@@ -485,6 +478,11 @@ export const Stage6Roadmap: React.FC = () => {
       ) : (
         <>
           {programmeBriefs.length > 0 && (
+            <details className="workflow-disclosure">
+              <summary>
+                <span>{language === 'kk' ? 'Бағдарламалар мен дереккөздер' : language === 'en' ? 'Programmes and sources' : 'Программы и источники'} · {programmeBriefs.length}</span>
+                <ChevronDown aria-hidden="true" />
+              </summary>
             <section className="roadmap-programmes" aria-labelledby="roadmap-programmes-title">
               <header className="roadmap-programmes__header">
                 <div>
@@ -572,6 +570,7 @@ export const Stage6Roadmap: React.FC = () => {
                 })}
               </div>
             </section>
+            </details>
           )}
 
           {applicationChecklists.length === 0 && verificationTasks.length > 0 && (
@@ -591,7 +590,7 @@ export const Stage6Roadmap: React.FC = () => {
                   <p>{nextAction.description || copy.nextText}</p>
                   <div className="roadmap-next-card__actions">
                     <button type="button" onClick={() => revealTask(nextAction.id)} className="roadmap-button roadmap-button--primary">{copy.viewInPlan}<ArrowRight aria-hidden="true" /></button>
-                    <button type="button" onClick={() => handleToggle(nextAction.id, false)} className="roadmap-button roadmap-button--ghost"><Check aria-hidden="true" />{copy.markDone}</button>
+                    <button type="button" onClick={() => handleToggle(nextAction.id)} className="roadmap-button roadmap-button--ghost"><Check aria-hidden="true" />{copy.markDone}</button>
                   </div>
                 </>
               ) : (
@@ -691,15 +690,15 @@ export const Stage6Roadmap: React.FC = () => {
 
           <div className={`roadmap-support-grid${needsVisa ? '' : ' roadmap-support-grid--single'}`}>
             <section className="roadmap-support-card roadmap-support-card--coach">
-              <div className="roadmap-support-card__icon"><Sparkles aria-hidden="true" /></div>
-              <div className="roadmap-support-card__body"><span>CHACH AI</span><h2>{copy.coachTitle}</h2><p>{copy.coachText}</p></div>
+              <div className="roadmap-support-card__icon"><MessageSquareText aria-hidden="true" /></div>
+              <div className="roadmap-support-card__body"><span>Chach</span><h2>{copy.coachTitle}</h2><p>{copy.coachText}</p></div>
               <button type="button" onClick={openAiCoach} className="roadmap-button roadmap-button--support">{copy.coachAction}<ArrowRight aria-hidden="true" /></button>
             </section>
 
             {needsVisa && (
               <section className="roadmap-support-card roadmap-support-card--visa">
                 <div className="roadmap-support-card__icon"><Plane aria-hidden="true" /></div>
-                <div className="roadmap-support-card__body"><span><ShieldCheck aria-hidden="true" />CHECKLIST</span><h2>{copy.visaTitle}</h2><p>{copy.visaText}</p></div>
+                <div className="roadmap-support-card__body"><span><ShieldCheck aria-hidden="true" />{copy.checklist}</span><h2>{copy.visaTitle}</h2><p>{copy.visaText}</p></div>
                 <div className="roadmap-visa-flow">
                   {copy.visaFlow.map((step, index) => <React.Fragment key={step}><span>{step}</span>{index < copy.visaFlow.length - 1 && <ChevronRight aria-hidden="true" />}</React.Fragment>)}
                 </div>

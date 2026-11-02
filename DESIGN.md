@@ -1,88 +1,86 @@
 # TYSU product design system
 
-TYSU is a trustworthy admissions workspace for students aged roughly 14–19. It should feel grown-up and credible without becoming corporate, cold, childish, or game-like.
+TYSU helps students in Kazakhstan choose an education route, compare programmes and prepare applications. Its interface makes the next decision understandable, with its evidence beside it.
 
-## Design direction
+## Direction
 
-- **Metaphor:** a clear navigation instrument for a complicated admissions route.
-- **Personality:** focused, optimistic, energetic, calm under pressure.
-- **Visual variance:** 6/10. Pages may have a distinct hero or signal, but controls stay familiar.
-- **Motion intensity:** 4/10. Movement explains a state change; it never competes with reading.
-- **Information density:** 6/10. Enough evidence for decisions, split into scannable layers.
+- **Product:** a personal admissions workspace for school and college students.
+- **Character:** confident, curious, human; the working screens remain clear and focused.
+- **World:** an admissions route sheet: profile, destinations, requirements, dates.
+- **Moments:** the campus poster on the landing page and the real next task in the workspace.
+- **Signature:** a numbered route with a fine connecting line, used for real sequences rather than as a background ornament.
 
-## Colour
+The existing TYSU mark and cobalt remain. The platform font stack supports Russian, Kazakh and English without an external font request.
 
-- Canvas: cool near-white `#F4F7FC`; dark canvas `#07111F`.
-- Surface: white; dark surface `#0D1929`.
-- Ink: deep slate `#101828`; dark ink `#F4F7FB`.
-- Muted text: `#66758A`; dark muted `#A5B5C9`.
-- Brand: cobalt `#1267E8`; strong cobalt `#084EB9`.
-- Energy accent: cyan is allowed only inside brand gradients and small progress signals. It is not a second button colour.
-- Semantic colours are reserved for verified success, caution, and error states.
+## Shared foundation
 
-Contrast must meet WCAG AA. Never use colour as the only state indicator.
+The only colour authority is src/index.css. Components use --product-* tokens. Feature styles may alias those tokens, but do not introduce another material palette.
+
+Light: canvas #F3F8FF, surface #FFFFFF, muted surface #EDF4FE, ink #152D50, secondary #536985, muted #64768D. Brand blue #2365ED and accessible blue ink #1A50BC connect the interface to the logo. Icy blue #E7F2FF marks selected controls; #EDF6FF anchors supporting panels.
+
+Dark: canvas #101D32, surface #192A43, raised #294466, ink #EDF5FF, secondary #AFC1D8, muted #9EB1CB. The brand becomes #80B9FF with #ADCEFF for blue text; selected surfaces use #1D3654.
+
+A primary control uses #245FE6 with white text in both themes, and #1949C5 on hover. Lime #D9F56D with #223710 ink marks the main invitation, the arrow key in shared actions and small selection details. Lime is not a success signal. Supporting cards remain white or their dark-theme equivalent. Semantic colours keep their textual labels and real success, caution and error meanings. Source uncertainty stays visible.
 
 ## Typography
 
-- Use the platform UI stack (`system-ui`, Segoe UI, SF Pro) for speed and native clarity.
-- Display headings: 700–760 weight, tight tracking, balanced wrapping.
-- Body copy: 14–16 px, 1.55–1.7 line height, `text-wrap: pretty`.
-- Supporting text never drops below 12 px on mobile.
-- Use tabular numerals for scores, dates, deadlines, and progress.
-- Monospace is limited to real codes and identifiers, not section decoration.
+- Interface: system-ui, Segoe UI and platform fallbacks.
+- Working page title: 28–32px, weight 500; phone 26–28px.
+- Section title: 20–24px, weight 500.
+- Body: 14–16px; supporting text: at least 12px.
+- Landing title: 38-92px, weight 750, two lines, white and icy blue on the brand-blue poster.
+- Use sentence case and normal tracking on small text.
+- Numbers use tabular figures. Monospace is reserved for codes.
 
-## Spacing and shape
+## Geometry
 
-- Base grid: 4 px; common rhythm: 8 / 12 / 16 / 24 / 32 / 48.
-- Main desktop content width: 1280 px; reading width: 720–800 px.
-- Panel radius: 18 px; card radius: 14 px; control radius: 11 px.
-- A child surface must have a smaller radius than its parent.
-- Pills are only for compact filters, status, and tags—not generic containers.
+- 4px base grid; related content 8–16px, groups 24px, sections 32–48px.
+- Desktop outer width 1280px with 32px gutters; mobile gutters 16px.
+- Working panels radius 16px, cards and controls 12px. Shared actions use 16px corners around a 36px arrow key; the landing uses larger 24-32px fields.
+- Working surfaces use a fine border or a tone step. Action buttons have restrained tactile depth. The paper route preview has a physical overlap and soft shadow.
+- Floating menus and dialogs have a stronger elevation shadow.
+- Avoid nested card frames when a divider or section spacing works.
 
-## Surfaces and elevation
+## Navigation and interaction
 
-- Borders create structure; shadows indicate real elevation only.
-- Default panel: one subtle border plus a low cool shadow.
-- Raised sheets and menus: stronger soft shadow and opaque surface.
-- Avoid stacked glass, heavy blur, glow, and multiple framed layers.
-- Every screen needs one clear visual anchor; secondary cards must recede.
+Four stable areas: Overview, Profile, Choice, Plan. Secondary pages remain in their existing groups. Atlas, Compass and document tools keep their entry points.
 
-## Navigation
+On phones the four areas form a bottom dock. Contextual tabs remain above the page; page actions stay in the document, and content reserves dock/safe-area space.
 
-- Desktop uses four stable product areas: Overview, Profile, Choice, Plan.
-- Mobile uses the same four areas in a bottom dock and a small contextual switcher above content.
-- Active state combines colour, a surface change, and a position/indicator cue.
-- Mobile touch targets are at least 44×44 px and safe areas are respected.
+Interactive touch targets are at least 44px. Inputs have labels; dialogs have accessible names. Keep the shared modal focus, history and scroll-lock behaviour.
 
-## Motion
+Hover changes colour or surface over 160ms. An action presses to scale .96 and its arrow moves one pixel. Controls never combine two scale effects. Loading animations indicate actual work. The landing has a short masked title entrance. Reduced motion keeps all content visible and removes press travel.
 
-- Route/page transitions: 320–440 ms, `power2.out`, opacity plus 8–14 px vertical transform only.
-- Hover/press feedback: 140–180 ms; press may scale to 0.98.
-- Repeated ambient motion must be faint, slow, and pause under reduced motion.
-- Never animate layout properties such as width, height, top, or left.
-- `prefers-reduced-motion` must result in a complete, immediately visible interface.
+## Content preservation
 
-## Mobile rules
+Keep all existing routes, calculations, stored profiles, source and licence details, admission uncertainty, local tasks, exports and RU/KK/EN translations. A fit index is never an admission probability. No invented customers, totals, results or features.
 
-- Design for 320, 360, 390, and 430 px widths before treating mobile as complete.
-- Keep one scroll owner per screen/modal.
-- A viewport should expose the current context, the next useful action, and no more than two competing primary actions.
-- Long forms use clear grouped sections, horizontal section shortcuts, and full-width choices.
-- Bottom navigation floats within the safe area; page content reserves its full height.
+Each view answers one concrete question first: where to start; what is known about the profile; what needs attention; which programmes fit; how options differ; what the next task is.
 
-## Voice
+## Verification
 
-- Speak to the student directly, plainly, and respectfully.
-- Prefer a useful next action over motivational filler.
-- Explain uncertainty honestly; fit indexes are not admission probabilities.
-- Avoid bureaucratic wording, childish rewards, and false urgency.
+Build and existing domain tests; browser checks across desktop, tablet and phone widths, both themes, language switching, all seven stages, Atlas, Compass and overlays.
 
-## Do / do not
+The redesign follows the Unslop workflow by Damir Sokolovsky, [heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0. The existing four-area navigation remains. The user requested brand blue, then a more engaging direction for young applicants.
 
-Do use a strong route/progress cue, one cobalt action, real source status, concise cards, visible focus, and restrained responsive motion.
+## Landing: campus poster
 
-Do not use rainbow accents, gratuitous gradients, excessive eyebrows, fake dashboards, tiny helper text, constant animation, giant rounded rectangles, or identical cards at every hierarchy level.
+Design-taste direction: Loud and flat, seed 1017393498, brand palette and type retained. One blue poster with a human campus scene leads; the four actual route steps form a single band below it. The direction's duration-weighted bar becomes equal route stages because TYSU does not promise task durations. The proposed eight-row board becomes the actual two-tool Compass section; no extra tools or rows are invented. No stock Water-set photographs are used.
 
-## Token contract
+Subject inventory: TYSU's original blue cube mark; applicants in Kazakhstan; school and college routes; Kazakhstan and international applications; the user's study year; academic results and exam combinations; verified programme requirements; a four-stage personal route; Atlas campus material; Compass behaviour and career-interest questionnaires; personal application tasks.
 
-Components consume `--product-*` tokens. Feature-local tokens may exist only as aliases to them and must not introduce a separate palette. Supporting text is never smaller than 12 px on mobile, touch targets are at least 44×44 px, and reduced motion removes transition transforms. Visual work must preserve routes, calculations, stored profile data, accessibility, and RU/KK/EN expansion.
+Idea: the applicant's own choices become the navigation of their admissions story. The live element lets a visitor choose interests, a place to study or an application plan, shows what that path involves, and opens the corresponding real tool. The selection is local component state; it does not change a saved profile.
+
+The campus image is a generated campaign scene, not a photograph of TYSU users or a named institution. No customer count, outcome, testimonial or admissions claim is inferred from it. Source, prompt and asset details are recorded in src/assets/tysu-campus-life.md.
+
+The page uses the real route steps and real Compass counts. The main CTA opens the existing profile form; the secondary CTA opens Atlas. RU, KK and EN are maintained. Working screens keep the same calculations and stored data.
+
+## Fresh detail system
+
+The user chose blue, icy blue and a little lime. The large hero now includes a study-route preview, a small paper card of real input categories, the actual study year and a compact route sequence. University/college preview choices remain local and change the illustration only. They do not write a profile. The dashboard date note formats the real next task's personal planning date and does not claim an official external deadline.
+
+ActionButton supplies one consistent arrow-key detail for landing, Compass and the next-task action. Other existing primary actions use the same colour, weight, stroke and press tokens. Header tools, language choices, workspace tabs, selected form options and radio answers have distinct active states. Input focus wins over input hover. Disabled controls do not respond to hover or press.
+
+The legacy utility bridge matches complete base class tokens or anchored opacity variants. A hover token is resolved only during hover. Decorative icon tiles and chat messages no longer inherit the primary action fill. This distinction must survive further styling changes.
+
+Use ordinary hyphens or rephrase sentences instead of using em dashes in interface copy.

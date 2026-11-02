@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { ChevronDown, RefreshCw } from 'lucide-react';
 import { StageNumber, useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -48,7 +48,7 @@ export const StageInsightRibbon: React.FC<StageInsightRibbonProps> = ({ stage })
           tipButton: 'Басқа кеңес',
           tips: {
             profile: ['Алдымен шешімге шынымен әсер ететін деректерді толтырыңыз: бағыт, география және емтихан.', 'Спорт, музыка, жобалар мен волонтёрлікті тек атаумен емес, рөліңіз және нәтижеңізбен сипаттаңыз.'],
-            diagnostic: ['Дайындық индексі — түсу ықтималдығы емес; ол маршруттағы жабық және ашық тармақтарды көрсетеді.', 'Бір уақытта барлық әлсіз тұсты емес, келесі таңдауға кедергі болып тұрған бір белгісіздікті жабыңыз.'],
+            diagnostic: ['Дайындық индексі - түсу ықтималдығы емес; ол маршруттағы жабық және ашық тармақтарды көрсетеді.', 'Бір уақытта барлық әлсіз тұсты емес, келесі таңдауға кедергі болып тұрған бір белгісіздікті жабыңыз.'],
             recommendations: ['Салыстыруға ұқсас үш нұсқаны емес, бір негізгі, бір амбициялы және бір резервтік бағытты қосыңыз.', 'Жоғары сәйкестік ресми талаптарды алмастырмайды: карточкадағы дереккөз мәртебесін тексеріңіз.'],
             compare: ['Алдымен екі басымдықты бекітіңіз: мысалы, қаржыландыру мен бағдарлама мазмұны.', 'Айырмашылық аз болса, шешімді атаумен емес, оқу форматы мен тексерілген шығындармен жасаңыз.'],
             roadmap: ['Әр міндеттің нәтижесі көрінетін болсын: файл, балл, жіберілген өтінім немесе расталған жауап.', 'Ресми дедлайнды қозғамаңыз; өзіңіздің ертерек бақылау күніңізді бөлек жоспарлаңыз.'],
@@ -66,7 +66,7 @@ export const StageInsightRibbon: React.FC<StageInsightRibbonProps> = ({ stage })
               profile: ['Start with facts that change the route: direction, geography and exams.', 'Describe sport, music, projects and volunteering through your role and result, not just a title.'],
               diagnostic: ['The readiness index is not an admission probability; it shows what is settled and what is still open.', 'Do not fix every weakness at once. Close the one unknown that blocks the next decision.'],
               recommendations: ['Compare a main, ambitious and fallback route instead of three nearly identical options.', 'A high fit score never replaces official requirements; check each card’s source status.'],
-              compare: ['Lock two priorities first — for example funding and programme substance.', 'When options look similar, compare learning format and verified cost rather than brand names.'],
+              compare: ['Lock two priorities first - for example funding and programme substance.', 'When options look similar, compare learning format and verified cost rather than brand names.'],
               roadmap: ['Give every task a visible output: a file, score, submitted form or confirmed answer.', 'Keep official deadlines fixed and plan a separate earlier personal checkpoint.'],
             },
           }
@@ -79,10 +79,10 @@ export const StageInsightRibbon: React.FC<StageInsightRibbonProps> = ({ stage })
             tipButton: 'Другая подсказка',
             tips: {
               profile: ['Сначала заполните то, что реально меняет маршрут: направление, географию и экзамены.', 'Спорт, музыку, проекты и волонтёрство описывайте через свою роль и результат, а не только названием.'],
-              diagnostic: ['Индекс готовности — не вероятность поступления: он показывает, что в маршруте уже закрыто, а что ещё нет.', 'Не пытайтесь исправить всё сразу — закройте одну неизвестную, которая мешает следующему решению.'],
-              recommendations: ['Добавьте в сравнение не три похожих варианта, а основной, амбициозный и запасной маршрут.', 'Высокий индекс соответствия не заменяет официальные требования — проверяйте статус источника в карточке.'],
-              compare: ['Сначала зафиксируйте два приоритета — например, финансирование и содержание программы.', 'Если варианты похожи, сравнивайте формат обучения и проверенную стоимость, а не только названия вузов.'],
-              roadmap: ['У каждой задачи должен быть видимый результат: файл, балл, отправленная заявка или подтверждённый ответ.', 'Официальный дедлайн не двигайте — планируйте отдельную, более раннюю личную контрольную дату.'],
+              diagnostic: ['Индекс готовности - не вероятность поступления: он показывает, что в маршруте уже закрыто, а что ещё нет.', 'Не пытайтесь исправить всё сразу - закройте одну неизвестную, которая мешает следующему решению.'],
+              recommendations: ['Добавьте в сравнение не три похожих варианта, а основной, амбициозный и запасной маршрут.', 'Высокий индекс соответствия не заменяет официальные требования - проверяйте статус источника в карточке.'],
+              compare: ['Сначала зафиксируйте два приоритета - например, финансирование и содержание программы.', 'Если варианты похожи, сравнивайте формат обучения и проверенную стоимость, а не только названия вузов.'],
+              roadmap: ['У каждой задачи должен быть видимый результат: файл, балл, отправленная заявка или подтверждённый ответ.', 'Официальный дедлайн не двигайте - планируйте отдельную, более раннюю личную контрольную дату.'],
             },
           };
 
@@ -109,9 +109,9 @@ export const StageInsightRibbon: React.FC<StageInsightRibbonProps> = ({ stage })
         description: missing.length ? `${common.next}: ${missing.slice(0, 2).join(', ')}.` : common.compareReady,
         metric: `${score}%`, metricLabel: common.filled,
         signals: [
-          { label: common.fields[0], value: profile.fields.length ? `${profile.fields.length}` : '—', strength: profile.fields.length ? 100 : 18 },
-          { label: common.fields[2], value: examsReady ? '✓' : '—', strength: examsReady ? 100 : 18 },
-          { label: common.fields[3], value: achievementsReady ? '✓' : '—', strength: achievementsReady ? 100 : 18 },
+          { label: common.fields[0], value: profile.fields.length ? `${profile.fields.length}` : '-', strength: profile.fields.length ? 100 : 18 },
+          { label: common.fields[2], value: examsReady ? '✓' : '-', strength: examsReady ? 100 : 18 },
+          { label: common.fields[3], value: achievementsReady ? '✓' : '-', strength: achievementsReady ? 100 : 18 },
         ],
         tips: common.tips.profile,
       };
@@ -213,34 +213,22 @@ export const StageInsightRibbon: React.FC<StageInsightRibbonProps> = ({ stage })
   const currentTip = insight.tips[tipIndex % insight.tips.length];
 
   return (
-    <section className="stage-insight" data-stage={stage} aria-label={insight.eyebrow}>
-      <div className="stage-insight__meter" aria-hidden="true">
-        <span>{insight.metric}</span>
-        <small>{insight.metricLabel}</small>
-        <i />
-      </div>
-
-      <div className="stage-insight__main">
-        <div className="stage-insight__eyebrow"><Sparkles aria-hidden="true" />{insight.eyebrow}</div>
-        <h2>{insight.title}</h2>
-        <p>{insight.description}</p>
-        {insight.signals.length > 0 && <div className="stage-insight__signals">
-          {insight.signals.map(signal => (
-            <div key={signal.label} className="stage-insight__signal">
-              <span><b>{signal.label}</b><strong>{signal.value}</strong></span>
-              <i><em style={{ width: `${Math.max(6, signal.strength)}%` }} /></i>
-            </div>
-          ))}
-        </div>}
-      </div>
-
-      <aside className="stage-insight__tip" key={`${stage}-${tipIndex}`}>
-        <span>{currentTip}</span>
+    <section className="route-guidance" data-stage={stage} aria-label={language === 'kk' ? 'Маршрут бойынша кеңес' : language === 'en' ? 'Route guidance' : 'Подсказка по маршруту'}>
+      <div className="route-guidance__tip">
+        <p>{currentTip}</p>
         <button type="button" onClick={() => setTipState({ stage, index: (tipIndex + 1) % insight.tips.length })}>
           <RefreshCw aria-hidden="true" />
           <span>{language === 'kk' ? 'Басқа кеңес' : language === 'en' ? 'Another tip' : 'Другая подсказка'}</span>
         </button>
-      </aside>
+      </div>
+      <details className="route-guidance__details">
+        <summary><span>{language === 'kk' ? 'Маршрут күйі' : language === 'en' ? 'Route summary' : 'Сводка маршрута'}</span><ChevronDown aria-hidden="true" /></summary>
+        <div className="route-guidance__summary">
+          <strong>{insight.metric} <span>{insight.metricLabel}</span></strong>
+          <p>{insight.description}</p>
+          <dl>{insight.signals.map(signal => <div key={signal.label}><dt>{signal.label}</dt><dd>{signal.value}</dd></div>)}</dl>
+        </div>
+      </details>
     </section>
   );
 };

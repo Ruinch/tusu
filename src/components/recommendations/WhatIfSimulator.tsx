@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Gauge, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Gauge, RotateCcw, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import type { AppLanguage } from '../../context/LanguageContext';
 import type { BudgetTier, ScoredRecommendation, UserProfile } from '../../types';
 import { isSourceCheckedForTargetCycle } from '../../utils/catalogEvidence';
@@ -17,9 +17,9 @@ interface WhatIfSimulatorProps {
 
 const COPY = {
   ru: {
-    eyebrow: 'СЦЕНАРИЙ · ПЛАНИРОВАНИЕ ПО ПРАВИЛАМ',
+    eyebrow: 'Сценарий · планирование по правилам',
     title: 'Что изменится, если…',
-    description: 'Меняйте личные параметры: готовность пересчитается сразу, а выводы по программам — только по проверенным данным.',
+    description: 'Меняйте личные параметры: готовность пересчитается сразу, а выводы по программам - только по проверенным данным.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Проекты / волонтёрство',
     notSet: 'Не указан', no: 'Нет', yes: 'Есть', reset: 'Сбросить сценарий',
     budgetOptions: { grant_only: 'Только полное финансирование', low_5k: 'До $5 000 в год', mid_15k: 'До $15 000 в год', high_30k_plus: '$30 000+ в год' },
@@ -48,7 +48,7 @@ const COPY = {
     disclaimer: 'Симулятор разделяет личную готовность и факты конкретных программ. Он не показывает вероятность поступления и не подменяет неизвестные требования предположениями.',
   },
   kk: {
-    eyebrow: 'СЦЕНАРИЙ · ЕРЕЖЕ БОЙЫНША ЖОСПАРЛАУ',
+    eyebrow: 'Сценарий · ереже бойынша жоспарлау',
     title: 'Егер… не өзгереді?',
     description: 'Жеке параметрлерді өзгертіңіз: дайындық бірден есептеледі, ал бағдарлама қорытындылары тек тексерілген деректермен көрсетіледі.',
     ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', budget: 'Бюджет', olympiad: 'Олимпиада', projects: 'Жобалар / волонтёрлік',
@@ -59,7 +59,7 @@ const COPY = {
     unchanged: 'Кемінде бір көрсеткішті өзгертіңіз. Университет талаптары жүктелмесе де, барлық өріс қолжетімді.',
     cycleNotice: (year: number, fields: string) => `Өрістер белсенді, бірақ ${year} циклі үшін мына деректер әлі тексерілмеген: ${fields}. Олар жеке жоспарға әсер етеді, алайда жүйе бағдарлама талаптарын немесе құнын болжамайды.`,
     readinessTitle: 'Жеке дайындық',
-    readinessDescription: 'Бұл — жоспарлауға арналған ішкі бағдар, түсу ықтималдығы немесе өту балы емес.',
+    readinessDescription: 'Бұл - жоспарлауға арналған ішкі бағдар, түсу ықтималдығы немесе өту балы емес.',
     changedParameters: 'Сіз өзгерткен параметрлер',
     readinessUnchanged: 'Дайындық индексі өзгермеді: параметр сценарийде ескерілді, бірақ қолданыстағы ереже бойынша қорытынды индекске әсер етпейді.',
     readinessUp: (delta: number) => `Ішкі чек-лист бойынша дайындық ${delta} ұпайға өсті.`,
@@ -79,7 +79,7 @@ const COPY = {
     disclaimer: 'Симулятор жеке дайындық пен нақты бағдарлама деректерін бөлек көрсетеді. Ол түсу ықтималдығын есептемейді және белгісіз талаптарды болжаммен алмастырмайды.',
   },
   en: {
-    eyebrow: 'SCENARIO · RULE-BASED PLANNING',
+    eyebrow: 'Scenario · rule-based planning',
     title: 'What changes if…',
     description: 'Change personal inputs to update readiness now; programme conclusions appear only when the underlying data is verified.',
     ielts: 'IELTS', sat: 'SAT', ent: 'UNT', budget: 'Budget', olympiad: 'Olympiad', projects: 'Projects / volunteering',
@@ -224,7 +224,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
   };
 
   const numericInput = (key: NumericScenarioKey, label: string, min: number, max: number, step: number) => (
-    <label className="space-y-1.5 text-xs text-zinc-400">
+    <label className="space-y-1.5 text-sm text-zinc-400">
       <span>{label}</span>
       <input
         type="number"
@@ -241,21 +241,21 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
   );
 
   return (
-    <section className="theme-accent-panel overflow-hidden rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/30 via-zinc-900/70 to-zinc-950">
+    <section className="workflow-simulator theme-accent-panel overflow-hidden rounded-2xl border border-emerald-900/60 bg-zinc-900/40">
       <div className="border-b border-zinc-800/80 p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <div className="mb-2 flex items-center gap-2 font-mono text-[10px] tracking-wider text-emerald-400"><Sparkles className="h-3.5 w-3.5" />{copy.eyebrow}</div>
-            <h2 className="text-xl font-bold text-white">{copy.title}</h2>
+            <div className="mb-2 flex items-center gap-2 tabular-nums text-xs  text-emerald-400"><SlidersHorizontal className="h-3.5 w-3.5" />{copy.eyebrow}</div>
+            <h2 className="text-xl font-semibold text-white">{copy.title}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-400">{copy.description}</p>
           </div>
-          <button type="button" onClick={() => setScenarioState({ baselineKey, value: baseline })} disabled={!changed} className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={() => setScenarioState({ baselineKey, value: baseline })} disabled={!changed} className="flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
             <RotateCcw className="h-3.5 w-3.5" />{copy.reset}
           </button>
         </div>
 
         {missingEvidence.length > 0 && (
-          <div role="note" className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/25 px-3.5 py-3 text-xs leading-relaxed text-amber-200">
+          <div role="note" className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/25 px-3.5 py-3 text-sm leading-relaxed text-amber-200">
             {copy.cycleNotice(profile.targetYear, missingEvidence.join(', '))}
           </div>
         )}
@@ -264,19 +264,19 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
           {numericInput('ielts', copy.ielts, 0, 9, 0.5)}
           {numericInput('sat', copy.sat, 400, 1600, 10)}
           {numericInput('ent', copy.ent, 0, 140, 1)}
-          <label className="space-y-1.5 text-xs text-zinc-400">
+          <label className="space-y-1.5 text-sm text-zinc-400">
             <span>{copy.budget}</span>
             <select value={scenario.budget} onChange={event => updateScenario(current => ({ ...current, budget: event.target.value as BudgetTier }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               {(Object.keys(copy.budgetOptions) as BudgetTier[]).map(option => <option key={option} value={option}>{copy.budgetOptions[option]}</option>)}
             </select>
           </label>
-          <label className="space-y-1.5 text-xs text-zinc-400">
+          <label className="space-y-1.5 text-sm text-zinc-400">
             <span>{copy.olympiad}</span>
             <select value={scenario.olympiadLevel} onChange={event => updateScenario(current => ({ ...current, olympiadLevel: event.target.value as UserProfile['olympiadLevel'] }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               {(Object.keys(copy.olympiadOptions) as UserProfile['olympiadLevel'][]).map(option => <option key={option} value={option}>{copy.olympiadOptions[option]}</option>)}
             </select>
           </label>
-          <label className="space-y-1.5 text-xs text-zinc-400">
+          <label className="space-y-1.5 text-sm text-zinc-400">
             <span>{copy.projects}</span>
             <select value={scenario.hasVolunteeringOrProjects ? 'yes' : 'no'} onChange={event => updateScenario(current => ({ ...current, hasVolunteeringOrProjects: event.target.value === 'yes' }))} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-600">
               <option value="no">{copy.no}</option><option value="yes">{copy.yes}</option>
@@ -294,17 +294,17 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
               <Gauge className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold text-zinc-100">{copy.readinessTitle}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-500">{copy.readinessDescription}</p>
-                <div className="mt-3 flex items-center gap-2 font-mono text-lg font-bold text-white">
+                <p className="mt-1 text-sm leading-relaxed text-zinc-500">{copy.readinessDescription}</p>
+                <div className="mt-3 flex items-center gap-2 tabular-nums text-lg font-semibold text-white">
                   <span>{currentReadiness}</span><ArrowRight className="h-4 w-4 text-zinc-500" /><span className={readinessDelta > 0 ? 'text-emerald-400' : readinessDelta < 0 ? 'text-amber-400' : 'text-zinc-200'}>{scenarioReadiness}</span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-300">{readinessDelta > 0 ? copy.readinessUp(readinessDelta) : readinessDelta < 0 ? copy.readinessDown(Math.abs(readinessDelta)) : copy.readinessUnchanged}</p>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-300">{readinessDelta > 0 ? copy.readinessUp(readinessDelta) : readinessDelta < 0 ? copy.readinessDown(Math.abs(readinessDelta)) : copy.readinessUnchanged}</p>
               </div>
             </div>
-            <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{copy.changedParameters}</h4>
+            <h4 className="mt-5 text-sm font-semibold   text-zinc-500">{copy.changedParameters}</h4>
             <div className="mt-2 space-y-2">
               {changedParameters.map(item => (
-                <div key={item.label} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-xs">
+                <div key={item.label} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-sm">
                   <span className="text-zinc-400">{item.label}</span>
                   <span className="flex items-center gap-1.5 text-right text-zinc-200"><span>{item.before}</span><ArrowRight className="h-3 w-3 text-zinc-600" /><span>{item.after}</span></span>
                 </div>
@@ -317,16 +317,16 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold text-zinc-100">{copy.programmeTitle}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-400">{evidenceAvailability.checked.length === 0 ? copy.withheld(profile.targetYear) : copy.verified(evidenceAvailability.checked.length)}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{evidenceAvailability.checked.length === 0 ? copy.withheld(profile.targetYear) : copy.verified(evidenceAvailability.checked.length)}</p>
               </div>
             </div>
 
             {evidenceAvailability.checked.length > 0 && (
               <div className="mt-4 space-y-2">
-                {programmeChanges.length === 0 ? <p className="text-xs leading-relaxed text-zinc-400">{copy.noProgrammeChanges}</p> : programmeChanges.map(item => (
+                {programmeChanges.length === 0 ? <p className="text-sm leading-relaxed text-zinc-400">{copy.noProgrammeChanges}</p> : programmeChanges.map(item => (
                   <div key={item.id} className="rounded-lg border border-zinc-800 px-3 py-2">
                     <div className="truncate text-sm font-medium text-zinc-100">{item.name}</div>
-                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500"><span>{copy.fitIndex}: {item.before}</span><ArrowRight className="h-3 w-3" /><span className={item.after > item.before ? 'text-emerald-400' : 'text-amber-400'}>{item.after}</span></div>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500"><span>{copy.fitIndex}: {item.before}</span><ArrowRight className="h-3 w-3" /><span className={item.after > item.before ? 'text-emerald-400' : 'text-amber-400'}>{item.after}</span></div>
                   </div>
                 ))}
               </div>
@@ -334,8 +334,8 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
 
             {verificationItems.length > 0 && (
               <div className="mt-5 border-t border-zinc-800 pt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{copy.verifyTitle}</h4>
-                <ul className="mt-2 space-y-2 text-xs leading-relaxed text-zinc-300">
+                <h4 className="text-sm font-semibold   text-zinc-500">{copy.verifyTitle}</h4>
+                <ul className="mt-2 space-y-2 text-sm leading-relaxed text-zinc-300">
                   {verificationItems.map(item => <li key={item} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />{item}</li>)}
                 </ul>
               </div>
@@ -344,7 +344,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ profile, recom
         </div>
       )}
 
-      <div className="border-t border-zinc-800/80 bg-zinc-950/40 px-5 py-3 text-[11px] leading-relaxed text-zinc-500 sm:px-6">{copy.disclaimer}</div>
+      <div className="border-t border-zinc-800/80 bg-zinc-950/40 px-5 py-3 text-xs leading-relaxed text-zinc-500 sm:px-6">{copy.disclaimer}</div>
     </section>
   );
 };

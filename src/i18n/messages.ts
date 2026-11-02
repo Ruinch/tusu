@@ -33,7 +33,7 @@ const ru = {
   buildRoute: 'Построить маршрут',
   routeLead: 'Спланируй поступление',
   routeAccent: 'от выбора до подачи',
-  routeDescription: 'Профиль, варианты, сравнение, дедлайны и личный план — в одном рабочем пространстве.',
+  routeDescription: 'Профиль, варианты, сравнение, дедлайны и личный план - в одном рабочем пространстве.',
   profileTitle: 'Параметры абитуриента и академические цели',
   profileDescription: 'Изменение каждого параметра напрямую влияет на матрицу соответствия и пошаговый роадмап.',
   whereApply: 'Где вы планируете поступать?',
@@ -58,7 +58,7 @@ const ru = {
   applicantName: 'Имя абитуриента',
   currentGrade: 'Текущий класс / Статус',
   startYear: 'Год начала учебы в вузе',
-  scopeDescription: 'Этот выбор разделяет логику: Казахстан использует ЕНТ и конкурс грантов, а зарубежные заявки — язык, академический профиль и правила конкретного вуза.',
+  scopeDescription: 'Этот выбор разделяет логику: Казахстан использует ЕНТ и конкурс грантов, а зарубежные заявки - язык, академический профиль и правила конкретного вуза.',
   scopeKz: 'ЕНТ, группы программ, государственный грант, контракт и внутренние экзамены вузов',
   scopeAbroad: 'IELTS / TOEFL, SAT только при необходимости, документы, виза и правила каждой страны',
   scopeBoth: 'Два независимых набора задач: ЕНТ для РК и международная заявка для выбранных стран',
@@ -102,7 +102,7 @@ const ru = {
   support: 'Поддержка',
   verifiedRules: 'Каталог: планировочные записи со ссылками для проверки',
   scoringEngine: 'Система оценки на правилах с AI-пояснениями',
-  pageTitle: 'TYSU — Умный маршрут образования и поступления',
+  pageTitle: 'TYSU - Умный маршрут образования и поступления',
   pageDescription: 'TYSU помогает выбрать маршрут после школы или колледжа, сравнить варианты и собрать понятный персональный план.',
   compareLimit: 'В одном сравнении можно открыть до {count} программ. Удалите вариант, чтобы добавить другой.',
 } as const;
@@ -116,7 +116,7 @@ const kk = {
   step: 'Қадам', login: 'Кіру', profile: 'Профиль', diagnostics: 'Диагностика', recommendations: 'Ұсынымдар', comparison: 'Салыстыру', roadmap: 'Жоспар', nextStep: 'Келесі қадам',
   service: 'Сервис туралы', form: 'Сауалнама', audit: 'Талдау', universities: 'Университеттер', matrix: 'Матрица', plan: 'Жоспар', focus: 'Фокус',
   essayAdvisor: 'Эссе кеңесшісі', calendar: 'Күнтізбе', startOver: 'Қайта бастау', account: 'Кабинет', progress: 'Прогресс',
-  buildRoute: 'Маршрут құру', routeLead: 'Оқуға түсуді жоспарла', routeAccent: 'таңдаудан өтінімге дейін', routeDescription: 'Профиль, нұсқалар, салыстыру, мерзімдер және жеке жоспар — бір жұмыс кеңістігінде.',
+  buildRoute: 'Маршрут құру', routeLead: 'Оқуға түсуді жоспарла', routeAccent: 'таңдаудан өтінімге дейін', routeDescription: 'Профиль, нұсқалар, салыстыру, мерзімдер және жеке жоспар - бір жұмыс кеңістігінде.',
   profileTitle: 'Талапкер параметрлері және академиялық мақсаттар', profileDescription: 'Әр параметр сәйкестік матрицасына және жеке жол картасына әсер етеді.',
   whereApply: 'Қайда оқуға түсуді жоспарлайсыз?', kazakhstan: 'Қазақстан', abroad: 'Шетел', both: 'Қазақстан + шетел',
   financial: 'Қаржылық шеңбер және география', budget: 'Жылдық оқу бюджеті:', countries: 'Басым елдер:',
@@ -136,7 +136,7 @@ const kk = {
   mastheadAdmissionsLabel: 'TYSU оқуға түсуді жоспарлау кеңістігі', mastheadCampusLabel: 'TYSU ЖОО мен колледждерді іздеу кеңістігі', mastheadCompassLabel: 'Ойлау стилі мен кәсіби бағыттарды зерттеуге арналған TYSU кеңістігі',
   viewCampus: 'ЖОО немесе колледж табу', footerTagline: 'Оқуға түсудің ақылды бағыты', privacy: 'Құпиялылық', support: 'Қолдау',
   verifiedRules: 'Каталог: тексеруге арналған сілтемелері бар жоспарлық жазбалар', scoringEngine: 'Ережелерге негізделген бағалау және AI түсіндірмелері',
-  pageTitle: 'TYSU — Білім мен оқуға түсудің ақылды бағыты', pageDescription: 'TYSU мектептен немесе колледжден кейінгі бағытты таңдауға, нұсқаларды салыстыруға және жеке жоспар құруға көмектеседі.',
+  pageTitle: 'TYSU - Білім мен оқуға түсудің ақылды бағыты', pageDescription: 'TYSU мектептен немесе колледжден кейінгі бағытты таңдауға, нұсқаларды салыстыруға және жеке жоспар құруға көмектеседі.',
   compareLimit: 'Бір салыстыруда {count} бағдарламаға дейін ашуға болады. Басқасын қосу үшін бір нұсқаны алып тастаңыз.',
 } satisfies Dictionary;
 
@@ -166,7 +166,7 @@ const en = {
   mastheadAdmissionsLabel: 'TYSU admissions planning workspace', mastheadCampusLabel: 'TYSU university and college search workspace', mastheadCompassLabel: 'TYSU workspace for exploring thinking style and career directions',
   viewCampus: 'Find a university or college', footerTagline: 'A smarter admission route', privacy: 'Privacy', support: 'Support',
   verifiedRules: 'Catalogue: planning records with links for verification', scoringEngine: 'Rules-based scoring with AI explanations',
-  pageTitle: 'TYSU — A smarter education and admissions route', pageDescription: 'TYSU helps students choose a route after school or college, compare options and build a clear personal admissions plan.',
+  pageTitle: 'TYSU - A smarter education and admissions route', pageDescription: 'TYSU helps students choose a route after school or college, compare options and build a clear personal admissions plan.',
   compareLimit: 'You can compare up to {count} programmes at once. Remove one option before adding another.',
 } satisfies Dictionary;
 

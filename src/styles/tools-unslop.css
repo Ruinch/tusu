@@ -1,0 +1,463 @@
+/* TYSU tools: working surfaces for research, self-report and applications.
+   Design pass follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+.tools-workspace,
+.tool-modal {
+  color: var(--product-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tools-workspace svg,
+.tool-modal svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke-width: 1.75;
+}
+
+.tools-workspace .punch-kicker,
+.tool-modal .punch-kicker {
+  color: var(--product-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.tools-workspace :is(input, textarea, select),
+.tool-modal :is(input:not([type="checkbox"]), textarea, select),
+.admission-report-form :is(textarea, select) {
+  background: var(--product-surface);
+  color: var(--product-text);
+  border-color: var(--product-line-strong);
+  border-radius: var(--product-radius-control, 8px);
+  font-weight: 400;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.tools-workspace :is(input, textarea, select):hover:not(:disabled),
+.tool-modal :is(input:not([type="checkbox"]), textarea, select):hover:not(:disabled) {
+  border-color: var(--product-brand-line) !important;
+  background-color: var(--product-brand-panel) !important;
+}
+
+.tools-workspace :is(input, textarea, select):focus:not(:disabled),
+.tool-modal :is(input:not([type="checkbox"]), textarea, select):focus:not(:disabled) {
+  border-color: var(--product-brand) !important;
+  background-color: var(--product-surface) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--product-brand) 12%, transparent);
+}
+
+.tools-workspace :is(input, textarea)::placeholder,
+.tool-modal :is(input, textarea)::placeholder {
+  color: var(--product-subtle);
+  opacity: 1;
+}
+
+.tools-workspace :is(button, a, input, textarea, select):focus-visible,
+.tool-modal :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--product-brand);
+  outline-offset: 3px;
+}
+
+.tool-modal {
+  background: rgb(10 12 16 / 60%);
+  backdrop-filter: none;
+}
+
+.tool-modal > .mobile-modal-panel {
+  background: var(--product-surface);
+  color: var(--product-text);
+  border-color: var(--product-line);
+  box-shadow: none;
+}
+
+.campus-search-panel {
+  background: var(--product-surface);
+  border-color: var(--product-line);
+  border-radius: var(--product-radius-panel, 16px);
+}
+
+.campus-search-layout {
+  min-width: 0;
+  align-items: start;
+}
+
+.campus-search-layout > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.campus-search-controls {
+  width: 100%;
+  min-width: 0;
+}
+
+.campus-search-controls > *,
+.campus-search-controls input,
+.campus-quick-search {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.campus-quick-search {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.campus-quick-search > button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.campus-search-layout h1 {
+  max-width: 560px;
+  line-height: 1.15;
+}
+
+.campus-search-layout > :last-child {
+  background: var(--product-brand-panel) !important;
+  padding: 24px;
+  border-color: var(--product-brand-line) !important;
+}
+
+.campus-workspace [role="tablist"] {
+  background: var(--product-surface);
+  border-color: var(--product-line);
+}
+
+.product-shell .campus-workspace [role="tab"][aria-selected="true"] {
+  background: var(--product-brand-soft) !important;
+  color: var(--product-brand-strong) !important;
+}
+
+.campus-workspace table {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.campus-workspace :is(th, td) {
+  padding-block: 12px;
+}
+
+.product-shell .discovery-spotlight {
+  background: var(--product-brand-panel) !important;
+  border-color: var(--product-brand-line) !important;
+}
+
+.discovery-spotlight :is(h1, h2) {
+  max-width: 680px;
+  line-height: 1.25;
+}
+
+.product-shell .discovery-start-action {
+  color: var(--product-action-ink);
+  border: 1px solid var(--product-action-bg);
+  border-radius: var(--product-radius-control, 10px);
+  background: var(--product-action-bg);
+  font-weight: 600;
+  box-shadow: var(--product-button-shadow);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease);
+}
+
+.discovery-start-action:hover:not(:disabled) {
+  border-color: var(--product-action-hover);
+  background: var(--product-action-hover);
+}
+
+.discovery-start-action:active:not(:disabled) {
+  transform: scale(var(--product-press-scale, .96));
+  box-shadow: none;
+}
+
+.discovery-start-action :is(span, svg) {
+  color: inherit;
+}
+
+.product-shell .discovery-start-action svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.discovery-progress-fill {
+  background: var(--product-brand);
+}
+
+.discovery-assessments {
+  border-top: 1px solid var(--product-line);
+}
+
+.discovery-tool-card {
+  gap: 16px;
+  min-height: 0;
+  border: 0;
+  border-bottom: 1px solid var(--product-line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  padding: 20px 0;
+}
+
+.discovery-tool-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+button.discovery-tool-card:hover {
+  background: var(--product-brand-panel);
+}
+
+button.discovery-tool-card:hover .discovery-assessment-heading > strong {
+  color: var(--product-brand);
+}
+
+.discovery-assessment-copy > span:nth-child(2) {
+  max-width: 760px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.discovery-assessment-heading > strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.discovery-assessment-heading > span {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--product-success);
+}
+
+.discovery-next-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--product-line);
+  padding-bottom: 16px;
+}
+
+.discovery-next-step:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.discovery-step-number {
+  grid-row: span 2;
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--product-brand-strong);
+}
+
+.discovery-next-step p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.discovery-insight {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--product-line);
+}
+
+.discovery-insight:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.discovery-insight > div {
+  grid-row: span 2;
+  padding-top: 2px;
+}
+
+.discovery-insight h3,
+.discovery-insight p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.discovery-questionnaire {
+  max-width: 840px;
+}
+
+.product-shell .discovery-questionnaire [aria-pressed="true"] {
+  border-color: var(--product-brand) !important;
+  background: var(--product-brand-soft) !important;
+  color: var(--product-brand-strong) !important;
+  box-shadow: inset 0 0 0 1px var(--product-brand);
+}
+
+.product-shell .discovery-questionnaire button[aria-pressed="false"]:hover:not(:disabled) {
+  border-color: var(--product-brand) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .discovery-questionnaire [aria-pressed="true"] > span:first-child {
+  border-color: var(--product-lime) !important;
+  border-radius: 50%;
+  background: var(--product-lime) !important;
+  color: var(--product-lime-ink) !important;
+  font-weight: 600;
+}
+
+.account-form-field {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  color: var(--product-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.account-input {
+  min-height: 48px;
+  padding: 12px;
+}
+
+.account-command-shell {
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius-panel, 16px);
+  overflow: hidden;
+}
+
+.account-command-rail {
+  background: var(--product-surface-muted);
+  border-color: var(--product-line);
+}
+
+.account-command-nav {
+  min-height: 40px;
+  font-weight: 600;
+  border-radius: var(--product-radius-control, 8px);
+}
+
+.product-shell .account-command-nav--active {
+  background: var(--product-brand-soft) !important;
+  color: var(--product-brand-strong) !important;
+  box-shadow: inset 3px 0 0 var(--product-brand);
+}
+
+.product-shell .account-command-nav:hover:not(:disabled) {
+  color: var(--product-brand-strong) !important;
+  background: var(--product-brand-panel) !important;
+}
+
+.product-shell .account-command-nav svg {
+  stroke-width: 2;
+}
+
+.account-command-main {
+  background: var(--product-surface);
+}
+
+.account-command-main > header {
+  max-width: 760px;
+  padding-bottom: 8px;
+}
+
+.account-chat-log {
+  background: var(--product-surface-muted);
+  border-color: var(--product-line);
+  padding: 16px;
+}
+
+.auth-gate .punch-auth-card {
+  border-radius: var(--product-radius-panel, 16px);
+  background: var(--product-surface);
+}
+
+.auth-gate .punch-auth-card > div:first-child {
+  padding: 32px;
+}
+
+.auth-gate h1 {
+  max-width: 600px;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.punch-auth-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 160px;
+  border-radius: var(--product-radius-card, 12px);
+  font-weight: 600;
+}
+
+.product-shell .auth-gate .punch-auth-action { color: var(--product-text) !important; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] { color: var(--product-action-ink) !important; background: var(--product-action-bg) !important; border-color: var(--product-action-bg) !important; box-shadow: var(--product-button-shadow); transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease); }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] :is(span, svg) { color: var(--product-action-ink) !important; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] svg { width: 20px; height: 20px; stroke-width: 2; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:hover:not(:disabled) { background: var(--product-action-hover) !important; border-color: var(--product-action-hover) !important; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:active:not(:disabled) { transform: scale(var(--product-press-scale, .96)); box-shadow: none; }
+
+.privacy-policy-modal article > section {
+  line-height: 1.7;
+}
+
+.admission-report-form {
+  background: var(--product-surface);
+  color: var(--product-text);
+  border-color: var(--product-line);
+  box-shadow: none;
+}
+
+@media (min-width: 1024px) {
+  .account-command-rail {
+    width: 240px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .campus-search-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .campus-search-layout {
+    padding: 20px;
+    gap: 24px;
+  }
+
+  .campus-search-layout > :last-child {
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .campus-search-layout h1 {
+    font-size: clamp(26px, 7vw, 32px);
+  }
+
+  .auth-gate .punch-auth-card > div:first-child {
+    padding: 24px;
+  }
+
+  .account-command-shell {
+    border: 0;
+  }
+
+  .punch-auth-action {
+    min-height: 144px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discovery-start-action:active:not(:disabled),
+  .product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:active:not(:disabled) {
+    transform: none;
+  }
+}

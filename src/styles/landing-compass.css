@@ -1,0 +1,215 @@
+/* A landing-page introduction to the two real Compass tools. */
+.product-shell .landing-compass {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+  align-items: center;
+  gap: 64px;
+  padding: 48px;
+  border-radius: var(--youth-radius, 24px);
+  background: var(--product-brand-soft);
+  color: var(--product-text);
+}
+
+.product-shell .landing-compass-intro,
+.product-shell .landing-compass-tools,
+.product-shell .landing-compass-tool-content {
+  min-width: 0;
+}
+
+.product-shell .landing-compass-heading {
+  max-width: 12ch;
+  margin: 0;
+  font-size: clamp(36px, 3.5vw, 48px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  color: var(--product-text);
+}
+
+.product-shell .landing-compass-description {
+  max-width: 36ch;
+  margin: 24px 0 28px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--product-text);
+}
+
+.product-shell .landing-compass-overview {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--product-action-bg);
+  color: var(--product-action-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.product-shell .landing-compass-overview:hover {
+  border-color: var(--product-action-hover);
+  background: var(--product-action-hover);
+}
+
+.product-shell .landing-compass-overview svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.75;
+  color: inherit;
+}
+
+.product-shell .landing-compass-tools {
+  display: grid;
+  gap: 16px;
+}
+
+.product-shell .landing-compass-tool {
+  display: flex;
+  width: 100%;
+  min-height: 176px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--product-surface);
+  color: var(--product-text);
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.product-shell .landing-compass-tool:hover {
+  border-color: var(--product-brand-line);
+  background: var(--product-surface-muted);
+}
+
+.product-shell .landing-compass-tool-content {
+  display: block;
+}
+
+.product-shell .landing-compass-tool-title {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.product-shell .landing-compass-tool-description {
+  display: block;
+  max-width: 46ch;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--product-muted);
+  overflow-wrap: anywhere;
+}
+
+.product-shell .landing-compass-tool-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 4px;
+  margin-top: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--product-muted);
+}
+.product-shell .landing-compass-tool-meta > span:first-child { padding: 4px 8px; color: var(--product-brand-strong); border-radius: 8px; background: var(--product-brand-soft); font-weight: 600; }
+
+.product-shell .landing-compass-tool-completed {
+  color: var(--product-success);
+}
+
+.product-shell .landing-compass-tool-arrow {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--product-brand-soft);
+  flex-shrink: 0;
+  stroke-width: 2;
+  color: var(--product-brand-strong);
+}
+.product-shell .landing-compass-tool:hover .landing-compass-tool-arrow { color: var(--product-lime-ink); background: var(--product-lime); }
+
+.product-shell .landing-compass :is(button, a):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 4px;
+}
+
+@media (max-width: 1100px) {
+  .product-shell .landing-compass {
+    gap: 32px;
+    padding: 36px;
+  }
+
+  .product-shell .landing-compass-tool {
+    gap: 16px;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .product-shell .landing-compass {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 28px;
+    border-radius: 20px;
+  }
+
+  .product-shell .landing-compass-heading {
+    max-width: 14ch;
+    font-size: 36px;
+  }
+
+  .product-shell .landing-compass-description {
+    max-width: 48ch;
+    margin: 20px 0 24px;
+  }
+
+  .product-shell .landing-compass-tool {
+    min-height: 172px;
+  }
+}
+
+@media (max-width: 420px) {
+  .product-shell .landing-compass {
+    padding: 24px 20px;
+  }
+
+  .product-shell .landing-compass-heading {
+    font-size: 32px;
+  }
+
+  .product-shell .landing-compass-tool {
+    gap: 12px;
+    padding: 20px;
+  }
+
+  .product-shell .landing-compass-tool-title {
+    font-size: 22px;
+  }
+
+  .product-shell .landing-compass-tool-description {
+    font-size: 14px;
+  }
+
+  .product-shell .landing-compass-tool-meta {
+    column-gap: 12px;
+    margin-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-shell .landing-compass :is(.landing-compass-tool, .landing-compass-overview) {
+    transition: none;
+  }
+}

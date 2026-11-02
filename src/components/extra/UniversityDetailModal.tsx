@@ -48,19 +48,19 @@ export const UniversityDetailModal: React.FC = () => {
     : null;
   const sourceCheckedForTargetCycle = admissionTrust?.canPresentAsConfirmed ?? false;
   const evidenceCopy = language === 'kk' ? {
-    planning: 'Жоспарлық жазба — осы цикл үшін қайта тексеріңіз',
+    planning: 'Жоспарлық жазба - осы цикл үшін қайта тексеріңіз',
     verify: 'Ағымдағы бағдарлама бетінен тексеріңіз',
     noNumbers: 'Бұл цикл үшін расталған сандық дерек жоқ',
     neverChecked: 'Күні көрсетілген тексеру жоқ',
     lastChecked: 'Соңғы тексеру',
   } : language === 'en' ? {
-    planning: 'Planning record — recheck for this cycle',
+    planning: 'Planning record - recheck for this cycle',
     verify: 'Verify on the current programme page',
     noNumbers: 'No source-checked numeric data for this cycle',
     neverChecked: 'No dated verification yet',
     lastChecked: 'Last checked',
   } : {
-    planning: 'Планировочная запись — перепроверьте для этого цикла',
+    planning: 'Планировочная запись - перепроверьте для этого цикла',
     verify: 'Проверьте на актуальной странице программы',
     noNumbers: 'Нет проверенных числовых данных для этого цикла',
     neverChecked: 'Нет датированной проверки',
@@ -98,17 +98,17 @@ export const UniversityDetailModal: React.FC = () => {
     : [evidenceCopy.planning, localizedUniversity.careerProspects];
 
   return (
-    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUniForDetail(null); }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="university-detail-title" className="tool-modal university-detail-modal mobile-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm " onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUniForDetail(null); }}>
       <div className="mobile-modal-panel mobile-modal-panel--fullscreen bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-zinc-800 flex shrink-0 items-start justify-between gap-3 bg-zinc-950/70">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="break-words text-lg font-bold text-white">{uni.name}</h3>
+              <h3 id="university-detail-title" className="break-words text-lg font-semibold text-white">{uni.name}</h3>
               <span className="text-xs text-zinc-400">({uni.nativeName})</span>
             </div>
             <div className="text-xs font-semibold text-zinc-300 mt-0.5">{localizedUniversity.programName}</div>
-            <div className="text-[11px] font-mono text-zinc-500 mt-1">
+            <div className="text-xs font-sans text-zinc-500 mt-1">
               {localizedUniversity.city}, {localizedUniversity.countryName} • {sourceCheckedForTargetCycle ? copy.programmeInfo : evidenceCopy.planning}
             </div>
           </div>
@@ -123,17 +123,17 @@ export const UniversityDetailModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-xs text-zinc-300">
+        <div className="mobile-modal-scroll min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-sm text-zinc-300">
           {/* Key Strengths */}
           <div className="space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+            <div className="font-sans text-xs normal-case tracking-normal text-zinc-400 font-semibold">
               {copy.strengths}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {strengths.map((s, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-zinc-300 leading-relaxed"
+                  className="flex items-start gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-zinc-300 leading-relaxed"
                 >
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>{s}</span>
@@ -144,39 +144,39 @@ export const UniversityDetailModal: React.FC = () => {
 
           {/* Scholarship & Funding */}
           {sourceCheckedForTargetCycle && (scholarshipName || scholarshipDetails) ? (
-            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+            <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
+              <div className="font-sans text-xs normal-case tracking-normal text-zinc-400 font-semibold">
                 {copy.funding}{scholarshipName ? `: ${scholarshipName}` : ''}
               </div>
               {scholarshipDetails && <p className="text-zinc-300 leading-relaxed">{scholarshipDetails}</p>}
             </div>
           ) : (
-            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300">{evidenceCopy.noNumbers}</div>
+            <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300">{evidenceCopy.noNumbers}</div>
           )}
 
           {/* Requirements & Deadlines */}
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1 font-mono text-[11px]">
-              <div className="text-zinc-400 font-semibold uppercase text-[10px]">{copy.thresholds}</div>
+            <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1 font-sans text-xs">
+              <div className="text-zinc-400 font-semibold normal-case text-xs">{copy.thresholds}</div>
               {thresholds.length > 0 ? thresholds.map(item => (
                 <div key={item.label} className="text-zinc-200">• {item.label}: {item.value}+</div>
               )) : <div className="text-zinc-300">{evidenceCopy.noNumbers}</div>}
             </div>
 
-            <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
-              <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">{copy.admissions}</div>
+            <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
+              <div className="text-xs font-sans font-semibold normal-case text-zinc-400">{copy.admissions}</div>
               <div className="font-semibold text-zinc-200">{deadline}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">
+              <div className="text-xs text-zinc-400 mt-1">
                 {copy.targetCycle} {profile.targetYear}
               </div>
             </div>
           </div>
 
           {/* Career */}
-          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
-            <div className="text-[10px] font-mono font-semibold uppercase text-zinc-400">{copy.career}</div>
+          <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
+            <div className="text-xs font-sans font-semibold normal-case text-zinc-400">{copy.career}</div>
             <p className="text-zinc-300 leading-relaxed">{localizedUniversity.careerProspects}</p>
-            <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-zinc-400">
+            <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-zinc-400">
               <div className="flex items-center gap-1">
                 {sourceCheckedForTargetCycle
                   ? <ShieldCheck className="w-3 h-3 text-emerald-400" />
@@ -212,7 +212,7 @@ export const UniversityDetailModal: React.FC = () => {
                 setSelectedUniForDetail(null);
                 setCampusExplorerOpen(true, { name: uni.name, city: uni.city, country: localizedUniversity.countryName });
               }}
-              className="px-3.5 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex w-full items-center justify-center gap-1.5 cursor-pointer sm:w-auto"
+              className="px-4 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-950/60 text-emerald-300 text-xs font-medium border border-emerald-900/80 flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
             >
               <Building2 className="w-3.5 h-3.5" />
               <span>{copy.explore}</span>
@@ -222,7 +222,7 @@ export const UniversityDetailModal: React.FC = () => {
                 setIsEssayModalOpen(true);
                 window.setTimeout(() => setSelectedUniForDetail(null), 0);
               }}
-              className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex w-full items-center justify-center gap-1.5 cursor-pointer sm:w-auto"
+              className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>{copy.essay}</span>

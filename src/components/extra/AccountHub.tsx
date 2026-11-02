@@ -11,7 +11,7 @@ import {
   FileText,
   ExternalLink,
   MessageCircle,
-  Sparkles,
+  FileCheck2,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -118,7 +118,7 @@ const aiPortfolioCopy = {
     pasteLabel: 'Текст готового CV для AI-разбора',
     pastePlaceholder: 'Вставьте сюда текст CV. Перед отправкой удалите ИИН, адрес, номер документа, телефон и другие лишние персональные данные.',
     pasteHint: 'Текст отправится в Chach только после нажатия «Проверить CV с AI».',
-    fileHint: 'Файлы здесь — только список приложений для PDF. Чтобы AI прочитал CV, вставьте его текст выше.',
+    fileHint: 'Файлы здесь - только список приложений для PDF. Чтобы AI прочитал CV, вставьте его текст выше.',
     pastedSection: 'Вставленный текст CV', structuredSection: 'Структурированные поля портфолио',
     characterCount: (current: number, limit: number) => `${current}/${limit} символов`,
     trimmedNotice: 'В сохранённом портфолио есть текст сверх нового лимита поля. Он останется в браузере, но не будет отправлен на AI-разбор.',
@@ -159,14 +159,14 @@ const aiPortfolioCopy = {
 
 const commandCenterCopy = {
   ru: {
-    kicker: 'ШТАБ ПОСТУПЛЕНИЯ',
-    title: 'Твой маршрут — без лишнего шума',
+    kicker: 'Личный кабинет',
+    title: 'Твой маршрут - без лишнего шума',
     description: 'Здесь только то, что помогает двигаться: следующий шаг, состояние плана, личный сигнал и доказательства для портфолио.',
-    nextKicker: 'ГЛАВНЫЙ СИГНАЛ',
+    nextKicker: 'Следующий шаг',
     nextTitle: 'Следующий шаг',
     nextEmpty: 'Все задачи маршрута закрыты. Проверь статусы заявок и решения приёмных комиссий.',
     routeNotStartedTitle: 'Сначала собери маршрут',
-    routeNotStartedText: 'Заполни анкету — после этого появятся честный индекс готовности, подходящие программы и задачи.',
+    routeNotStartedText: 'Заполни анкету - после этого появятся честный индекс готовности, подходящие программы и задачи.',
     startRoute: 'Заполнить анкету',
     planningDate: 'Плановая дата',
     sourceDeadline: 'Проверенный дедлайн',
@@ -190,8 +190,8 @@ const commandCenterCopy = {
     cvMissing: 'Текст CV ещё не добавлен',
     openPortfolio: 'Продолжить портфолио',
     upcomingTitle: 'Ближайшие задачи',
-    upcomingEmpty: 'Очередь пуста — маршрут закрыт.',
-    upcomingNotStarted: 'Сначала заполни анкету — ближайшие задачи появятся автоматически.',
+    upcomingEmpty: 'Очередь пуста - маршрут закрыт.',
+    upcomingNotStarted: 'Сначала заполни анкету - ближайшие задачи появятся автоматически.',
     openRoadmap: 'Весь roadmap',
     chachTitle: 'Разобрать маршрут с Chach',
     chachText: 'Получить короткий разбор главного препятствия и план действий на сегодня.',
@@ -207,14 +207,14 @@ const commandCenterCopy = {
     ] as Array<[string, string]>,
   },
   kk: {
-    kicker: 'ТҮСУ ШТАБЫ',
+    kicker: 'Жеке кабинет',
     title: 'Артық ақпаратсыз жеке маршрутыңыз',
     description: 'Мұнда алға жылжуға қажет нәрсе ғана бар: келесі қадам, жоспар күйі, жеке сигнал және портфолио дәлелдері.',
-    nextKicker: 'БАСТЫ СИГНАЛ',
+    nextKicker: 'Келесі қадам',
     nextTitle: 'Келесі қадам',
     nextEmpty: 'Маршруттың барлық міндеті жабылды. Өтінімдер мен қабылдау комиссияларының шешімдерін тексеріңіз.',
     routeNotStartedTitle: 'Алдымен маршрутыңызды құрыңыз',
-    routeNotStartedText: 'Сауалнаманы толтырыңыз — содан кейін дайындық индексі, сәйкес бағдарламалар мен міндеттер пайда болады.',
+    routeNotStartedText: 'Сауалнаманы толтырыңыз - содан кейін дайындық индексі, сәйкес бағдарламалар мен міндеттер пайда болады.',
     startRoute: 'Сауалнаманы толтыру',
     planningDate: 'Жоспарлы күн',
     sourceDeadline: 'Тексерілген дедлайн',
@@ -238,8 +238,8 @@ const commandCenterCopy = {
     cvMissing: 'CV мәтіні әлі қосылмаған',
     openPortfolio: 'Портфолионы жалғастыру',
     upcomingTitle: 'Жақын міндеттер',
-    upcomingEmpty: 'Кезек бос — маршрут жабылды.',
-    upcomingNotStarted: 'Алдымен сауалнаманы толтырыңыз — жақын міндеттер автоматты түрде пайда болады.',
+    upcomingEmpty: 'Кезек бос - маршрут жабылды.',
+    upcomingNotStarted: 'Алдымен сауалнаманы толтырыңыз - жақын міндеттер автоматты түрде пайда болады.',
     openRoadmap: 'Толық roadmap',
     chachTitle: 'Маршрутты Chach-пен талдау',
     chachText: 'Негізгі кедергіні қысқа талдап, бүгінгі әрекет жоспарын алу.',
@@ -255,10 +255,10 @@ const commandCenterCopy = {
     ] as Array<[string, string]>,
   },
   en: {
-    kicker: 'ADMISSIONS HQ',
+    kicker: 'Personal workspace',
     title: 'Your route, without the noise',
     description: 'Only the signals that move you forward: the next action, plan health, your personal signal and portfolio evidence.',
-    nextKicker: 'PRIMARY SIGNAL',
+    nextKicker: 'Next action',
     nextTitle: 'Next action',
     nextEmpty: 'Every route task is complete. Check application statuses and admission decisions.',
     routeNotStartedTitle: 'Build your route first',
@@ -286,8 +286,8 @@ const commandCenterCopy = {
     cvMissing: 'CV text not added yet',
     openPortfolio: 'Continue portfolio',
     upcomingTitle: 'Upcoming tasks',
-    upcomingEmpty: 'The queue is clear — your route is complete.',
-    upcomingNotStarted: 'Complete the profile first — your upcoming tasks will appear automatically.',
+    upcomingEmpty: 'The queue is clear - your route is complete.',
+    upcomingNotStarted: 'Complete the profile first - your upcoming tasks will appear automatically.',
     openRoadmap: 'Full roadmap',
     chachTitle: 'Review the route with Chach',
     chachText: 'Get a concise review of the main obstacle and an action plan for today.',
@@ -304,7 +304,7 @@ const commandCenterCopy = {
   },
 } as const;
 
-const fieldClass = 'w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-zinc-500';
+const fieldClass = 'account-input w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-3 text-sm text-white outline-none transition-colors focus:border-zinc-500';
 const passwordTests = [
   (password: string) => password.length >= 8,
   (password: string) => /[A-Z]/.test(password),
@@ -345,18 +345,20 @@ function Modal({
   onClose,
   wide = false,
   variant = 'sheet',
+  label,
 }: {
   children: React.ReactNode;
   onClose: () => void;
   wide?: boolean;
   variant?: AccountModalVariant;
+  label: string;
 }) {
   const { language } = useLanguage();
   const copy = accountContent[language];
   useModalAccessibility(true, onClose);
   return (
-    <div role="dialog" aria-modal="true" className="mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className={`mobile-modal-panel mobile-modal-panel--${variant} punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-5xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-7`}>
+    <div role="dialog" aria-modal="true" aria-label={label} className="tool-modal account-modal mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className={`mobile-modal-panel mobile-modal-panel--${variant} punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-3xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-8`}>
         <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400 hover:text-white sm:right-4 sm:top-4">
           <X className="h-5 w-5" />
         </button>
@@ -733,7 +735,7 @@ export const AccountHub: React.FC = () => {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
     const lines = [
-      `CV — ${account.lastName} ${account.firstName} ${account.middleName}`,
+      `CV - ${account.lastName} ${account.firstName} ${account.middleName}`,
       `${copy.pdf.nickname}: ${account.nickname}`,
       `${copy.pdf.age}: ${account.age}`,
       `Email: ${account.email}`,
@@ -761,14 +763,14 @@ export const AccountHub: React.FC = () => {
   return (
     <>
       {view === 'login' && (
-        <Modal onClose={() => setView(null)}>
+        <Modal label={copy.loginTitle} onClose={() => setView(null)}>
           <div className="mx-auto max-w-md py-8">
-            <div className="text-xs font-mono uppercase tracking-widest text-emerald-400">TYSU</div>
-            <h2 className="mt-2 text-3xl font-bold">{copy.loginTitle}</h2>
+            <div className="text-xs font-sans normal-case tracking-normal text-emerald-400">TYSU</div>
+            <h2 className="mt-2 text-3xl font-semibold">{copy.loginTitle}</h2>
             <p className="mt-2 text-sm text-zinc-400">{copy.loginDescription}</p>
-            <form action={login} className="mt-7 space-y-3">
-              <input required type="email" name="email" autoComplete="email" placeholder={copy.emailPlaceholder} className={fieldClass} />
-              <input required type="password" name="password" autoComplete="current-password" placeholder={copy.password} className={fieldClass} />
+            <form action={login} className="mt-8 space-y-3">
+              <label className="account-form-field"><span>{copy.emailPlaceholder}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailPlaceholder} className={fieldClass} /></label>
+              <label className="account-form-field"><span>{copy.password}</span><input required type="password" name="password" autoComplete="current-password" placeholder={copy.password} className={fieldClass} /></label>
               <button className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.signIn}</button>
             </form>
             <button type="button" onClick={() => setView('auth')} className="mt-4 text-sm text-emerald-400">{copy.noAccount}</button>
@@ -777,11 +779,11 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'hub' && account && (
-        <Modal wide variant="fullscreen" onClose={() => setView(null)}>
+        <Modal label={commandCopy.title} wide variant="fullscreen" onClose={() => setView(null)}>
           <div className="account-command-shell flex min-h-0 flex-col lg:flex-row">
-            <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
+            <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
               <div className="mb-5 flex min-w-0 items-center gap-3 lg:mb-8">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 font-bold text-zinc-950">{account.firstName[0]}</div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 font-semibold text-zinc-950">{account.firstName[0]}</div>
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{account.firstName} {account.lastName}</div>
                   <div className="text-xs text-zinc-500">@{account.nickname}</div>
@@ -799,7 +801,7 @@ export const AccountHub: React.FC = () => {
                       setChatRequestMode('contextual_chat');
                     }
                     setView(destination as AccountView);
-                  }} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center text-[11px] leading-tight transition lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
+                  }} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center text-xs leading-tight transition-colors lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
                     <Icon className="h-4 w-4 shrink-0" /><span className="line-clamp-2">{String(label)}</span>
                   </button>
                 ))}
@@ -807,21 +809,21 @@ export const AccountHub: React.FC = () => {
             </aside>
             <section className="account-command-main min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
               <header>
-                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-emerald-400">{commandCopy.kicker}</div>
-                <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{commandCopy.title}</h2>
+                <div className="text-xs font-sans normal-case tracking-normal text-emerald-400">{commandCopy.kicker}</div>
+                <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">{commandCopy.title}</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">{commandCopy.description}</p>
               </header>
 
               <div className="mt-6 grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
                 <article className="rounded-2xl border border-sky-900/60 bg-zinc-950/60 p-5">
-                  <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-sky-300"><Compass className="h-4 w-4" />{commandCopy.nextKicker}</div>
-                  <h3 className="mt-3 text-xl font-bold text-white">{hasEducationRoute ? (nextAction?.title || commandCopy.nextTitle) : commandCopy.routeNotStartedTitle}</h3>
+                  <div className="flex items-center gap-2 font-sans text-xs normal-case tracking-normal text-sky-300"><Compass className="h-4 w-4" />{commandCopy.nextKicker}</div>
+                  <h3 className="mt-3 text-xl font-semibold text-white">{hasEducationRoute ? (nextAction?.title || commandCopy.nextTitle) : commandCopy.routeNotStartedTitle}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-zinc-400">{hasEducationRoute ? (nextAction?.description || commandCopy.nextEmpty) : commandCopy.routeNotStartedText}</p>
-                  {hasEducationRoute && nextAction && <div className="mt-4 inline-flex rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-mono text-[10px] text-zinc-400">
+                  {hasEducationRoute && nextAction && <div className="mt-4 inline-flex rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 font-sans text-xs text-zinc-400">
                     {nextAction.dateKind === 'source_deadline' ? commandCopy.sourceDeadline : commandCopy.planningDate}: <span className="ml-1 font-semibold text-zinc-200">{nextAction.dueLabel}</span>
                   </div>}
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                    <button type="button" onClick={() => { setView(null); setCurrentStage(hasEducationRoute ? 7 : 2); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-bold text-zinc-950">
+                    <button type="button" onClick={() => { setView(null); setCurrentStage(hasEducationRoute ? 7 : 2); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-semibold text-zinc-950">
                       {hasEducationRoute ? commandCopy.openFocus : commandCopy.startRoute}<ChevronRight className="h-4 w-4" />
                     </button>
                     {hasEducationRoute && nextAction && <button type="button" onClick={() => toggleTaskCompletion(nextAction.id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-900">
@@ -831,13 +833,13 @@ export const AccountHub: React.FC = () => {
                 </article>
 
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{commandCopy.progressTitle}</div>
+                  <div className="font-sans text-xs normal-case tracking-normal text-zinc-500">{commandCopy.progressTitle}</div>
                   <div className="mt-4 flex items-end justify-between gap-3"><span className="text-sm text-zinc-400">{commandCopy.planProgress}</span><strong className="text-3xl text-zinc-100">{progressPercentage}%</strong></div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${progressPercentage}%` }} /></div>
-                  <p className="mt-2 text-[11px] text-zinc-500">{commandCopy.completed(completedTasksCount, roadmapTasks.length)}</p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-colors" style={{ width: `${progressPercentage}%` }} /></div>
+                  <p className="mt-2 text-xs text-zinc-500">{commandCopy.completed(completedTasksCount, roadmapTasks.length)}</p>
                   <div className="mt-5 grid grid-cols-2 gap-2 border-t border-zinc-800 pt-4">
-                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.readiness}</div><div className="mt-1 text-lg font-bold text-zinc-100">{hasEducationRoute ? diagnostics.readinessScore : 0}%</div></div>
-                    <div><div className="text-[10px] uppercase text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-bold text-zinc-100">{hasEducationRoute ? (profile.educationGoal === 'university' ? recommendations.length : collegeRecommendations.length) : 0}</div></div>
+                    <div><div className="text-xs normal-case text-zinc-500">{commandCopy.readiness}</div><div className="mt-1 text-lg font-semibold text-zinc-100">{hasEducationRoute ? diagnostics.readinessScore : 0}%</div></div>
+                    <div><div className="text-xs normal-case text-zinc-500">{commandCopy.programmes}</div><div className="mt-1 text-lg font-semibold text-zinc-100">{hasEducationRoute ? (profile.educationGoal === 'university' ? recommendations.length : collegeRecommendations.length) : 0}</div></div>
                   </div>
                 </article>
               </div>
@@ -846,9 +848,9 @@ export const AccountHub: React.FC = () => {
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
                   <div className="flex items-center gap-2"><Brain className="h-5 w-5 text-sky-300" /><h3 className="font-semibold text-zinc-100">{commandCopy.signalTitle}</h3></div>
                   {thinkingLabel || careerLabel ? <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-3"><div className="text-[10px] uppercase text-zinc-500">{commandCopy.thinking}</div><div className="mt-1 text-sm font-semibold text-zinc-100">{thinkingLabel || '—'}</div></div>
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-3"><div className="text-[10px] uppercase text-zinc-500">{commandCopy.career}</div><div className="mt-1 text-sm font-semibold text-zinc-100">{careerLabel || '—'}</div>{secondaryCareerLabel && <div className="mt-1 text-[10px] text-zinc-500">{commandCopy.secondary}: {secondaryCareerLabel}</div>}</div>
-                  </div> : <p className="mt-3 text-xs leading-relaxed text-zinc-400">{commandCopy.signalEmpty}</p>}
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-3"><div className="text-xs normal-case text-zinc-500">{commandCopy.thinking}</div><div className="mt-1 text-sm font-semibold text-zinc-100">{thinkingLabel || '-'}</div></div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/45 p-3"><div className="text-xs normal-case text-zinc-500">{commandCopy.career}</div><div className="mt-1 text-sm font-semibold text-zinc-100">{careerLabel || '-'}</div>{secondaryCareerLabel && <div className="mt-1 text-xs text-zinc-500">{commandCopy.secondary}: {secondaryCareerLabel}</div>}</div>
+                  </div> : <p className="mt-3 text-sm leading-relaxed text-zinc-400">{commandCopy.signalEmpty}</p>}
                   <button type="button" onClick={() => { setView(null); setDiscoveryLabOpen(true, 'overview'); }} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-800/70 px-4 text-sm font-semibold text-sky-300 hover:bg-sky-950/30">
                     <Compass className="h-4 w-4" />{commandCopy.openCompass}
                   </button>
@@ -856,10 +858,10 @@ export const AccountHub: React.FC = () => {
 
                 <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
                   <div className="flex items-center gap-2"><BriefcaseBusiness className="h-5 w-5 text-emerald-400" /><h3 className="font-semibold text-zinc-100">{commandCopy.portfolioTitle}</h3></div>
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">{commandCopy.portfolioText}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">{commandCopy.portfolioText}</p>
                   <div className="mt-4 flex items-end justify-between"><span className="text-xs text-zinc-500">{commandCopy.portfolioFilled(completedPortfolioFields, PORTFOLIO_TEXT_KEYS.length)}</span><strong className="text-xl text-zinc-100">{portfolioPercentage}%</strong></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${portfolioPercentage}%` }} /></div>
-                  <div className={`mt-3 text-[11px] ${portfolio.cvText.trim() ? 'text-emerald-400' : 'text-zinc-500'}`}>{portfolio.cvText.trim() ? commandCopy.cvReady : commandCopy.cvMissing}</div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-colors" style={{ width: `${portfolioPercentage}%` }} /></div>
+                  <div className={`mt-3 text-xs ${portfolio.cvText.trim() ? 'text-emerald-400' : 'text-zinc-500'}`}>{portfolio.cvText.trim() ? commandCopy.cvReady : commandCopy.cvMissing}</div>
                   <button type="button" onClick={() => setView('profile')} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-900">
                     {commandCopy.openPortfolio}<ChevronRight className="h-4 w-4" />
                   </button>
@@ -871,16 +873,16 @@ export const AccountHub: React.FC = () => {
                   <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><ClipboardList className="h-5 w-5 shrink-0 text-emerald-400" /><h3 className="font-semibold text-zinc-100">{commandCopy.upcomingTitle}</h3></div><button type="button" onClick={() => { setView(null); setCurrentStage(6); }} className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">{commandCopy.openRoadmap}</button></div>
                   {hasEducationRoute && upcomingTasks.length > 0 ? <div className="mt-4 space-y-2">{upcomingTasks.map(task => <div key={task.id} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
                     <button type="button" onClick={() => toggleTaskCompletion(task.id)} aria-label={`${commandCopy.markDone}: ${task.title}`} title={commandCopy.markDone} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-500 hover:border-emerald-500 hover:text-emerald-400"><CheckCircle2 className="h-4 w-4" /></button>
-                    <div className="min-w-0 flex-1"><div className="roadmap-task-title line-clamp-2 break-words text-sm font-medium leading-snug text-zinc-200">{task.title}</div><div className="mt-1 text-[10px] text-zinc-500">{task.dueLabel}</div></div>
+                    <div className="min-w-0 flex-1"><div className="roadmap-task-title line-clamp-2 break-words text-sm font-medium leading-snug text-zinc-200">{task.title}</div><div className="mt-1 text-xs text-zinc-500">{task.dueLabel}</div></div>
                   </div>)}</div> : <p className="mt-4 text-sm text-zinc-500">{hasEducationRoute ? commandCopy.upcomingEmpty : commandCopy.upcomingNotStarted}</p>}
                 </article>
 
                 <div className="grid gap-3">
-                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-chach', { detail: { prompt: commandCopy.coachPrompt(nextAction?.title || commandCopy.nextEmpty) } }))} className="rounded-2xl border border-emerald-900/70 bg-emerald-950/20 p-4 text-left transition hover:border-emerald-600">
-                    <MessageCircle className="h-5 w-5 text-emerald-400" /><div className="mt-3 font-semibold text-zinc-100">{commandCopy.chachTitle}</div><p className="mt-1 text-xs leading-relaxed text-zinc-400">{commandCopy.chachText}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">{commandCopy.askChach}<ChevronRight className="h-3.5 w-3.5" /></span>
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-chach', { detail: { prompt: commandCopy.coachPrompt(nextAction?.title || commandCopy.nextEmpty) } }))} className="rounded-2xl border border-emerald-900/70 bg-emerald-950/20 p-4 text-left transition-colors hover:border-emerald-600">
+                    <MessageCircle className="h-5 w-5 text-emerald-400" /><div className="mt-3 font-semibold text-zinc-100">{commandCopy.chachTitle}</div><p className="mt-1 text-sm leading-relaxed text-zinc-400">{commandCopy.chachText}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">{commandCopy.askChach}<ChevronRight className="h-3.5 w-3.5" /></span>
                   </button>
-                  <button type="button" onClick={() => { setView(null); setDiscoveryLabOpen(true, 'overview'); }} className="rounded-2xl border border-sky-900/70 bg-sky-950/20 p-4 text-left transition hover:border-sky-600">
-                    <Compass className="h-5 w-5 text-sky-300" /><div className="mt-3 font-semibold text-zinc-100">{commandCopy.compassTitle}</div><p className="mt-1 text-xs leading-relaxed text-zinc-400">{commandCopy.compassText}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-300">{commandCopy.compassAction}<ChevronRight className="h-3.5 w-3.5" /></span>
+                  <button type="button" onClick={() => { setView(null); setDiscoveryLabOpen(true, 'overview'); }} className="rounded-2xl border border-sky-900/70 bg-sky-950/20 p-4 text-left transition-colors hover:border-sky-600">
+                    <Compass className="h-5 w-5 text-sky-300" /><div className="mt-3 font-semibold text-zinc-100">{commandCopy.compassTitle}</div><p className="mt-1 text-sm leading-relaxed text-zinc-400">{commandCopy.compassText}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-300">{commandCopy.compassAction}<ChevronRight className="h-3.5 w-3.5" /></span>
                   </button>
                 </div>
               </div>
@@ -890,42 +892,43 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'auth' && (
-        <Modal onClose={() => setView(null)}>
+        <Modal label={copy.createProfile} onClose={() => setView(null)}>
           <div className="mb-6 flex items-center gap-3">
-            <div className="rounded-xl bg-zinc-100 p-2 text-zinc-950"><Sparkles className="h-5 w-5" /></div>
+            <div className="rounded-xl bg-zinc-100 p-2 text-zinc-950"><FileCheck2 className="h-5 w-5" /></div>
             <div>
-              <h2 className="text-xl font-bold">{copy.createProfile}</h2>
+              <h2 className="text-xl font-semibold">{copy.createProfile}</h2>
               <p className="text-sm text-zinc-400">{copy.createProfileDescription}</p>
             </div>
           </div>
           <form onSubmit={register} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
-              <input required name="lastName" autoComplete="family-name" placeholder={copy.lastName} className={fieldClass} />
-              <input required name="firstName" autoComplete="given-name" placeholder={copy.firstName} className={fieldClass} />
-              <input name="middleName" autoComplete="additional-name" placeholder={copy.middleName} className={fieldClass} />
+              <label className="account-form-field"><span>{copy.lastName}</span><input required name="lastName" autoComplete="family-name" placeholder={copy.lastName} className={fieldClass} /></label>
+              <label className="account-form-field"><span>{copy.firstName}</span><input required name="firstName" autoComplete="given-name" placeholder={copy.firstName} className={fieldClass} /></label>
+              <label className="account-form-field"><span>{copy.middleName}</span><input name="middleName" autoComplete="additional-name" placeholder={copy.middleName} className={fieldClass} /></label>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input required name="nickname" placeholder={copy.nickname} className={fieldClass} />
-              <input required type="number" min="12" max="100" name="age" placeholder={copy.age} className={fieldClass} />
+              <label className="account-form-field"><span>{copy.nickname}</span><input required name="nickname" placeholder={copy.nickname} className={fieldClass} /></label>
+              <label className="account-form-field"><span>{copy.age}</span><input required type="number" min="12" max="100" name="age" placeholder={copy.age} className={fieldClass} /></label>
             </div>
-            <input required type="email" name="email" autoComplete="email" placeholder={copy.emailExample} className={fieldClass} />
+            <label className="account-form-field"><span>{copy.emailExample}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailExample} className={fieldClass} /></label>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input
+              <label className="account-form-field"><span>{copy.password}</span><input
                 required
                 type="password"
                 minLength={8}
                 name="password"
                 autoComplete="new-password"
+                aria-label={copy.password}
                 placeholder={copy.passwordPlaceholder}
                 value={passwordDraft}
                 onChange={event => setPasswordDraft(event.target.value)}
                 aria-describedby="password-requirements"
                 aria-invalid={passwordDraft.length > 0 && getPasswordError(passwordDraft, copy) !== null}
                 className={fieldClass}
-              />
-              <input required type="password" minLength={8} name="confirm" autoComplete="new-password" placeholder={copy.confirmPassword} className={fieldClass} />
+              /></label>
+              <label className="account-form-field"><span>{copy.confirmPassword}</span><input required type="password" minLength={8} name="confirm" autoComplete="new-password" placeholder={copy.confirmPassword} className={fieldClass} /></label>
             </div>
-            <div id="password-requirements" aria-live="polite" className="grid gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-xs sm:grid-cols-2">
+            <div id="password-requirements" aria-live="polite" className="grid gap-2 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-xs sm:grid-cols-2">
               <div className="mb-0.5 font-semibold text-zinc-300 sm:col-span-2">{copy.passwordRequirementsTitle}</div>
               {passwordRequirements.map(requirement => {
                 const isMissing = passwordDraft.length > 0 && !requirement.isMet;
@@ -938,7 +941,7 @@ export const AccountHub: React.FC = () => {
               })}
             </div>
             <p className="text-xs text-zinc-500">{copy.passwordBrowserNote}</p>
-            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-xs leading-relaxed text-zinc-400">
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-sm leading-relaxed text-zinc-400">
               <input required name="privacyAccepted" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400" />
               <span>
                 {copy.privacyBefore}{' '}
@@ -956,12 +959,12 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'tour' && (
-        <Modal onClose={() => setView(null)}>
+        <Modal label={copy.tourLabel} onClose={() => setView(null)}>
           <Bot className="mb-4 h-8 w-8 text-emerald-400" />
-          <div className="mb-1 text-xs font-mono text-emerald-400">{copy.tourLabel} · {tourStep + 1}/3</div>
-          <h2 className="text-2xl font-bold">{commandCopy.tour[tourStep][0]}</h2>
+          <div className="mb-1 text-xs font-sans text-emerald-400">{copy.tourLabel} · {tourStep + 1}/3</div>
+          <h2 className="text-2xl font-semibold">{commandCopy.tour[tourStep][0]}</h2>
           <p className="mt-3 text-zinc-300">{commandCopy.tour[tourStep][1]}</p>
-          <div className="mt-7 flex justify-between">
+          <div className="mt-8 flex justify-between">
             <button type="button" onClick={() => setView('hub')} className="text-sm text-zinc-400 hover:text-white">{copy.skipTour}</button>
             <button type="button" onClick={() => tourStep === 2 ? setView('hub') : setTourStep(tourStep + 1)} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950">
               {tourStep === 2 ? copy.start : copy.next} <ChevronRight className="inline h-4 w-4" />
@@ -971,20 +974,20 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'chat' && (
-        <Modal variant="chat" onClose={() => {
+        <Modal label="Chach" variant="chat" onClose={() => {
           setQuestion('');
           setChatRequestMode('contextual_chat');
           setView(null);
         }}>
           <div className="flex h-full min-h-0 flex-col">
-          {account && <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 hover:text-white">
+          {account && <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white">
             <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
           </button>}
           <div className="mb-5 flex shrink-0 items-center gap-2 pr-12">
             <Bot className="h-6 w-6 text-emerald-400" />
-            <div><h2 className="font-bold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
+            <div><h2 className="font-semibold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
           </div>
-          <div className="mobile-chat-log h-80 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className="account-chat-log mobile-chat-log h-80 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
             {visibleMessages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}
@@ -993,7 +996,7 @@ export const AccountHub: React.FC = () => {
               >
                 {message.role === 'assistant' ? <>
                   <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
-                  {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}
+                  {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-sans normal-case tracking-normal text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}
                 </> : message.text}
               </div>
             ))}
@@ -1025,14 +1028,14 @@ export const AccountHub: React.FC = () => {
       )}
 
       {view === 'profile' && account && (
-        <Modal onClose={() => setView(null)}>
-          <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 hover:text-white">
+        <Modal label={copy.profilePortfolioTitle} onClose={() => setView(null)}>
+          <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white">
             <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
           </button>
           <div className="mb-6 flex items-center gap-3">
             <BriefcaseBusiness className="h-6 w-6 text-emerald-400" />
             <div>
-              <h2 className="text-xl font-bold">{copy.profilePortfolioTitle}</h2>
+              <h2 className="text-xl font-semibold">{copy.profilePortfolioTitle}</h2>
               <p className="text-sm text-zinc-400">{account.firstName} {account.lastName} · @{account.nickname}</p>
             </div>
           </div>
@@ -1046,7 +1049,7 @@ export const AccountHub: React.FC = () => {
                   onChange={event => setPortfolio({ ...portfolio, [key]: event.target.value })}
                   className={`${fieldClass} mt-1 min-h-20`}
                 />
-                <span className={`mt-1 block text-right text-[10px] ${portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key] ? 'text-amber-300' : 'text-zinc-500'}`}>
+                <span className={`mt-1 block text-right text-xs ${portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key] ? 'text-amber-300' : 'text-zinc-500'}`}>
                   {aiCopy.characterCount(portfolio[key].length, PORTFOLIO_FIELD_LIMITS[key])}
                 </span>
               </label>
@@ -1063,7 +1066,7 @@ export const AccountHub: React.FC = () => {
               placeholder={aiCopy.pastePlaceholder}
               className={`${fieldClass} mt-1 min-h-40 resize-y leading-relaxed`}
             />
-            <span className="mt-1 flex flex-col gap-1 text-[10px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+            <span className="mt-1 flex flex-col gap-1 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
               <span>{aiCopy.pasteHint}</span>
               <span>{aiCopy.characterCount(portfolio.cvText.length, CV_TEXT_LIMIT)}</span>
             </span>
@@ -1071,7 +1074,7 @@ export const AccountHub: React.FC = () => {
           <label className="mt-4 block rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
             <FileText className="mr-2 inline h-4 w-4" />{copy.addFiles}
             <input multiple type="file" className="mt-2 block text-xs" onChange={event => setPortfolio({ ...portfolio, files: [...portfolio.files, ...Array.from(event.target.files || []).map(file => file.name)] })} />
-            <span className="mt-2 block text-[10px] leading-relaxed text-zinc-500">{aiCopy.fileHint}</span>
+            <span className="mt-2 block text-sm leading-relaxed text-zinc-500">{aiCopy.fileHint}</span>
           </label>
           {portfolio.files.length > 0 && <p className="mt-2 text-xs text-zinc-400">{copy.files}: {portfolio.files.join(', ')}</p>}
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -1080,26 +1083,26 @@ export const AccountHub: React.FC = () => {
               type="button"
               onClick={reviewCv}
               disabled={cvReviewLoading}
-              className="w-full rounded-xl border border-emerald-700 bg-emerald-950/30 py-3 text-sm font-semibold text-emerald-300 transition hover:border-emerald-500 hover:bg-emerald-950/50 disabled:cursor-wait disabled:opacity-60"
+              className="w-full rounded-xl border border-emerald-700 bg-emerald-950/30 py-3 text-sm font-semibold text-emerald-300 transition-colors hover:border-emerald-500 hover:bg-emerald-950/50 disabled:cursor-wait disabled:opacity-60"
             >
-              <Sparkles className="mr-2 inline h-4 w-4" />
+              <FileCheck2 className="mr-2 inline h-4 w-4" />
               {cvReviewLoading ? aiCopy.reviewing : aiCopy.reviewButton}
             </button>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-zinc-500">{aiCopy.reviewHint}</p>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-500">{aiCopy.reviewHint}</p>
           {cvReviewError && (
             <p role="alert" className="mt-4 rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{cvReviewError}</p>
           )}
           {cvReview && (
             <section className="mt-5 rounded-2xl border border-emerald-900/70 bg-zinc-950/20 p-5" aria-live="polite">
               <div className="mb-3 flex items-center gap-2 font-semibold text-emerald-300">
-                <Sparkles className="h-4 w-4" />{aiCopy.reviewTitle}
+                <FileCheck2 className="h-4 w-4" />{aiCopy.reviewTitle}
               </div>
               <AiRichText text={cvReview.text} allowedUrls={cvReview.sources.map(source => source.url)} className="text-sm leading-relaxed text-zinc-200" />
               {cvReview.sources.length > 0 && (
                 <div className="mt-5 border-t border-emerald-900/60 pt-4">
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">{aiCopy.sources}</div>
-                  <ul className="space-y-1.5 text-sm">
+                  <div className="mb-2 text-xs font-semibold normal-case tracking-normal text-zinc-400">{aiCopy.sources}</div>
+                  <ul className="space-y-2 text-sm">
                     {cvReview.sources.map(source => (
                       <li key={source.url}>
                         <a href={source.url} target="_blank" rel="noreferrer" className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
