@@ -31,7 +31,7 @@ export const UniversityDetailModal: React.FC = () => {
   const {
     selectedUniForDetail,
     setSelectedUniForDetail,
-    setIsEssayModalOpen,
+    openEssayStudio,
     setCampusExplorerOpen,
     profile
   } = useApp();
@@ -219,8 +219,7 @@ export const UniversityDetailModal: React.FC = () => {
             </button>
             <button
               onClick={() => {
-                setIsEssayModalOpen(true);
-                window.setTimeout(() => setSelectedUniForDetail(null), 0);
+                openEssayStudio(uni.id);
               }}
               className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-700 flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
             >

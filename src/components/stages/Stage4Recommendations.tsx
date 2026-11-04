@@ -114,8 +114,7 @@ export const Stage4Recommendations: React.FC = () => {
     comparedUniIds,
     toggleCompareUni,
     setCurrentStage,
-    setSelectedUniForDetail,
-    setIsEssayModalOpen,
+    openEssayStudio,
     setCampusExplorerOpen,
     profile
   } = useApp();
@@ -533,8 +532,7 @@ export const Stage4Recommendations: React.FC = () => {
 
                     <button
                       onClick={() => {
-                        setSelectedUniForDetail(uni);
-                        setIsEssayModalOpen(true);
+                        openEssayStudio(uni.id);
                       }}
                       className="px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex w-full items-center justify-center gap-1.5 transition-colors cursor-pointer sm:w-auto"
                     >

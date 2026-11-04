@@ -32,7 +32,7 @@ type ColorTheme = 'dark' | 'light';
 const THEME_STORAGE_KEY = 'tysu_theme_v1';
 
 const MainContent: React.FC = () => {
-  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
+  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen, workspacePage } = useApp();
   const mainRef = useRef<HTMLElement>(null);
   const initialRender = useRef(true);
   const hasRoute = isEducationRouteComplete(profile);
@@ -65,11 +65,15 @@ const MainContent: React.FC = () => {
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
     mainRef.current?.focus({ preventScroll: true });
-  }, [currentStage, isCampusExplorerOpen, isDiscoveryLabOpen]);
+    // A departing auth or programme dialog restores its saved scroll in a
+    // microtask. Apply the new page position after that cleanup has finished.
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [currentStage, isCampusExplorerOpen, isDiscoveryLabOpen, workspacePage]);
 
   return (
     <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 w-full flex flex-col outline-none">
-      <StageExperience
+      {workspacePage === 'route' && <StageExperience
         variant={experienceVariant}
         animate={hasRoute || currentStage !== 1 || isDiscoveryLabOpen || isCampusExplorerOpen}
       >
@@ -87,14 +91,18 @@ const MainContent: React.FC = () => {
           {currentStage === 7 && <Stage7NextAction />}
           </>}
         </div>
-      </StageExperience>
+      </StageExperience>}
+      <AccountHub />
+      <Suspense fallback={workspacePage === 'essay' ? <p className="workspace-page-loading" role="status">TYSU...</p> : null}>
+        <EssayAdvisorModal />
+      </Suspense>
     </main>
   );
 };
 
 const AppFrame: React.FC = () => {
   const { language } = useLanguage();
-  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen } = useApp();
+  const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen, workspacePage } = useApp();
   const hasRoute = isEducationRouteComplete(profile);
   const [theme, setTheme] = useState<ColorTheme>(() => {
     const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -108,22 +116,25 @@ const AppFrame: React.FC = () => {
     document.documentElement.classList.toggle('light', theme === 'light');
     document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#101d32' : '#f3f8ff');
   }, [theme]);
-  const showWorkspaceNavigation = !isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute);
+  const showWorkspaceNavigation = workspacePage === 'route' && !isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute);
   return (
-      <div className={`punch-shell product-shell theme-${theme} ${showWorkspaceNavigation ? 'has-workspace-navigation' : ''} ${!isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen font-sans`}>
-        <a className="skip-link" href="#main-content">{language === 'kk' ? 'Негізгі мазмұнға өту' : language === 'en' ? 'Skip to content' : 'Перейти к содержанию'}</a>
+      <div className={`punch-shell product-shell theme-${theme} ${showWorkspaceNavigation ? 'has-workspace-navigation' : ''} ${workspacePage === 'route' && !isCampusExplorerOpen && !isDiscoveryLabOpen && currentStage >= 2 ? 'has-stage-actions' : ''} min-h-screen font-sans`}>
+        <a className="skip-link" href="#main-content" onClick={event => {
+          event.preventDefault();
+          const main = document.getElementById('main-content');
+          main?.focus();
+          main?.scrollIntoView({ block: 'start' });
+        }}>{language === 'kk' ? 'Негізгі мазмұнға өту' : language === 'en' ? 'Skip to content' : 'Перейти к содержанию'}</a>
         <div className="punch-terminal min-h-screen flex flex-col">
           <Navbar theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
           {showWorkspaceNavigation && <Stepper />}
           <MainContent />
           <Footer />
-          <AccountHub />
           <AuthGate />
           <PrivacyPolicyModal />
 
           {/* These are loaded only when a user opens the corresponding action. */}
           <Suspense fallback={null}>
-            <EssayAdvisorModal />
             <CalendarExportModal />
             <UniversityDetailModal />
           </Suspense>

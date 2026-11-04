@@ -5,9 +5,10 @@
 .product-shell .product-header__inner { width: min(100%, 1280px); min-height: 72px; padding-inline: 32px; }
 .product-shell .brand-lockup { width: 36px; height: 36px; }
 .product-shell .brand-lockup__image { filter: none; }
-.brand-lockup__copy { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; }
-.brand-lockup__copy strong { color: var(--product-brand-strong); font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: -.02em; }
-.brand-lockup__copy small { color: var(--product-muted); font-size: 12px; line-height: 1.2; font-weight: 400; }
+.brand-lockup__copy { display: flex; align-items: center; text-align: left; }
+.brand-lockup__copy strong { color: var(--product-brand-strong); font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: -.025em; }
+.workspace-page-loading { margin: 64px auto; color: var(--product-muted); }
+.product-shell .product-header__control[aria-current="page"] { border-color: var(--product-brand) !important; background: var(--product-brand-soft) !important; }
 .product-shell .product-header__control { min-width: 44px; min-height: 44px; color: var(--product-brand-strong) !important; border: 1px solid var(--product-brand-line) !important; border-radius: 12px !important; background: var(--product-brand-panel) !important; font-weight: 600; transition: color 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out; }
 .product-shell .product-header__control:hover { color: var(--product-brand-strong) !important; border-color: var(--product-brand) !important; background: var(--product-brand-soft) !important; }
 .product-shell .product-header__control[aria-expanded="true"] { color: var(--product-action-ink) !important; border-color: var(--product-action-bg) !important; background: var(--product-action-bg) !important; }
@@ -68,8 +69,7 @@
 @media (max-width: 767px) {
   .product-shell .product-header { min-height: var(--mobile-header-height); background: var(--product-surface); backdrop-filter: none; }
   .product-shell .product-header__inner { min-height: 58px; padding-inline: 16px; }
-  .brand-lockup__copy strong { font-size: 16px; }
-  .brand-lockup__copy small { display: none; }
+  .brand-lockup__copy strong { font-size: 18px; }
   .product-shell .workspace-navigation { top: var(--mobile-header-height); box-shadow: none; background: var(--product-surface); backdrop-filter: none; }
   .product-shell .workspace-navigation__inner { display: block; min-height: 0; padding: 8px 16px; }
   .product-shell .workspace-navigation__primary, .product-shell .workspace-navigation__secondary { display: none; }

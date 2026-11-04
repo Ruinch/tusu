@@ -12,6 +12,7 @@ import {
   ExternalLink,
   MessageCircle,
   FileCheck2,
+  Send,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -52,6 +53,7 @@ import {
 } from '../../utils/discoveryProfile';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { buildCompassAiSignals, getBigFiveProfileLabel, getRiasecProfileLabel } from '../../utils/compassAnalysis';
+import './AccountHub.css';
 
 type Account = {
   firstName: string;
@@ -160,8 +162,8 @@ const aiPortfolioCopy = {
 const commandCenterCopy = {
   ru: {
     kicker: 'Личный кабинет',
-    title: 'Твой маршрут - без лишнего шума',
-    description: 'Здесь только то, что помогает двигаться: следующий шаг, состояние плана, личный сигнал и доказательства для портфолио.',
+    title: 'Мой кабинет',
+    description: 'Следующий шаг, твой опыт и помощь Chach в одном месте.',
     nextKicker: 'Следующий шаг',
     nextTitle: 'Следующий шаг',
     nextEmpty: 'Все задачи маршрута закрыты. Проверь статусы заявок и решения приёмных комиссий.',
@@ -208,8 +210,8 @@ const commandCenterCopy = {
   },
   kk: {
     kicker: 'Жеке кабинет',
-    title: 'Артық ақпаратсыз жеке маршрутыңыз',
-    description: 'Мұнда алға жылжуға қажет нәрсе ғана бар: келесі қадам, жоспар күйі, жеке сигнал және портфолио дәлелдері.',
+    title: 'Жеке кабинетім',
+    description: 'Келесі қадам, тәжірибеңіз және Chach көмегі бір жерде.',
     nextKicker: 'Келесі қадам',
     nextTitle: 'Келесі қадам',
     nextEmpty: 'Маршруттың барлық міндеті жабылды. Өтінімдер мен қабылдау комиссияларының шешімдерін тексеріңіз.',
@@ -256,8 +258,8 @@ const commandCenterCopy = {
   },
   en: {
     kicker: 'Personal workspace',
-    title: 'Your route, without the noise',
-    description: 'Only the signals that move you forward: the next action, plan health, your personal signal and portfolio evidence.',
+    title: 'My workspace',
+    description: 'Your next step, experience and help from Chach in one place.',
     nextKicker: 'Next action',
     nextTitle: 'Next action',
     nextEmpty: 'Every route task is complete. Check application statuses and admission decisions.',
@@ -304,6 +306,39 @@ const commandCenterCopy = {
   },
 } as const;
 
+const workspaceCopy = {
+  ru: {
+    back: 'К маршруту', guest: 'Твой кабинет', guestHint: 'Всё для следующего шага',
+    overviewHint: 'План и готовность', chatHint: 'Разобраться вместе', portfolioHint: 'Опыт и достижения',
+    railNote: 'Один маршрут. Много возможностей.',
+    portfolioKicker: 'Материалы для заявки', portfolioDescription: 'Собери проекты, навыки и достижения. Из них получится CV и основа для эссе.',
+    chatTitle: 'Диалог с Chach', chatDescription: 'Задай вопрос о программе, заявке или следующем шаге. Chach учитывает твой маршрут и профиль.',
+    chatHintPrivacy: 'Enter отправляет сообщение, Shift + Enter добавляет строку. Не указывай номера документов и другие лишние личные данные.',
+    signInTitle: 'Собери всё важное о себе', signInDescription: 'Войди в кабинет, чтобы работать с портфолио и возвращаться к своему маршруту.',
+    saved: 'Сохраняется в этом браузере',
+  },
+  kk: {
+    back: 'Маршрутқа', guest: 'Жеке кабинетіңіз', guestHint: 'Келесі қадамға қажеттінің бәрі',
+    overviewHint: 'Жоспар мен дайындық', chatHint: 'Бірге талқылау', portfolioHint: 'Тәжірибе мен жетістік',
+    railNote: 'Бір маршрут. Көп мүмкіндік.',
+    portfolioKicker: 'Өтінім материалдары', portfolioDescription: 'Жобалар, дағдылар мен жетістіктерді жинаңыз. Олар CV мен эссенің негізі болады.',
+    chatTitle: 'Chach-пен диалог', chatDescription: 'Бағдарлама, өтінім немесе келесі қадам туралы сұраңыз. Chach маршрутыңыз бен профиліңізді ескереді.',
+    chatHintPrivacy: 'Enter хабарламаны жібереді, Shift + Enter жаңа жол қосады. Құжат нөмірлері мен артық жеке деректерді қоспаңыз.',
+    signInTitle: 'Өзіңіз туралы маңыздыны жинаңыз', signInDescription: 'Портфолиомен жұмыс істеп, маршрутыңызға қайта оралу үшін кабинетке кіріңіз.',
+    saved: 'Осы браузерде сақталады',
+  },
+  en: {
+    back: 'Back to route', guest: 'Your workspace', guestHint: 'Ready for your next step',
+    overviewHint: 'Plan and readiness', chatHint: 'Work it out together', portfolioHint: 'Experience and achievements',
+    railNote: 'One route. Many possibilities.',
+    portfolioKicker: 'Application materials', portfolioDescription: 'Collect your projects, skills and achievements. Use them to build your CV and essay.',
+    chatTitle: 'Talk to Chach', chatDescription: 'Ask about a programme, your application or your next step. Chach uses your route and profile for context.',
+    chatHintPrivacy: 'Enter sends, Shift + Enter adds a line. Leave out document numbers and unnecessary personal data.',
+    signInTitle: 'Bring your experience together', signInDescription: 'Sign in to work on your portfolio and return to your admissions route.',
+    saved: 'Saved in this browser',
+  },
+} as const;
+
 const fieldClass = 'account-input w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-3 text-sm text-white outline-none transition-colors focus:border-zinc-500';
 const passwordTests = [
   (password: string) => password.length >= 8,
@@ -338,19 +373,13 @@ const getPasswordError = (password: string, copy: AccountContent) => {
   return failedIndex === -1 ? null : copy.passwordRules[failedIndex].error;
 };
 
-type AccountModalVariant = 'sheet' | 'fullscreen' | 'chat';
-
 function Modal({
   children,
   onClose,
-  wide = false,
-  variant = 'sheet',
   label,
 }: {
   children: React.ReactNode;
   onClose: () => void;
-  wide?: boolean;
-  variant?: AccountModalVariant;
   label: string;
 }) {
   const { language } = useLanguage();
@@ -358,7 +387,7 @@ function Modal({
   useModalAccessibility(true, onClose);
   return (
     <div role="dialog" aria-modal="true" aria-label={label} className="tool-modal account-modal mobile-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className={`mobile-modal-panel mobile-modal-panel--${variant} punch-modal-surface relative flex max-h-[90vh] w-full ${wide ? 'max-w-7xl' : 'max-w-3xl'} flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-8`}>
+      <div className="mobile-modal-panel mobile-modal-panel--sheet punch-modal-surface relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#121215] p-4 shadow-2xl sm:p-8">
         <button type="button" onClick={onClose} aria-label={copy.close} title={copy.close} className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400 hover:text-white sm:right-4 sm:top-4">
           <X className="h-5 w-5" />
         </button>
@@ -383,10 +412,13 @@ export const AccountHub: React.FC = () => {
     toggleTaskCompletion,
     setCurrentStage,
     setDiscoveryLabOpen,
+    workspacePage,
+    setWorkspacePage,
   } = useApp();
   const copy = accountContent[language];
   const aiCopy = aiPortfolioCopy[language];
   const commandCopy = commandCenterCopy[language];
+  const pageCopy = workspaceCopy[language];
   const [account, setAccount] = useState<Account | null>(() => {
     try { return JSON.parse(readStoredValue(ACCOUNT_KEY, LEGACY_ACCOUNT_KEY) || 'null'); }
     catch { return null; }
@@ -416,7 +448,6 @@ export const AccountHub: React.FC = () => {
     }
   });
   const [messages, setMessages] = useState<ChatUiMessage[]>([]);
-  const chatEndRef = useRef<HTMLDivElement>(null);
   const chatFocusUniversityIdRef = useRef<string | undefined>(undefined);
   const [question, setQuestion] = useState('');
   const [chatRequestMode, setChatRequestMode] = useState<ChatRequestMode>('contextual_chat');
@@ -473,18 +504,12 @@ export const AccountHub: React.FC = () => {
   const secondaryCareerLabel = !riasecProfile && careerSignal?.secondary && careerSignal.secondary !== primaryCareer
       ? copy.careerTracks[careerSignal.secondary]
       : null;
-  const returnToHub = () => {
-    setQuestion('');
-    setChatRequestMode('contextual_chat');
-    setView(account ? 'hub' : 'auth');
-  };
+  const activeView = view === 'chat' || view === 'profile' ? view : 'hub';
 
   useEffect(() => {
-    if (view === 'chat') chatEndRef.current?.scrollIntoView({
-      block: 'end',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    });
-  }, [view, messages, loading]);
+    if (workspacePage !== 'account' || (view !== 'hub' && view !== 'chat' && view !== 'profile')) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeView, workspacePage, view]);
 
   useEffect(() => {
     if (account) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
@@ -513,14 +538,11 @@ export const AccountHub: React.FC = () => {
   useEffect(() => {
     const openHub = () => {
       setPasswordDraft('');
-      setQuestion('');
-      setChatRequestMode('contextual_chat');
       setView(account ? 'hub' : 'auth');
+      setWorkspacePage('account');
     };
     const openLogin = () => {
       setPasswordDraft('');
-      setQuestion('');
-      setChatRequestMode('contextual_chat');
       setView('login');
     };
     const openChach = (event: Event) => {
@@ -529,6 +551,7 @@ export const AccountHub: React.FC = () => {
       if (typeof prompt === 'string') setQuestion(prompt.trim().slice(0, 2000));
       setChatRequestMode(detail?.action === 'compass_analysis' ? 'compass_analysis' : 'contextual_chat');
       setView('chat');
+      setWorkspacePage('account');
     };
     const clearRouteConversation = () => {
       chatFocusUniversityIdRef.current = undefined;
@@ -548,7 +571,7 @@ export const AccountHub: React.FC = () => {
       window.removeEventListener('open-chach', openChach);
       window.removeEventListener('tysu-route-reset', clearRouteConversation);
     };
-  }, [account]);
+  }, [account, setWorkspacePage]);
 
   const register = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -616,6 +639,7 @@ export const AccountHub: React.FC = () => {
       setAccount(nextAccount);
       window.dispatchEvent(new Event('tysu-auth-changed'));
       setPasswordDraft('');
+      setWorkspacePage('account');
       setView('tour');
     } catch (error) {
       setRegistrationError(error instanceof Error && error.message
@@ -639,6 +663,7 @@ export const AccountHub: React.FC = () => {
       setAccount({ firstName: email.split('@')[0], lastName: '', middleName: '', nickname: email.split('@')[0], age: '', email });
       window.dispatchEvent(new Event('tysu-auth-changed'));
       setView('hub');
+      setWorkspacePage('account');
     } catch (error) {
       alert(error instanceof Error && error.message ? error.message : copy.loginError);
     }
@@ -762,60 +787,47 @@ export const AccountHub: React.FC = () => {
 
   return (
     <>
-      {view === 'login' && (
-        <Modal label={copy.loginTitle} onClose={() => setView(null)}>
-          <div className="mx-auto max-w-md py-8">
-            <div className="text-xs font-sans normal-case tracking-normal text-emerald-400">TYSU</div>
-            <h2 className="mt-2 text-3xl font-semibold">{copy.loginTitle}</h2>
-            <p className="mt-2 text-sm text-zinc-400">{copy.loginDescription}</p>
-            <form action={login} className="mt-8 space-y-3">
-              <label className="account-form-field"><span>{copy.emailPlaceholder}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailPlaceholder} className={fieldClass} /></label>
-              <label className="account-form-field"><span>{copy.password}</span><input required type="password" name="password" autoComplete="current-password" placeholder={copy.password} className={fieldClass} /></label>
-              <button className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.signIn}</button>
-            </form>
-            <button type="button" onClick={() => setView('auth')} className="mt-4 text-sm text-emerald-400">{copy.noAccount}</button>
+      {workspacePage === 'account' && (
+        <section className="account-page" aria-labelledby="account-page-title">
+          <div className="account-page-topline">
+            <button type="button" className="account-route-back" onClick={() => setWorkspacePage('route')}><ArrowLeft aria-hidden="true" />{pageCopy.back}</button>
+            <span className="account-page-context">TYSU / {commandCopy.kicker}</span>
           </div>
-        </Modal>
-      )}
-
-      {view === 'hub' && account && (
-        <Modal label={commandCopy.title} wide variant="fullscreen" onClose={() => setView(null)}>
-          <div className="account-command-shell flex min-h-0 flex-col lg:flex-row">
-            <aside className="account-command-rail border-b border-zinc-800 bg-zinc-950/50 p-4 lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
-              <div className="mb-5 flex min-w-0 items-center gap-3 lg:mb-8">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 font-semibold text-zinc-950">{account.firstName[0]}</div>
-                <div className="min-w-0">
-                  <div className="truncate font-semibold">{account.firstName} {account.lastName}</div>
-                  <div className="text-xs text-zinc-500">@{account.nickname}</div>
-                </div>
+          <div className="account-page-layout">
+            <aside className="account-page-rail">
+              <div className="account-identity">
+                <span className="account-avatar" aria-hidden="true">{account?.firstName?.[0] || 'T'}</span>
+                <div><strong>{account ? `${account.firstName} ${account.lastName}`.trim() : pageCopy.guest}</strong><span>{account ? `@${account.nickname}` : pageCopy.guestHint}</span></div>
               </div>
-              <div className="grid grid-cols-3 gap-2 lg:block lg:space-y-1">
-                {[
-                  [Compass, copy.overview, 'hub'],
-                  [MessageCircle, copy.botSection, 'chat'],
-                  [BriefcaseBusiness, copy.portfolio, 'profile'],
-                ].map(([Icon, label, destination]) => (
-                  <button key={String(destination)} type="button" onClick={() => {
-                    if (destination === 'chat') {
-                      setQuestion('');
-                      setChatRequestMode('contextual_chat');
-                    }
-                    setView(destination as AccountView);
-                  }} className={`account-command-nav flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center text-xs leading-tight transition-colors lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${destination === 'hub' ? 'account-command-nav--active bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'}`}>
-                    <Icon className="h-4 w-4 shrink-0" /><span className="line-clamp-2">{String(label)}</span>
+              <nav className="account-page-nav" aria-label={commandCopy.kicker}>
+                {([
+                  [Compass, copy.overview, 'hub', pageCopy.overviewHint],
+                  [MessageCircle, 'Chach', 'chat', pageCopy.chatHint],
+                  [BriefcaseBusiness, copy.portfolio, 'profile', pageCopy.portfolioHint],
+                ] as const).map(([Icon, label, destination, hint]) => (
+                  <button key={destination} type="button" aria-current={activeView === destination ? 'page' : undefined} onClick={() => setView(destination)}>
+                    <span className="account-nav-icon"><Icon aria-hidden="true" /></span><span><strong>{label}</strong><small>{hint}</small></span><ChevronRight className="account-nav-chevron" aria-hidden="true" />
                   </button>
                 ))}
-              </div>
+              </nav>
+              <div className="account-rail-note"><span aria-hidden="true" /><p>{pageCopy.railNote}</p></div>
             </aside>
-            <section className="account-command-main min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-              <header>
-                <div className="text-xs font-sans normal-case tracking-normal text-emerald-400">{commandCopy.kicker}</div>
-                <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">{commandCopy.title}</h2>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">{commandCopy.description}</p>
+            <div className="account-page-content">
+              <header className="account-page-heading">
+                <p>{activeView === 'profile' ? pageCopy.portfolioKicker : activeView === 'chat' ? copy.chatRole : commandCopy.kicker}</p>
+                <h1 id="account-page-title">{activeView === 'profile' ? copy.portfolio : activeView === 'chat' ? pageCopy.chatTitle : commandCopy.title}</h1>
+                <span>{activeView === 'profile' ? pageCopy.portfolioDescription : activeView === 'chat' ? pageCopy.chatDescription : commandCopy.description}</span>
               </header>
-
-              <div className="mt-6 grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
-                <article className="rounded-2xl border border-sky-900/60 bg-zinc-950/60 p-5">
+              {activeView !== 'chat' && !account && (
+                <div className="account-sign-in">
+                  <div className="account-sign-in-mark" aria-hidden="true"><BriefcaseBusiness /></div><h2>{pageCopy.signInTitle}</h2><p>{pageCopy.signInDescription}</p>
+                  <div><button type="button" className="account-primary" onClick={() => setView('login')}>{copy.signIn}<ChevronRight aria-hidden="true" /></button><button type="button" className="account-secondary" onClick={() => setView('auth')}>{copy.createProfileButton}</button></div>
+                </div>
+              )}
+              {activeView === 'hub' && account && (
+                <div className="account-overview">
+              <div className="account-overview-lead grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
+                <article className="account-next-step rounded-2xl border border-sky-900/60 bg-zinc-950/60 p-5">
                   <div className="flex items-center gap-2 font-sans text-xs normal-case tracking-normal text-sky-300"><Compass className="h-4 w-4" />{commandCopy.nextKicker}</div>
                   <h3 className="mt-3 text-xl font-semibold text-white">{hasEducationRoute ? (nextAction?.title || commandCopy.nextTitle) : commandCopy.routeNotStartedTitle}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-zinc-400">{hasEducationRoute ? (nextAction?.description || commandCopy.nextEmpty) : commandCopy.routeNotStartedText}</p>
@@ -823,7 +835,7 @@ export const AccountHub: React.FC = () => {
                     {nextAction.dateKind === 'source_deadline' ? commandCopy.sourceDeadline : commandCopy.planningDate}: <span className="ml-1 font-semibold text-zinc-200">{nextAction.dueLabel}</span>
                   </div>}
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                    <button type="button" onClick={() => { setView(null); setCurrentStage(hasEducationRoute ? 7 : 2); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-semibold text-zinc-950">
+                    <button type="button" onClick={() => { setView(null); setCurrentStage(hasEducationRoute ? 7 : 2); }} className="account-next-action inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">
                       {hasEducationRoute ? commandCopy.openFocus : commandCopy.startRoute}<ChevronRight className="h-4 w-4" />
                     </button>
                     {hasEducationRoute && nextAction && <button type="button" onClick={() => toggleTaskCompletion(nextAction.id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-900">
@@ -832,7 +844,7 @@ export const AccountHub: React.FC = () => {
                   </div>
                 </article>
 
-                <article className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+                <article className="account-route-progress rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
                   <div className="font-sans text-xs normal-case tracking-normal text-zinc-500">{commandCopy.progressTitle}</div>
                   <div className="mt-4 flex items-end justify-between gap-3"><span className="text-sm text-zinc-400">{commandCopy.planProgress}</span><strong className="text-3xl text-zinc-100">{progressPercentage}%</strong></div>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-emerald-400 transition-colors" style={{ width: `${progressPercentage}%` }} /></div>
@@ -886,7 +898,149 @@ export const AccountHub: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+                </div>
+              )}
+              {activeView === 'chat' && (
+                <div className="account-chat-workspace">
+          <div role="log" aria-label="Chach" aria-live="polite" className="account-conversation">
+            {visibleMessages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                role={message.isError ? 'alert' : undefined}
+                className={`account-chat-message account-chat-message--${message.role}${message.isError ? ' account-chat-message--error' : ''}`}
+              >
+                {message.role === 'assistant' ? <>
+                  <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
+                  {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-sans normal-case tracking-normal text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}
+                </> : message.text}
+              </div>
+            ))}
+            {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
+          </div>
+          <div className="account-composer">
+            <textarea
+              aria-label={copy.chatPlaceholder}
+              name="chachQuestion"
+              rows={3}
+              maxLength={2000}
+              enterKeyHint="send"
+              value={question}
+              onChange={event => setQuestion(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  askChach();
+                }
+              }}
+              className={`${fieldClass} min-w-0 flex-1 resize-y py-3`}
+              placeholder={copy.chatPlaceholder}
+            />
+            <button type="button" onClick={askChach} disabled={loading || !question.trim()} aria-label={copy.askChach} className="account-send"><Send aria-hidden="true" /><span>{copy.askChach}</span></button>
+          </div>
+
+                  <p className="account-composer-hint">{pageCopy.chatHintPrivacy}</p>
+                </div>
+              )}
+              {activeView === 'profile' && account && (
+                <div className="account-portfolio-workspace">
+                  <div className="account-portfolio-status"><span aria-hidden="true" />{pageCopy.saved}<span>{commandCopy.portfolioFilled(completedPortfolioFields, PORTFOLIO_TEXT_KEYS.length)}</span></div>
+          <div className="account-portfolio-fields grid gap-4 sm:grid-cols-2">
+            {PORTFOLIO_TEXT_KEYS.map(key => (
+              <label key={key} className="text-sm text-zinc-300">
+                {copy.portfolioFields[key]}
+                <textarea
+                  value={portfolio[key]}
+                  maxLength={PORTFOLIO_FIELD_LIMITS[key]}
+                  onChange={event => setPortfolio({ ...portfolio, [key]: event.target.value })}
+                  rows={4}
+                  className={`${fieldClass} mt-2 resize-y leading-relaxed`}
+                />
+                <span className={`mt-1 block text-right text-xs ${portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key] ? 'text-amber-300' : 'text-zinc-500'}`}>
+                  {aiCopy.characterCount(portfolio[key].length, PORTFOLIO_FIELD_LIMITS[key])}
+                </span>
+              </label>
+            ))}
+          </div>
+          {hasPortfolioOverflow && <p role="status" className="mt-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">{aiCopy.trimmedNotice}</p>}
+          <label className="mt-5 block text-sm text-zinc-300">
+            {aiCopy.pasteLabel}
+            <textarea
+              value={portfolio.cvText}
+              maxLength={CV_TEXT_LIMIT}
+              rows={8}
+              onChange={event => setPortfolio({ ...portfolio, cvText: event.target.value })}
+              placeholder={aiCopy.pastePlaceholder}
+              className={`${fieldClass} mt-1 min-h-40 resize-y leading-relaxed`}
+            />
+            <span className="mt-1 flex flex-col gap-1 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+              <span>{aiCopy.pasteHint}</span>
+              <span>{aiCopy.characterCount(portfolio.cvText.length, CV_TEXT_LIMIT)}</span>
+            </span>
+          </label>
+          <label className="mt-4 block rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
+            <FileText className="mr-2 inline h-4 w-4" />{copy.addFiles}
+            <input multiple type="file" className="mt-2 block text-xs" onChange={event => setPortfolio({ ...portfolio, files: [...portfolio.files, ...Array.from(event.target.files || []).map(file => file.name)] })} />
+            <span className="mt-2 block text-sm leading-relaxed text-zinc-500">{aiCopy.fileHint}</span>
+          </label>
+          {portfolio.files.length > 0 && <p className="mt-2 text-xs text-zinc-400">{copy.files}: {portfolio.files.join(', ')}</p>}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={makePdf} className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.generateCv}</button>
+            <button
+              type="button"
+              onClick={reviewCv}
+              disabled={cvReviewLoading}
+              className="w-full rounded-xl border border-emerald-700 bg-emerald-950/30 py-3 text-sm font-semibold text-emerald-300 transition-colors hover:border-emerald-500 hover:bg-emerald-950/50 disabled:cursor-wait disabled:opacity-60"
+            >
+              <FileCheck2 className="mr-2 inline h-4 w-4" />
+              {cvReviewLoading ? aiCopy.reviewing : aiCopy.reviewButton}
+            </button>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-500">{aiCopy.reviewHint}</p>
+          {cvReviewError && (
+            <p role="alert" className="mt-4 rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{cvReviewError}</p>
+          )}
+          {cvReview && (
+            <section className="mt-5 rounded-2xl border border-emerald-900/70 bg-zinc-950/20 p-5" aria-live="polite">
+              <div className="mb-3 flex items-center gap-2 font-semibold text-emerald-300">
+                <FileCheck2 className="h-4 w-4" />{aiCopy.reviewTitle}
+              </div>
+              <AiRichText text={cvReview.text} allowedUrls={cvReview.sources.map(source => source.url)} className="text-sm leading-relaxed text-zinc-200" />
+              {cvReview.sources.length > 0 && (
+                <div className="mt-5 border-t border-emerald-900/60 pt-4">
+                  <div className="mb-2 text-xs font-semibold normal-case tracking-normal text-zinc-400">{aiCopy.sources}</div>
+                  <ul className="space-y-2 text-sm">
+                    {cvReview.sources.map(source => (
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
+                          {source.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
+          )}
+
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+      {view === 'login' && (
+        <Modal label={copy.loginTitle} onClose={() => setView(null)}>
+          <div className="mx-auto max-w-md py-8">
+            <div className="text-xs font-sans normal-case tracking-normal text-emerald-400">TYSU</div>
+            <h2 className="mt-2 text-3xl font-semibold">{copy.loginTitle}</h2>
+            <p className="mt-2 text-sm text-zinc-400">{copy.loginDescription}</p>
+            <form action={login} className="mt-8 space-y-3">
+              <label className="account-form-field"><span>{copy.emailPlaceholder}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailPlaceholder} className={fieldClass} /></label>
+              <label className="account-form-field"><span>{copy.password}</span><input required type="password" name="password" autoComplete="current-password" placeholder={copy.password} className={fieldClass} /></label>
+              <button className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.signIn}</button>
+            </form>
+            <button type="button" onClick={() => setView('auth')} className="mt-4 text-sm text-emerald-400">{copy.noAccount}</button>
           </div>
         </Modal>
       )}
@@ -973,150 +1127,6 @@ export const AccountHub: React.FC = () => {
         </Modal>
       )}
 
-      {view === 'chat' && (
-        <Modal label="Chach" variant="chat" onClose={() => {
-          setQuestion('');
-          setChatRequestMode('contextual_chat');
-          setView(null);
-        }}>
-          <div className="flex h-full min-h-0 flex-col">
-          {account && <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white">
-            <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
-          </button>}
-          <div className="mb-5 flex shrink-0 items-center gap-2 pr-12">
-            <Bot className="h-6 w-6 text-emerald-400" />
-            <div><h2 className="font-semibold">Chach</h2><p className="text-xs text-zinc-400">{copy.chatRole}</p></div>
-          </div>
-          <div className="account-chat-log mobile-chat-log h-80 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-            {visibleMessages.map((message, index) => (
-              <div
-                key={`${message.role}-${index}`}
-                role={message.isError ? 'alert' : undefined}
-                className={`max-w-[85%] break-words rounded-xl px-3 py-2 text-sm ${message.role === 'user' ? 'ml-auto bg-zinc-200 text-zinc-950' : message.isError ? 'border border-amber-800/60 bg-amber-950/30 text-amber-100' : 'bg-zinc-800 text-zinc-100'}`}
-              >
-                {message.role === 'assistant' ? <>
-                  <AiRichText text={message.text} allowedUrls={(message.sources || []).map(source => source.url)} />
-                  {message.sources && message.sources.length > 0 && <div className="mt-2 border-t border-zinc-700 pt-2"><div className="text-[9px] font-sans normal-case tracking-normal text-zinc-500">{chatSourcesLabel}</div><ul className="mt-1 space-y-1">{message.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">{source.title}<ExternalLink className="h-2.5 w-2.5" /></a></li>)}</ul></div>}
-                </> : message.text}
-              </div>
-            ))}
-            {loading && <div className="text-sm text-zinc-400">{copy.typing}</div>}
-            <div ref={chatEndRef} aria-hidden="true" />
-          </div>
-          <div className="mobile-chat-composer mt-3 flex shrink-0 gap-2 pt-2">
-            <textarea
-              aria-label={copy.chatPlaceholder}
-              name="chachQuestion"
-              rows={1}
-              maxLength={2000}
-              enterKeyHint="send"
-              value={question}
-              onChange={event => setQuestion(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  askChach();
-                }
-              }}
-              className={`${fieldClass} min-h-12 min-w-0 flex-1 resize-none py-3`}
-              placeholder={copy.chatPlaceholder}
-            />
-            <button type="button" onClick={askChach} aria-label={copy.askChach} className="min-w-11 shrink-0 rounded-xl bg-zinc-100 px-4 text-zinc-950">→</button>
-          </div>
-          </div>
-        </Modal>
-      )}
-
-      {view === 'profile' && account && (
-        <Modal label={copy.profilePortfolioTitle} onClose={() => setView(null)}>
-          <button type="button" onClick={returnToHub} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white">
-            <ArrowLeft className="h-4 w-4" />{copy.returnToAccount}
-          </button>
-          <div className="mb-6 flex items-center gap-3">
-            <BriefcaseBusiness className="h-6 w-6 text-emerald-400" />
-            <div>
-              <h2 className="text-xl font-semibold">{copy.profilePortfolioTitle}</h2>
-              <p className="text-sm text-zinc-400">{account.firstName} {account.lastName} · @{account.nickname}</p>
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {PORTFOLIO_TEXT_KEYS.map(key => (
-              <label key={key} className="text-sm text-zinc-300">
-                {copy.portfolioFields[key]}
-                <textarea
-                  value={portfolio[key]}
-                  maxLength={PORTFOLIO_FIELD_LIMITS[key]}
-                  onChange={event => setPortfolio({ ...portfolio, [key]: event.target.value })}
-                  className={`${fieldClass} mt-1 min-h-20`}
-                />
-                <span className={`mt-1 block text-right text-xs ${portfolio[key].length > PORTFOLIO_FIELD_LIMITS[key] ? 'text-amber-300' : 'text-zinc-500'}`}>
-                  {aiCopy.characterCount(portfolio[key].length, PORTFOLIO_FIELD_LIMITS[key])}
-                </span>
-              </label>
-            ))}
-          </div>
-          {hasPortfolioOverflow && <p role="status" className="mt-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">{aiCopy.trimmedNotice}</p>}
-          <label className="mt-5 block text-sm text-zinc-300">
-            {aiCopy.pasteLabel}
-            <textarea
-              value={portfolio.cvText}
-              maxLength={CV_TEXT_LIMIT}
-              rows={8}
-              onChange={event => setPortfolio({ ...portfolio, cvText: event.target.value })}
-              placeholder={aiCopy.pastePlaceholder}
-              className={`${fieldClass} mt-1 min-h-40 resize-y leading-relaxed`}
-            />
-            <span className="mt-1 flex flex-col gap-1 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-              <span>{aiCopy.pasteHint}</span>
-              <span>{aiCopy.characterCount(portfolio.cvText.length, CV_TEXT_LIMIT)}</span>
-            </span>
-          </label>
-          <label className="mt-4 block rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
-            <FileText className="mr-2 inline h-4 w-4" />{copy.addFiles}
-            <input multiple type="file" className="mt-2 block text-xs" onChange={event => setPortfolio({ ...portfolio, files: [...portfolio.files, ...Array.from(event.target.files || []).map(file => file.name)] })} />
-            <span className="mt-2 block text-sm leading-relaxed text-zinc-500">{aiCopy.fileHint}</span>
-          </label>
-          {portfolio.files.length > 0 && <p className="mt-2 text-xs text-zinc-400">{copy.files}: {portfolio.files.join(', ')}</p>}
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={makePdf} className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.generateCv}</button>
-            <button
-              type="button"
-              onClick={reviewCv}
-              disabled={cvReviewLoading}
-              className="w-full rounded-xl border border-emerald-700 bg-emerald-950/30 py-3 text-sm font-semibold text-emerald-300 transition-colors hover:border-emerald-500 hover:bg-emerald-950/50 disabled:cursor-wait disabled:opacity-60"
-            >
-              <FileCheck2 className="mr-2 inline h-4 w-4" />
-              {cvReviewLoading ? aiCopy.reviewing : aiCopy.reviewButton}
-            </button>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-zinc-500">{aiCopy.reviewHint}</p>
-          {cvReviewError && (
-            <p role="alert" className="mt-4 rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{cvReviewError}</p>
-          )}
-          {cvReview && (
-            <section className="mt-5 rounded-2xl border border-emerald-900/70 bg-zinc-950/20 p-5" aria-live="polite">
-              <div className="mb-3 flex items-center gap-2 font-semibold text-emerald-300">
-                <FileCheck2 className="h-4 w-4" />{aiCopy.reviewTitle}
-              </div>
-              <AiRichText text={cvReview.text} allowedUrls={cvReview.sources.map(source => source.url)} className="text-sm leading-relaxed text-zinc-200" />
-              {cvReview.sources.length > 0 && (
-                <div className="mt-5 border-t border-emerald-900/60 pt-4">
-                  <div className="mb-2 text-xs font-semibold normal-case tracking-normal text-zinc-400">{aiCopy.sources}</div>
-                  <ul className="space-y-2 text-sm">
-                    {cvReview.sources.map(source => (
-                      <li key={source.url}>
-                        <a href={source.url} target="_blank" rel="noreferrer" className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
-                          {source.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
-          )}
-        </Modal>
-      )}
     </>
   );
 };

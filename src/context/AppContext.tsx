@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   UserProfile,
   ScoredRecommendation,
@@ -35,6 +35,7 @@ import { useLanguage } from './LanguageContext';
 import { clearLocalAdmissionRoute } from '../utils/routeReset';
 import { classifyRouteOwnerTransition, shouldClearAccountScopedRoute } from '../utils/routeOwnership';
 import { useAdmissionRegistry } from './AdmissionRegistryContext';
+import { workspaceNavigation, workspacePageFromHash, type WorkspacePage } from '../utils/workspaceNavigation';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type DiscoveryTool = 'overview' | 'thinking' | 'career';
@@ -48,6 +49,8 @@ export interface CampusTarget {
 }
 
 interface AppContextType {
+  workspacePage: WorkspacePage;
+  setWorkspacePage: (page: WorkspacePage) => void;
   currentStage: StageNumber;
   setCurrentStage: (stage: StageNumber) => void;
   profile: UserProfile;
@@ -71,6 +74,8 @@ interface AppContextType {
   setSelectedUniForDetail: (uni: UniversityProgram | null) => void;
   isEssayModalOpen: boolean;
   setIsEssayModalOpen: (open: boolean) => void;
+  essayUniversityId: string | null;
+  openEssayStudio: (universityId?: string) => void;
   isCalendarModalOpen: boolean;
   setIsCalendarModalOpen: (open: boolean) => void;
   isCampusExplorerOpen: boolean;
@@ -226,7 +231,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [comparedCollegeIds, setComparedCollegeIds] = useState<string[]>([]);
 
   const [selectedUniForDetail, setSelectedUniForDetail] = useState<UniversityProgram | null>(null);
-  const [isEssayModalOpen, setIsEssayModalOpen] = useState(false);
+  const [workspacePage, setWorkspacePageState] = useState<WorkspacePage>(() => workspacePageFromHash(window.location.hash) ?? 'route');
+  const workspacePageRef = useRef(workspacePage);
+  const isEssayModalOpen = workspacePage === 'essay';
+  const [essayUniversityId, setEssayUniversityId] = useState<string | null>(null);
   const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
   const [isCampusExplorerOpen, setCampusExplorerOpenState] = useState(false);
   const [campusTarget, setCampusTarget] = useState<CampusTarget | null>(null);
@@ -351,7 +359,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
+  useEffect(() => {
+    const restoreWorkspacePage = () => {
+      const page = workspacePageFromHash(window.location.hash);
+      if (page === null) return;
+      workspacePageRef.current = page;
+      setWorkspacePageState(page);
+      if (page !== 'essay') setEssayUniversityId(null);
+    };
+    window.addEventListener('popstate', restoreWorkspacePage);
+    window.addEventListener('hashchange', restoreWorkspacePage);
+    return () => {
+      window.removeEventListener('popstate', restoreWorkspacePage);
+      window.removeEventListener('hashchange', restoreWorkspacePage);
+    };
+  }, []);
+
+  const setWorkspacePage = useCallback((page: WorkspacePage) => {
+    if (page !== 'essay') setEssayUniversityId(null);
+    if (page !== workspacePageRef.current) {
+      const navigation = workspaceNavigation(window.location.href, window.history.state, page);
+      window.history[navigation.replace ? 'replaceState' : 'pushState'](navigation.state, '', navigation.url);
+      workspacePageRef.current = page;
+      setWorkspacePageState(page);
+    }
+  }, []);
+
+  const openEssayStudio = (universityId?: string) => {
+    setEssayUniversityId(universityId ?? null);
+    setSelectedUniForDetail(null);
+    setWorkspacePage('essay');
+  };
+
+  // Kept for existing general actions; the studio now opens as a page.
+  const setIsEssayModalOpen = (open: boolean) => open ? openEssayStudio() : setWorkspacePage('route');
+
   const setCurrentStage = (stage: StageNumber) => {
+    setWorkspacePage('route');
     setCampusExplorerOpenState(false);
     setCampusTarget(null);
     setDiscoveryLabOpenState(false);
@@ -366,6 +410,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setCampusExplorerOpen = (open: boolean, target?: CampusTarget) => {
+    if (open) setWorkspacePage('route');
     setCampusExplorerOpenState(open);
     setCampusTarget(open ? target ?? null : null);
     if (open) setDiscoveryLabOpenState(false);
@@ -373,6 +418,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setDiscoveryLabOpen = (open: boolean, tool: DiscoveryTool = 'overview') => {
+    if (open) setWorkspacePage('route');
     setDiscoveryLabOpenState(open);
     setDiscoveryTool(tool);
     if (open) {
@@ -402,6 +448,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const loadPreset = (preset: DemoPreset) => {
+    setWorkspacePage('route');
     setProfile(normalizeProfile({
       ...preset.profile,
       // Старые демонстрационные сценарии не должны формировать план с прошедшими сроками.
@@ -581,6 +628,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider
       value={{
+        workspacePage,
+        setWorkspacePage,
         currentStage,
         setCurrentStage,
         profile,
@@ -604,6 +653,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedUniForDetail,
         isEssayModalOpen,
         setIsEssayModalOpen,
+        essayUniversityId,
+        openEssayStudio,
         isCalendarModalOpen,
         setIsCalendarModalOpen,
         isCampusExplorerOpen,

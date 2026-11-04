@@ -17,7 +17,7 @@ import {
 type NavbarProps = { theme: 'dark' | 'light'; onToggleTheme: () => void };
 
 export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const mobileActionsRef = useRef<HTMLDivElement>(null);
@@ -25,6 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const actionsPanelRef = useRef<HTMLDivElement>(null);
   const {
     currentStage,
+    workspacePage,
     profile,
     setCurrentStage,
     resetAll,
@@ -86,7 +87,6 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           </div>
           <span className="brand-lockup__copy">
             <strong>TYSU</strong>
-            <small>{language === 'kk' ? 'Түсу маршруты' : language === 'en' ? 'Admissions route' : 'Маршрут поступления'}</small>
           </span>
         </button>
 
@@ -95,12 +95,24 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
           <div className="product-header__language">
             <LanguageSwitcher />
           </div>
+          {hasRouteTools && <button
+            type="button"
+            onClick={() => { setIsEssayModalOpen(true); setMobileActionsOpen(false); }}
+            className="product-header__control flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:w-auto sm:gap-2 sm:px-3 sm:text-xs sm:font-medium"
+            title={t('essayAdvisor')}
+            aria-label={t('essayAdvisor')}
+            aria-current={workspacePage === 'essay' ? 'page' : undefined}
+          >
+            <FileText className="h-4 w-4" />
+            <span className="hidden md:inline">{t('essayAdvisor')}</span>
+          </button>}
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('open-account-hub'))}
             className="product-header__control flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/90 text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 sm:w-auto sm:gap-2 sm:px-3 sm:text-xs sm:font-medium"
             title={t('openAccount')}
             aria-label={t('openAccount')}
+            aria-current={workspacePage === 'account' ? 'page' : undefined}
           >
             <UserRound className="h-4 w-4 text-emerald-400" />
             <span className="hidden md:inline">{t('account')}</span>
@@ -141,14 +153,6 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                     {t('openCampus')}
                   </button>
                   <div className="my-1 border-t border-zinc-800" />
-                  <button
-                    type="button"
-                    onClick={() => { setIsEssayModalOpen(true); setMobileActionsOpen(false); }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
-                  >
-                    <FileText className="h-4 w-4 text-emerald-400" />
-                    {t('essayAdvisor')}
-                  </button>
                   <button
                     type="button"
                     onClick={() => { setIsCalendarModalOpen(true); setMobileActionsOpen(false); }}

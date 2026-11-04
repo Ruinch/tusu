@@ -84,3 +84,11 @@ ActionButton supplies one consistent arrow-key detail for landing, Compass and t
 The legacy utility bridge matches complete base class tokens or anchored opacity variants. A hover token is resolved only during hover. Decorative icon tiles and chat messages no longer inherit the primary action fill. This distinction must survive further styling changes.
 
 Use ordinary hyphens or rephrase sentences instead of using em dashes in interface copy.
+
+## Account and essay pages
+
+Account and essay work now live inside the site's main region, under the shared header. They use document scrolling. Account has a persistent identity rail and Overview, Chach and Portfolio destinations. Auth, privacy, calendar and programme details retain their existing dialog behaviour where needed. The header wordmark is TYSU without the route subtitle, centred vertically beside the original mark. Essay studio has its own visible header shortcut.
+
+Essay studio follows Plan, Draft and Review. Programme choice expands inline with search and progressive results. Application context stays compact; programme sources and unverified-cycle reminders remain visible. Profile material and paragraph starters expand on demand. The editor grows with its contents. Drafts, manual checks and feedback remain separate for each programme during the current page session; switching workspace pages does not unmount the account or studio state. Refresh still requires the user to copy or download an essay first, as the UI explains.
+
+Workspace hashes support direct account and essay entry and native Back/Forward. A transition from a dialog replaces that dialog's history guard, and page scroll resets after dialog cleanup. The originating Compass or Atlas section stays available when returning from account or essay. No navigation action writes profile answers, marks tasks complete or sends an AI request.
