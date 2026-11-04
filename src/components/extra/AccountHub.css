@@ -79,7 +79,7 @@
 .product-shell .account-page .account-next-step { position: relative; background: var(--product-feature-bg) !important; border-color: var(--product-feature-line) !important; color: var(--product-feature-text); padding: 24px; }
 .product-shell .account-next-step > :is(div, h3, p),
 .product-shell .account-next-step :is(.text-sky-300, .text-zinc-400, .text-zinc-200, .text-white) { color: var(--product-feature-text) !important; }
-.product-shell .account-next-step > p { color: var(--product-feature-muted) !important; }
+.product-shell .account-next-step > p.text-zinc-400 { color: var(--product-feature-muted) !important; }
 .product-shell .account-next-step > div:first-child { color: var(--product-brand-strong) !important; }
 .account-next-step h3 { font-size: 22px; line-height: 1.35; text-wrap: balance; }
 .product-shell .account-next-step > div.rounded-full { background: var(--product-feature-inset) !important; border-color: var(--product-feature-line) !important; border-radius: 8px; color: var(--product-feature-muted) !important; }
@@ -157,6 +157,7 @@
   .account-page-nav > button { flex-direction: column; gap: 4px; }
   .account-page-nav strong { font-size: 12px; }
   .account-page-nav .account-nav-icon { width: 20px; height: 20px; background: transparent !important; }
+  .account-page-nav > button[aria-current="page"] .account-nav-icon { color: var(--product-brand-strong); }
   .account-page-nav svg { width: 16px; height: 16px; }
   .account-page .account-next-step { padding: 20px; }
   .account-next-step h3 { font-size: 20px; }

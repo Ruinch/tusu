@@ -16,11 +16,13 @@ The existing TYSU mark and cobalt remain. The platform font stack supports Russi
 
 The only colour authority is src/index.css. Components use --product-* tokens. Feature styles may alias those tokens, but do not introduce another material palette.
 
-Light: canvas #F3F8FF, surface #FFFFFF, muted surface #EDF4FE, ink #152D50, secondary #536985, muted #64768D. Brand blue #2365ED and accessible blue ink #1A50BC connect the interface to the logo. Icy blue #E7F2FF marks selected controls; #EDF6FF anchors supporting panels.
+Light: canvas #F6F8FB, surface #FFFFFF, muted surface #EEF2F7, ink #202E41, secondary #566579, muted #5C6B7E. Brand blue #2863DF and accessible blue ink #2454B2 connect the interface to the logo. Icy blue #E7EEFB marks selected controls. Supporting feature surfaces use #E5EDF9 with #21344F ink and #4F647F secondary text.
 
-Dark: canvas #101D32, surface #192A43, raised #294466, ink #EDF5FF, secondary #AFC1D8, muted #9EB1CB. The brand becomes #80B9FF with #ADCEFF for blue text; selected surfaces use #1D3654.
+Dark: graphite canvas #12161D, surface #1A2029, muted surface #232B36, raised #2B3543, ink #EDF1F6, secondary #B0BDCD, muted #9CACC1. The brand becomes #8FB8F7 with #A8C8FA for blue text. Supporting feature surfaces use slate blue #233247 with #EDF1F6 ink and #B5C4D7 secondary text.
 
-A primary control uses #245FE6 with white text in both themes, and #1949C5 on hover. Lime #D9F56D with #223710 ink marks the main invitation, the arrow key in shared actions and small selection details. Lime is not a success signal. Supporting cards remain white or their dark-theme equivalent. Semantic colours keep their textual labels and real success, caution and error meanings. Source uncertainty stays visible.
+A primary control uses #285ED7 with white text in light mode, #3968CF in dark mode. Lime #D4E99B with #293A17 ink marks the main invitation, the arrow key in shared actions and small selection details. Lime is not a success signal. Supporting cards remain white or their dark-theme equivalent. Semantic colours keep their textual labels and real success, caution and error meanings. Source uncertainty stays visible.
+
+The user's 60/30/10 rule is the visual hierarchy for interface colour: about 60% neutral canvas and ordinary surfaces, 30% supporting blue areas, and up to 10% brighter actions and details. This is a composition guide across changing content and viewport sizes, not a promise of exact pixel percentages. Photographs keep their natural colours. Large posters, next-task blocks and essay guidance use feature/poster roles rather than the bright action fill. Active navigation uses a soft selected surface with small markers. Lime never fills an entire supporting card.
 
 ## Typography
 

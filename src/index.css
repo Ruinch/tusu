@@ -17,8 +17,8 @@
   --product-line-strong: #b9c7d8;
   --product-text: #202e41;
   --product-muted: #566579;
-  --product-subtle: #606f82;
-  --product-placeholder: #606f82;
+  --product-subtle: #5c6b7e;
+  --product-placeholder: #5c6b7e;
   --product-brand: #2863df;
   --product-brand-strong: #2454b2;
   --product-brand-ink: #2454b2;
@@ -83,8 +83,8 @@ html[data-theme="dark"] {
   --product-line-strong: #485669;
   --product-text: #edf1f6;
   --product-muted: #b0bdcd;
-  --product-subtle: #96a6bb;
-  --product-placeholder: #96a6bb;
+  --product-subtle: #9cacc1;
+  --product-placeholder: #9cacc1;
   --product-brand: #8fb8f7;
   --product-brand-strong: #a8c8fa;
   --product-brand-ink: #a8c8fa;
