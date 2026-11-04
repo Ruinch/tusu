@@ -56,9 +56,9 @@
 .account-nav-icon { display: grid; flex: 0 0 auto; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--product-brand-soft); color: var(--product-brand-strong); }
 .account-page-nav svg { width: 18px; height: 18px; stroke-width: 2; }
 .account-page-nav .account-nav-chevron { width: 14px; height: 14px; opacity: .5; }
-.product-shell .account-page-nav > button[aria-current="page"] { background: var(--product-action-bg); color: #fff; box-shadow: var(--product-button-shadow); }
+.product-shell .account-page-nav > button[aria-current="page"] { background: var(--product-brand-soft); color: var(--product-text); box-shadow: inset 0 0 0 1px var(--product-brand-line); }
 .account-page-nav > button[aria-current="page"]::after { position: absolute; content: ''; width: 20px; height: 3px; bottom: 0; left: 56px; border-radius: 3px; background: var(--product-lime); }
-.account-page-nav > button[aria-current="page"] .account-nav-icon { background: rgb(255 255 255 / 15%); color: #fff; }
+.account-page-nav > button[aria-current="page"] .account-nav-icon { background: var(--product-feature-marker); color: var(--product-feature-marker-ink); }
 .account-page-nav > button:not([aria-current="page"]):hover { background: var(--product-brand-soft); color: var(--product-brand-strong); }
 .account-rail-note { display: flex; gap: 8px; margin: 32px 12px 0; padding-top: 20px; border-top: 1px solid var(--product-line); }
 .account-rail-note > span { width: 6px; height: 6px; flex: 0 0 auto; margin-top: 5px; border-radius: 50%; background: var(--product-brand); }
@@ -76,14 +76,16 @@
 .account-page :is(input, textarea):focus { border-color: var(--product-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--product-brand) 12%, transparent); }
 .account-page :is(article, button) { overflow-wrap: anywhere; }
 .account-page .account-overview article { border-radius: 16px; }
-.product-shell .account-page .account-next-step { position: relative; background: var(--product-action-bg) !important; border-color: var(--product-action-bg) !important; color: #fff; padding: 24px; }
+.product-shell .account-page .account-next-step { position: relative; background: var(--product-feature-bg) !important; border-color: var(--product-feature-line) !important; color: var(--product-feature-text); padding: 24px; }
 .product-shell .account-next-step > :is(div, h3, p),
-.product-shell .account-next-step :is(.text-sky-300, .text-zinc-400, .text-zinc-200, .text-white) { color: #fff !important; }
-.account-next-step > p { opacity: .85; }
+.product-shell .account-next-step :is(.text-sky-300, .text-zinc-400, .text-zinc-200, .text-white) { color: var(--product-feature-text) !important; }
+.product-shell .account-next-step > p { color: var(--product-feature-muted) !important; }
+.product-shell .account-next-step > div:first-child { color: var(--product-brand-strong) !important; }
 .account-next-step h3 { font-size: 22px; line-height: 1.35; text-wrap: balance; }
-.product-shell .account-next-step > div.rounded-full { background: rgb(255 255 255 / 10%) !important; border-color: rgb(255 255 255 / 20%) !important; border-radius: 8px; }
-.product-shell .account-next-step button:not(.account-next-action) { color: #fff !important; background: transparent !important; border-color: rgb(255 255 255 / 35%) !important; }
-.product-shell .account-next-step button:not(.account-next-action) svg { color: #fff !important; }
+.product-shell .account-next-step > div.rounded-full { background: var(--product-feature-inset) !important; border-color: var(--product-feature-line) !important; border-radius: 8px; color: var(--product-feature-muted) !important; }
+.product-shell .account-next-step button:not(.account-next-action) { color: var(--product-feature-text) !important; background: transparent !important; border-color: var(--product-feature-line) !important; }
+.product-shell .account-next-step button:not(.account-next-action):hover { background: var(--product-feature-inset) !important; }
+.product-shell .account-next-step button:not(.account-next-action) svg { color: var(--product-brand-strong) !important; }
 .product-shell .account-page .account-next-action { color: var(--product-lime-ink) !important; background: var(--product-lime) !important; border: 1px solid var(--product-lime); box-shadow: var(--product-button-shadow); transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
 .product-shell .account-page .account-next-action:hover { background: var(--product-lime-hover) !important; }
 .account-next-action:active { transform: scale(.96); box-shadow: none; }

@@ -397,10 +397,10 @@ button.discovery-tool-card:hover .discovery-assessment-heading > strong {
 }
 
 .product-shell .auth-gate .punch-auth-action { color: var(--product-text) !important; }
-.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] { color: var(--product-action-ink) !important; background: var(--product-action-bg) !important; border-color: var(--product-action-bg) !important; box-shadow: var(--product-button-shadow); transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease); }
-.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] :is(span, svg) { color: var(--product-action-ink) !important; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] { color: var(--product-feature-text) !important; background: var(--product-feature-bg) !important; border-color: var(--product-feature-line) !important; box-shadow: none; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--product-ease); }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] :is(span, svg) { color: var(--product-feature-text) !important; }
 .product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"] svg { width: 20px; height: 20px; stroke-width: 2; }
-.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:hover:not(:disabled) { background: var(--product-action-hover) !important; border-color: var(--product-action-hover) !important; }
+.product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:hover:not(:disabled) { background: var(--product-feature-inset) !important; border-color: var(--product-brand) !important; }
 .product-shell .auth-gate .punch-auth-action[class~="bg-zinc-100"]:active:not(:disabled) { transform: scale(var(--product-press-scale, .96)); box-shadow: none; }
 
 .privacy-policy-modal article > section {

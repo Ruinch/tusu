@@ -114,7 +114,7 @@ const AppFrame: React.FC = () => {
     document.documentElement.style.colorScheme = theme;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.documentElement.classList.toggle('light', theme === 'light');
-    document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', theme === 'dark' ? '#101d32' : '#f3f8ff');
+    document.querySelector<HTMLMetaElement>('#app-theme-color')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--product-bg').trim());
   }, [theme]);
   const showWorkspaceNavigation = workspacePage === 'route' && !isCampusExplorerOpen && !isDiscoveryLabOpen && (currentStage !== 1 || hasRoute);
   return (

@@ -102,10 +102,10 @@
   justify-content: space-between;
   gap: 32px;
   padding: 32px;
-  color: var(--product-action-ink);
-  border: 1px solid transparent;
+  color: var(--product-feature-text);
+  border: 1px solid var(--product-feature-line);
   border-radius: 20px;
-  background: var(--product-action-bg);
+  background: var(--product-feature-bg);
 }
 .product-shell .admissions-dashboard__next-copy { min-width: 0; max-width: 760px; }
 .product-shell .admissions-dashboard__next-meta {
@@ -113,7 +113,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
-  color: var(--product-action-ink);
+  color: var(--product-feature-muted);
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
@@ -121,12 +121,12 @@
 }
 .product-shell .admissions-dashboard__next-meta time {
   padding-left: 16px;
-  border-left: 1px solid rgb(255 255 255 / 40%);
+  border-left: 1px solid var(--product-feature-line);
 }
 .product-shell .admissions-dashboard__next h2 {
   margin-top: 16px;
   max-width: 32ch;
-  color: var(--product-action-ink);
+  color: var(--product-feature-text);
   font-size: clamp(28px, 3vw, 38px);
   font-weight: 650;
   line-height: 1.16;
@@ -136,30 +136,30 @@
 .product-shell .admissions-dashboard__next p {
   max-width: 72ch;
   margin-top: 16px;
-  color: var(--product-action-ink);
+  color: var(--product-feature-muted);
   font-size: 14px;
   line-height: 24px;
 }
 .product-shell .admissions-dashboard__next > .admissions-dashboard__button { white-space: nowrap; }
 .product-shell .admissions-dashboard__next > .admissions-dashboard__button--primary {
-  color: var(--product-action-hover);
-  background: var(--product-action-ink);
+  color: var(--product-action-ink);
+  background: var(--product-action-bg);
 }
 .product-shell .admissions-dashboard__next > .admissions-dashboard__button--primary:hover {
-  color: var(--product-action-hover);
-  background: color-mix(in srgb, var(--product-action-ink) 92%, var(--product-action-bg));
+  color: var(--product-action-ink);
+  background: var(--product-action-hover);
 }
 .product-shell .admissions-dashboard__next > .admissions-dashboard__button:focus-visible {
-  outline-color: var(--product-action-ink);
+  outline-color: var(--product-focus);
 }
-.admissions-dashboard__next-side { display: flex; min-width: 208px; flex-direction: column; align-items: stretch; gap: 24px; --action-focus: #fff; }
-.admissions-dashboard__date-note { padding: 16px 20px; border: 1px solid rgb(255 255 255 / 24%); border-radius: 16px; background: rgb(255 255 255 / 9%); }
-.admissions-dashboard__date-note > span { font-size: 12px; font-weight: 500; }
+.admissions-dashboard__next-side { display: flex; min-width: 208px; flex-direction: column; align-items: stretch; gap: 24px; --action-focus: var(--product-focus); }
+.admissions-dashboard__date-note { padding: 16px 20px; border: 1px solid var(--product-feature-line); border-radius: 16px; background: var(--product-feature-inset); }
+.admissions-dashboard__date-note > span { color: var(--product-feature-muted); font-size: 12px; font-weight: 500; }
 .admissions-dashboard__date-note > time { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
-.admissions-dashboard__date-note strong { color: var(--product-lime); font-size: 44px; font-weight: 650; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.admissions-dashboard__date-note > time > span { max-width: 84px; color: var(--product-action-ink); font-size: 13px; line-height: 1.4; }
+.admissions-dashboard__date-note strong { color: var(--product-feature-text); font-size: 44px; font-weight: 650; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.admissions-dashboard__date-note > time > span { max-width: 84px; color: var(--product-feature-muted); font-size: 13px; line-height: 1.4; }
 .product-shell .admissions-dashboard__next-meta { font-weight: 550; }
-.product-shell .admissions-dashboard__next-meta > span { padding: 4px 8px; color: var(--product-lime-ink); border-radius: 6px; background: var(--product-lime); }
+.product-shell .admissions-dashboard__next-meta > span { padding: 4px 8px; color: var(--product-feature-marker-ink); border-radius: 6px; background: var(--product-feature-marker); }
 .product-shell .admissions-dashboard__next-meta time { padding-left: 0; border: 0; }
 @media (max-width: 767px) {
   .admissions-dashboard__next-side { min-width: 0; width: 100%; flex-direction: column; gap: 20px; }
