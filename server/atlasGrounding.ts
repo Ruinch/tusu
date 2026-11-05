@@ -284,14 +284,17 @@ async function fetchJson(
   deadline: number,
   sameOriginCookie = '',
   internalAuth = '',
+  question?: string,
 ): Promise<unknown> {
   const remaining = deadline - Date.now();
   if (remaining < 100) return null;
   const timeout = Math.min(ATLAS_FETCH_BUDGET_MS, remaining);
   try {
     const response = await fetch(url, {
+      ...(question === undefined ? {} : { method: 'POST', body: JSON.stringify({ question }) }),
       headers: {
         Accept: 'application/json',
+        ...(question === undefined ? {} : { 'Content-Type': 'application/json', Origin: new URL(url).origin }),
         ...(sameOriginCookie ? { Cookie: sameOriginCookie } : {}),
         ...(internalAuth ? { 'X-TYSU-Atlas-Internal': internalAuth } : {}),
       },
@@ -409,10 +412,11 @@ async function groundInstitution(
   if (registry) sources.push(registry);
 
   const answer = await fetchJson(
-    `${baseUrl}/api/profiles/${encodeURIComponent(institution.ror_id)}/evidence?q=${encodeURIComponent(question)}&lang=${language}`,
+    `${baseUrl}/api/profiles/${encodeURIComponent(institution.ror_id)}/evidence?lang=${language}`,
     deadline,
     sameOriginCookie,
     internalAuth,
+    question,
   );
   sources.push(...sourcesFromAnswer(answer, institution));
   return sources;

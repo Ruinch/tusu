@@ -1,5 +1,5 @@
-export const PRIVACY_POLICY_VERSION = '2.3';
-export const PRIVACY_POLICY_EFFECTIVE_AT = '2026-09-28T00:00:00.000Z';
+export const PRIVACY_POLICY_VERSION = '3.0';
+export const PRIVACY_POLICY_EFFECTIVE_AT = '2026-11-05T00:00:00.000Z';
 
 // Authentication and API hosts can differ from the applicant device by more
 // than a few minutes. Keep a bounded tolerance while still rejecting dates

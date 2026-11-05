@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import time
@@ -13,7 +14,7 @@ from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 BASE = Path(__file__).resolve().parents[1]
@@ -110,7 +111,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["Accept", "Content-Type"],
     max_age=600,
 )
@@ -587,41 +588,121 @@ async def news(institution_id: str) -> dict[str, Any]:
     return await university_news(profile_data["institution"])
 
 
-@app.get("/api/profiles/{institution_id}/ask", dependencies=[Depends(limit_ai)])
+QUESTION_HEADERS = {
+    "Cache-Control": "no-store, private",
+    "CDN-Cache-Control": "no-store",
+    "Pragma": "no-cache",
+}
+MAX_QUESTION_BODY_BYTES = 4096
+
+
+@app.middleware("http")
+async def private_question_cache_control(request: Request, call_next):
+    response = await call_next(request)
+    if re.fullmatch(r"/api/profiles/[^/]+/(?:ask|evidence)", request.url.path):
+        response.headers.update(QUESTION_HEADERS)
+    return response
+
+
+def _question_error(status: int, detail: str) -> HTTPException:
+    return HTTPException(status, detail, headers=QUESTION_HEADERS)
+
+
+async def _question_from_body(request: Request) -> str:
+    """Read bounded private text without putting it in URLs or validation logs."""
+    if request.headers.get("sec-fetch-site", "").casefold() == "cross-site":
+        raise _question_error(403, "Cross-site question requests are not allowed")
+    origin = request.headers.get("origin")
+    if origin:
+        expected = f"{request.url.scheme}://{request.url.netloc}"
+        if origin.rstrip("/") not in {expected, *cors_origins()}:
+            raise _question_error(403, "Question origin is not allowed")
+    else:
+        referer = request.headers.get("referer")
+        if referer:
+            parsed = urlparse(referer)
+            expected = f"{request.url.scheme}://{request.url.netloc}"
+            if f"{parsed.scheme}://{parsed.netloc}" not in {expected, *cors_origins()}:
+                raise _question_error(403, "Question origin is not allowed")
+        else:
+            raise _question_error(403, "Question origin is required")
+    if "q" in request.query_params or "question" in request.query_params:
+        raise _question_error(400, "Send the question only in the JSON body")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().casefold() != "application/json":
+        raise _question_error(415, "Expected application/json")
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            declared = int(content_length)
+        except ValueError:
+            raise _question_error(400, "Invalid content length") from None
+        if declared < 0:
+            raise _question_error(400, "Invalid content length")
+        if declared > MAX_QUESTION_BODY_BYTES:
+            raise _question_error(413, "Question request is too large")
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_QUESTION_BODY_BYTES:
+            raise _question_error(413, "Question request is too large")
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except (ValueError, UnicodeDecodeError):
+        raise _question_error(400, "Invalid JSON question") from None
+    if not isinstance(payload, dict) or set(payload) != {"question"}:
+        raise _question_error(400, "Expected a question-only JSON object")
+    question = payload.get("question")
+    if not isinstance(question, str) or not 3 <= len(question.strip()) <= 300 or len(question) > 300:
+        raise _question_error(400, "Question must contain 3 to 300 characters")
+    return question.strip()
+
+
+@app.get("/api/profiles/{institution_id}/ask")
+@app.get("/api/profiles/{institution_id}/evidence")
+async def private_question_requires_post(institution_id: str) -> JSONResponse:
+    # Do not inspect or process legacy GET question text.
+    return JSONResponse({"detail": "Use POST with a JSON question body"}, status_code=405,
+                        headers={**QUESTION_HEADERS, "Allow": "POST"})
+
+
+@app.post("/api/profiles/{institution_id}/ask", dependencies=[Depends(limit_ai)])
 async def ask(
     institution_id: str,
-    q: str = Query(min_length=3, max_length=300),
+    request: Request,
     lang: str = Query(default="ru", min_length=2, max_length=2),
-) -> dict[str, Any]:
+) -> JSONResponse:
     """Answer a question only from the evidence this profile collected."""
+    question = await _question_from_body(request)
     institution_key = valid_institution_key(institution_id)
     language = lang if lang in {"ru", "kk", "en"} else "ru"
     try:
         async with asyncio.timeout(AI_ROUTE_BUDGET_SECONDS):
             profile_data = await _required_profile(institution_key)
             voices_cached = cached_voices(profile_data["institution"])
-            return await ask_module.answer(profile_data, voices_cached, q, language)
+            result = await ask_module.answer(profile_data, voices_cached, question, language)
+            return JSONResponse(result, headers=QUESTION_HEADERS)
     except TimeoutError:
-        return {
+        return JSONResponse({
             "answer": ask_module.COPY[language]["unavailable"],
             "sources": [],
             "found": False,
             "available": False,
-        }
+        }, headers=QUESTION_HEADERS)
 
 
-@app.get("/api/profiles/{institution_id}/evidence")
+@app.post("/api/profiles/{institution_id}/evidence")
 async def profile_evidence(
     institution_id: str,
-    q: str = Query(min_length=3, max_length=300),
+    request: Request,
     lang: str = Query(default="ru", min_length=2, max_length=2),
-) -> dict[str, Any]:
+) -> JSONResponse:
     """Return bounded retrieval snippets without requiring another AI provider.
 
     Chach performs the explanation. Atlas only retrieves source-backed public
     facts and preserves their authority/kind, which keeps this path fast and
     available in a one-deployment setup.
     """
+    question = await _question_from_body(request)
     institution_key = valid_institution_key(institution_id)
     language = lang if lang in {"ru", "kk", "en"} else "ru"
     profile_data = await shared_profiles.get_profile(institution_key, PIPELINE_VERSION)
@@ -630,14 +711,14 @@ async def profile_evidence(
         # abandoned 21-second research pipeline; the caller already has the
         # institution's registry source and Atlas can enrich it after a
         # user explicitly builds the visual profile.
-        return {"found": False, "answer": "", "sources": [], "cache_miss": True}
+        return JSONResponse({"found": False, "answer": "", "sources": [], "cache_miss": True}, headers=QUESTION_HEADERS)
     items = ask_module.evidence(
         profile_data,
         cached_voices(profile_data["institution"]),
         language,
     )
     query_terms = {
-        token for token in re.findall(r"[\w-]+", q.casefold(), flags=re.UNICODE)
+        token for token in re.findall(r"[\w-]+", question.casefold(), flags=re.UNICODE)
         if len(token) >= 3
     }
 
@@ -655,7 +736,7 @@ async def profile_evidence(
     if registry and registry not in selected:
         selected.insert(0, registry)
     selected = selected[:6]
-    return {
+    return JSONResponse({
         "found": bool(selected),
         "answer": "\n".join(str(item.get("text") or "") for item in selected)[:1800],
         "sources": [{
@@ -666,7 +747,7 @@ async def profile_evidence(
             "excerpt": item.get("text"),
             "url": item.get("url"),
         } for item in selected],
-    }
+    }, headers=QUESTION_HEADERS)
 
 
 @app.get("/api/compare", dependencies=[Depends(limit_research)])

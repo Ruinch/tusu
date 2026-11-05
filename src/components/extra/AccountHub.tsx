@@ -12,6 +12,7 @@ import {
   ExternalLink,
   MessageCircle,
   FileCheck2,
+  ShieldCheck,
   Send,
   X,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
 } from '../../i18n/accountContent';
 import {
   isSupabaseConfigured,
+  isSupabaseConnectionConfigured,
   requestChach,
   requestCompassAnalysis,
   requestDocumentReview,
@@ -37,6 +39,8 @@ import {
   type DocumentReviewResult,
 } from '../../lib/supabase';
 import { PRIVACY_POLICY_VERSION, storePrivacyConsent } from '../../config/privacy';
+import { TERMS_OF_SERVICE_VERSION, storeTermsConsent } from '../../config/terms';
+import { isValidAccountEmail, minimizeAccount, type MinimalAccount } from '../../utils/accountPrivacy';
 import { loadPrivacyConsentOperator } from '../../lib/privacyConsent';
 import { buildAdmissionsAiContext } from '../../utils/aiContext';
 import { UNIVERSITIES } from '../../data/universities';
@@ -55,14 +59,7 @@ import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { buildCompassAiSignals, getBigFiveProfileLabel, getRiasecProfileLabel } from '../../utils/compassAnalysis';
 import './AccountHub.css';
 
-type Account = {
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  nickname: string;
-  age: string;
-  email: string;
-};
+type Account = MinimalAccount;
 
 type ChatUiMessage = ChachMessage & { sources?: ChachTextResult['sources']; isError?: boolean };
 type ChatRequestMode = 'contextual_chat' | 'compass_analysis';
@@ -354,20 +351,6 @@ const isKzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESID
 
 const readStoredValue = (key: string, legacyKey: string) => localStorage.getItem(key) ?? localStorage.getItem(legacyKey);
 
-const TRUSTED_EMAIL_DOMAINS = new Set([
-  'gmail.com', 'googlemail.com', 'mail.ru', 'inbox.ru', 'list.ru', 'bk.ru',
-  'yandex.ru', 'ya.ru', 'yandex.kz', 'outlook.com', 'hotmail.com', 'live.com',
-  'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'zoho.com', 'mail.kz',
-]);
-
-const isTrustedEmail = (email: string) => {
-  const normalized = email.trim().toLowerCase();
-  const [local, domain, ...rest] = normalized.split('@');
-  return rest.length === 0
-    && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{2,64}$/i.test(local || '')
-    && TRUSTED_EMAIL_DOMAINS.has(domain || '');
-};
-
 const getPasswordError = (password: string, copy: AccountContent) => {
   const failedIndex = passwordTests.findIndex(test => !test(password));
   return failedIndex === -1 ? null : copy.passwordRules[failedIndex].error;
@@ -419,8 +402,28 @@ export const AccountHub: React.FC = () => {
   const aiCopy = aiPortfolioCopy[language];
   const commandCopy = commandCenterCopy[language];
   const pageCopy = workspaceCopy[language];
+  const privacyUi = language === 'kk' ? {
+    displayName: 'Көрсетілетін ат немесе бүркеншік ат (міндетті емес)',
+    minimal: 'Email мен құпиясөз жеткілікті. Жас, толық аты-жөн және құжаттар қажет емес.',
+    emailError: 'Жарамды email мекенжайын енгізіңіз. Оқу орнының және жеке домендерге рұқсат етіледі.',
+    privacyLabel: 'Құпиялылық саясатымен таныстым және сипатталған деректерді өңдеуге келісемін.',
+    privacyLink: 'Құпиялылық саясаты', termsLabel: 'Пайдалану шарттарын қабылдаймын.', termsLink: 'Пайдалану шарттары',
+    termsError: 'Жалғастыру үшін пайдалану шарттарын оқып, қабылдаңыз.', data: 'Менің деректерім', dataHint: 'Қолжетімділік және жою',
+  } : language === 'en' ? {
+    displayName: 'Display name or alias (optional)', minimal: 'Only email and a password are needed. No age, full legal name or documents.',
+    emailError: 'Enter a valid email address. School and custom domains are welcome.',
+    privacyLabel: 'I have read the privacy policy and consent to the data processing described in it.',
+    privacyLink: 'Privacy policy', termsLabel: 'I accept the terms of service.', termsLink: 'Terms of service',
+    termsError: 'Read and accept the terms of service to continue.', data: 'My data', dataHint: 'Access and deletion',
+  } : {
+    displayName: 'Имя или псевдоним (необязательно)', minimal: 'Достаточно email и пароля. Возраст, полное ФИО и документы не нужны.',
+    emailError: 'Укажите корректный email. Почта учебных заведений и собственные домены подходят.',
+    privacyLabel: 'Я прочитал политику конфиденциальности и даю согласие на описанную обработку данных.',
+    privacyLink: 'Политика конфиденциальности', termsLabel: 'Я принимаю условия использования.', termsLink: 'Условия использования',
+    termsError: 'Чтобы продолжить, прочитайте и примите условия использования.', data: 'Мои данные', dataHint: 'Доступ и удаление',
+  };
   const [account, setAccount] = useState<Account | null>(() => {
-    try { return JSON.parse(readStoredValue(ACCOUNT_KEY, LEGACY_ACCOUNT_KEY) || 'null'); }
+    try { return minimizeAccount(JSON.parse(readStoredValue(ACCOUNT_KEY, LEGACY_ACCOUNT_KEY) || 'null')); }
     catch { return null; }
   });
   const [view, setView] = useState<AccountView>(null);
@@ -457,6 +460,7 @@ export const AccountHub: React.FC = () => {
   const [cvReviewError, setCvReviewError] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState<RegistrationError | null>(null);
   const [passwordDraft, setPasswordDraft] = useState('');
+  const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
 
   const primaryCareer = careerSignal?.primary ?? career;
   const compassSignals = buildCompassAiSignals(thinkingProfile, riasecProfile, language);
@@ -513,6 +517,8 @@ export const AccountHub: React.FC = () => {
 
   useEffect(() => {
     if (account) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+    else localStorage.removeItem(ACCOUNT_KEY);
+    localStorage.removeItem(LEGACY_ACCOUNT_KEY);
   }, [account]);
 
   useEffect(() => {
@@ -575,6 +581,7 @@ export const AccountHub: React.FC = () => {
 
   const register = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isAuthSubmitting) return;
     setRegistrationError(null);
     const data = new FormData(event.currentTarget);
     const password = String(data.get('password') || '');
@@ -583,13 +590,17 @@ export const AccountHub: React.FC = () => {
       setRegistrationError({ key: 'acceptPrivacyError' });
       return;
     }
+    if (data.get('termsAccepted') !== 'on') {
+      setRegistrationError({ message: privacyUi.termsError });
+      return;
+    }
     if (import.meta.env.PROD && !isKzPublicLaunchConfigured) {
       setRegistrationError({ key: 'publicDataError' });
       return;
     }
     const email = String(data.get('email') || '').trim();
-    if (!isTrustedEmail(email)) {
-      setRegistrationError({ key: 'emailProviderError' });
+    if (!isValidAccountEmail(email)) {
+      setRegistrationError({ message: privacyUi.emailError });
       return;
     }
     const passwordError = getPasswordError(password, copy);
@@ -606,34 +617,31 @@ export const AccountHub: React.FC = () => {
       return;
     }
 
+    setIsAuthSubmitting(true);
     if (import.meta.env.PROD) {
       try {
         await loadPrivacyConsentOperator();
       } catch {
         setRegistrationError({ key: 'publicDataError' });
+        setIsAuthSubmitting(false);
         return;
       }
     }
 
     const privacyAcceptedAt = new Date().toISOString();
-    storePrivacyConsent(privacyAcceptedAt);
-    const nextAccount = {
-      firstName: String(data.get('firstName')),
-      lastName: String(data.get('lastName')),
-      middleName: String(data.get('middleName')),
-      nickname: String(data.get('nickname')),
-      age: String(data.get('age')),
-      email,
-    };
+    const nextAccount = minimizeAccount({ displayName: String(data.get('displayName') || ''), email });
+    if (!nextAccount) { setIsAuthSubmitting(false); return; }
 
     try {
-      const auth = await supabaseAuth.signUp(nextAccount.email, password, privacyAcceptedAt);
+      const auth = await supabaseAuth.signUp(nextAccount.email, password, privacyAcceptedAt, nextAccount.displayName);
       if (!auth.access_token || !auth.user) {
         setRegistrationError({ key: 'emailConfirmationError' });
         return;
       }
       storeSession(auth);
-      await saveUserProfile(auth, `${nextAccount.firstName} ${nextAccount.lastName}`.trim()).catch(() => undefined);
+      storePrivacyConsent(privacyAcceptedAt);
+      storeTermsConsent(privacyAcceptedAt);
+      await saveUserProfile(auth, nextAccount.displayName).catch(() => undefined);
       chatFocusUniversityIdRef.current = undefined;
       setMessages([]);
       setAccount(nextAccount);
@@ -645,27 +653,34 @@ export const AccountHub: React.FC = () => {
       setRegistrationError(error instanceof Error && error.message
         ? { message: error.message }
         : { key: 'createAccountError' });
+    } finally {
+      setIsAuthSubmitting(false);
     }
   };
 
   const login = async (data: FormData) => {
-    const email = String(data.get('email') || '');
+    if (isAuthSubmitting) return;
+    const email = String(data.get('email') || '').trim();
     const password = String(data.get('password') || '');
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConnectionConfigured) {
       alert(copy.databaseUnavailableError);
       return;
     }
+    setIsAuthSubmitting(true);
     try {
       const auth = await supabaseAuth.signIn(email, password);
+      if (!auth.access_token || !auth.user) throw new Error(copy.loginError);
       storeSession(auth);
       chatFocusUniversityIdRef.current = undefined;
       setMessages([]);
-      setAccount({ firstName: email.split('@')[0], lastName: '', middleName: '', nickname: email.split('@')[0], age: '', email });
+      setAccount(minimizeAccount({ displayName: auth.user.user_metadata?.display_name ?? (account?.email === email ? account.displayName : ''), email: auth.user.email || email }));
       window.dispatchEvent(new Event('tysu-auth-changed'));
       setView('hub');
       setWorkspacePage('account');
     } catch (error) {
       alert(error instanceof Error && error.message ? error.message : copy.loginError);
+    } finally {
+      setIsAuthSubmitting(false);
     }
   };
 
@@ -760,9 +775,7 @@ export const AccountHub: React.FC = () => {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
     const lines = [
-      `CV - ${account.lastName} ${account.firstName} ${account.middleName}`,
-      `${copy.pdf.nickname}: ${account.nickname}`,
-      `${copy.pdf.age}: ${account.age}`,
+      account.displayName ? `CV - ${account.displayName}` : 'CV',
       `Email: ${account.email}`,
       '', copy.pdf.experience, portfolio.experience || copy.pdf.notSpecified,
       '', copy.pdf.skills, portfolio.skills || copy.pdf.notSpecified,
@@ -782,7 +795,7 @@ export const AccountHub: React.FC = () => {
         y = 18;
       }
     });
-    doc.save(`CV-${account.nickname || 'tysu'}.pdf`);
+    doc.save('TYSU-CV.pdf');
   };
 
   return (
@@ -796,8 +809,8 @@ export const AccountHub: React.FC = () => {
           <div className="account-page-layout">
             <aside className="account-page-rail">
               <div className="account-identity">
-                <span className="account-avatar" aria-hidden="true">{account?.firstName?.[0] || 'T'}</span>
-                <div><strong>{account ? `${account.firstName} ${account.lastName}`.trim() : pageCopy.guest}</strong><span>{account ? `@${account.nickname}` : pageCopy.guestHint}</span></div>
+                <span className="account-avatar" aria-hidden="true">{account?.displayName?.[0] || 'T'}</span>
+                <div><strong>{account ? (account.displayName || commandCopy.kicker) : pageCopy.guest}</strong><span>{account ? account.email : pageCopy.guestHint}</span></div>
               </div>
               <nav className="account-page-nav" aria-label={commandCopy.kicker}>
                 {([
@@ -809,6 +822,9 @@ export const AccountHub: React.FC = () => {
                     <span className="account-nav-icon"><Icon aria-hidden="true" /></span><span><strong>{label}</strong><small>{hint}</small></span><ChevronRight className="account-nav-chevron" aria-hidden="true" />
                   </button>
                 ))}
+                <button type="button" onClick={() => window.dispatchEvent(new Event('open-data-rights'))}>
+                  <span className="account-nav-icon"><ShieldCheck aria-hidden="true" /></span><span><strong>{privacyUi.data}</strong><small>{privacyUi.dataHint}</small></span><ChevronRight className="account-nav-chevron" aria-hidden="true" />
+                </button>
               </nav>
               <div className="account-rail-note"><span aria-hidden="true" /><p>{pageCopy.railNote}</p></div>
             </aside>
@@ -1038,7 +1054,7 @@ export const AccountHub: React.FC = () => {
             <form action={login} className="mt-8 space-y-3">
               <label className="account-form-field"><span>{copy.emailPlaceholder}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailPlaceholder} className={fieldClass} /></label>
               <label className="account-form-field"><span>{copy.password}</span><input required type="password" name="password" autoComplete="current-password" placeholder={copy.password} className={fieldClass} /></label>
-              <button className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950">{copy.signIn}</button>
+              <button disabled={isAuthSubmitting} className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950 disabled:cursor-wait disabled:opacity-50">{copy.signIn}</button>
             </form>
             <button type="button" onClick={() => setView('auth')} className="mt-4 text-sm text-emerald-400">{copy.noAccount}</button>
           </div>
@@ -1051,19 +1067,11 @@ export const AccountHub: React.FC = () => {
             <div className="rounded-xl bg-zinc-100 p-2 text-zinc-950"><FileCheck2 className="h-5 w-5" /></div>
             <div>
               <h2 className="text-xl font-semibold">{copy.createProfile}</h2>
-              <p className="text-sm text-zinc-400">{copy.createProfileDescription}</p>
+              <p className="text-sm text-zinc-400">{privacyUi.minimal}</p>
             </div>
           </div>
           <form onSubmit={register} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="account-form-field"><span>{copy.lastName}</span><input required name="lastName" autoComplete="family-name" placeholder={copy.lastName} className={fieldClass} /></label>
-              <label className="account-form-field"><span>{copy.firstName}</span><input required name="firstName" autoComplete="given-name" placeholder={copy.firstName} className={fieldClass} /></label>
-              <label className="account-form-field"><span>{copy.middleName}</span><input name="middleName" autoComplete="additional-name" placeholder={copy.middleName} className={fieldClass} /></label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="account-form-field"><span>{copy.nickname}</span><input required name="nickname" placeholder={copy.nickname} className={fieldClass} /></label>
-              <label className="account-form-field"><span>{copy.age}</span><input required type="number" min="12" max="100" name="age" placeholder={copy.age} className={fieldClass} /></label>
-            </div>
+            <label className="account-form-field"><span>{privacyUi.displayName}</span><input name="displayName" maxLength={80} autoComplete="nickname" className={fieldClass} /></label>
             <label className="account-form-field"><span>{copy.emailExample}</span><input required type="email" name="email" autoComplete="email" placeholder={copy.emailExample} className={fieldClass} /></label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="account-form-field"><span>{copy.password}</span><input
@@ -1095,17 +1103,16 @@ export const AccountHub: React.FC = () => {
               })}
             </div>
             <p className="text-xs text-zinc-500">{copy.passwordBrowserNote}</p>
-            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-sm leading-relaxed text-zinc-400">
-              <input required name="privacyAccepted" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400" />
-              <span>
-                {copy.privacyBefore}{' '}
-                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-privacy-policy', { detail: { mode: 'consent' } }))} className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">
-                  {copy.privacyPolicy} v{PRIVACY_POLICY_VERSION}
-                </button>. {copy.privacyAfter}
-              </span>
-            </label>
+            <div className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-sm leading-relaxed text-zinc-400">
+              <input id="signup-privacy-accepted" required name="privacyAccepted" type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-400" />
+              <div><label htmlFor="signup-privacy-accepted" className="cursor-pointer">{privacyUi.privacyLabel}</label><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-privacy-policy', { detail: { mode: 'consent' } }))} className="block min-h-11 text-left text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">{privacyUi.privacyLink} v{PRIVACY_POLICY_VERSION}</button></div>
+            </div>
+            <div className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-sm leading-relaxed text-zinc-400">
+              <input id="signup-terms-accepted" required name="termsAccepted" type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-400" />
+              <div><label htmlFor="signup-terms-accepted" className="cursor-pointer">{privacyUi.termsLabel}</label><button type="button" onClick={() => window.dispatchEvent(new Event('open-terms-of-service'))} className="block min-h-11 text-left text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300">{privacyUi.termsLink} v{TERMS_OF_SERVICE_VERSION}</button></div>
+            </div>
             {registrationErrorText && <p role="alert" className="rounded-xl border border-rose-900/70 bg-rose-950/40 px-3 py-2 text-sm text-rose-200">{registrationErrorText}</p>}
-            <button className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950 hover:bg-white">
+            <button disabled={isAuthSubmitting} className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950 hover:bg-white disabled:cursor-wait disabled:opacity-50">
               {copy.createProfileButton} <ChevronRight className="inline h-4 w-4" />
             </button>
           </form>

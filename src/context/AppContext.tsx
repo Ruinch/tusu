@@ -26,16 +26,20 @@ import {
   getActiveSession,
   getStoredSession,
   hasStoredSessionPrivacyConsent,
+  hasStoredSessionTermsConsent,
   isSupabaseConfigured,
   loadUserRoute,
   saveUserRoute,
 } from '../lib/supabase';
 import { hasCurrentPrivacyConsent, PRIVACY_CONSENT_EVENT } from '../config/privacy';
+import { hasCurrentTermsConsent, TERMS_CONSENT_EVENT } from '../config/terms';
 import { useLanguage } from './LanguageContext';
 import { clearLocalAdmissionRoute } from '../utils/routeReset';
 import { classifyRouteOwnerTransition, shouldClearAccountScopedRoute } from '../utils/routeOwnership';
 import { useAdmissionRegistry } from './AdmissionRegistryContext';
 import { workspaceNavigation, workspacePageFromHash, type WorkspacePage } from '../utils/workspaceNavigation';
+import { isEducationRouteComplete } from '../utils/profileCompletion';
+export { isEducationRouteComplete } from '../utils/profileCompletion';
 
 export type StageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type DiscoveryTool = 'overview' | 'thinking' | 'career';
@@ -135,19 +139,12 @@ const LEGACY_STORAGE_KEY_TASKS = 'admitroute_tasks_completed_v1';
 
 const getStoredValue = (key: string, legacyKey?: string) => localStorage.getItem(key) ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
 
-export const isEducationRouteComplete = (profile: UserProfile) => {
-  if (!profile.name.trim() || profile.fields.length === 0) return false;
-  const goal = profile.educationGoal ?? 'university';
-  if (goal !== 'university') return true;
-  if ((profile.level === 'college_student' || profile.level === 'college_graduate')
-    && (profile.universityRouteVariant ?? 'full') !== 'full') return Boolean(profile.tvetField);
-  if (profile.targetCountries.length === 0) return false;
-  return !profile.targetCountries.includes('kz') || Boolean(profile.entCombination);
-};
-
 const normalizeProfile = (value: Partial<UserProfile> | null | undefined): UserProfile => ({
   ...DEFAULT_PROFILE,
   ...(value ?? {}),
+  name: typeof value?.name === 'string' ? value.name.slice(0, 60) : '',
+  // Exact age is unused. Drop old stored values instead of silently syncing them.
+  age: undefined,
   sportsAchievementLevel: value?.sportsAchievementLevel ?? 'none',
   sportsAchievementDetails: typeof value?.sportsAchievementDetails === 'string' ? value.sportsAchievementDetails.slice(0, 240) : '',
   musicAchievementLevel: value?.musicAchievementLevel ?? 'none',
@@ -257,12 +254,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const refreshPrivacySync = () => setPrivacySyncRevision(revision => revision + 1);
     window.addEventListener(PRIVACY_CONSENT_EVENT, refreshPrivacySync);
-    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, refreshPrivacySync);
+    window.addEventListener(TERMS_CONSENT_EVENT, refreshPrivacySync);
+    return () => {
+      window.removeEventListener(PRIVACY_CONSENT_EVENT, refreshPrivacySync);
+      window.removeEventListener(TERMS_CONSENT_EVENT, refreshPrivacySync);
+    };
   }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !isRemoteRouteReady
-      || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) return;
+      || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()
+      || !hasCurrentTermsConsent() || !hasStoredSessionTermsConsent()) return;
     const timer = window.setTimeout(() => {
       if (isRouteResettingRef.current) return;
       routeSaveChainRef.current = routeSaveChainRef.current
@@ -302,7 +304,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (active && version === restoreVersion) setIsRemoteRouteReady(true);
         return;
       }
-      if (!session || !isSupabaseConfigured || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()) {
+      if (!session || !isSupabaseConfigured || !hasCurrentPrivacyConsent() || !hasStoredSessionPrivacyConsent()
+        || !hasCurrentTermsConsent() || !hasStoredSessionTermsConsent()) {
         if (active && version === restoreVersion) {
           if (!session) {
             setCurrentStageState(1);
@@ -352,10 +355,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void restoreRemoteRoute();
     window.addEventListener('tysu-auth-changed', restoreRemoteRoute);
     window.addEventListener(PRIVACY_CONSENT_EVENT, restoreRemoteRoute);
+    window.addEventListener(TERMS_CONSENT_EVENT, restoreRemoteRoute);
     return () => {
       active = false;
       window.removeEventListener('tysu-auth-changed', restoreRemoteRoute);
       window.removeEventListener(PRIVACY_CONSENT_EVENT, restoreRemoteRoute);
+      window.removeEventListener(TERMS_CONSENT_EVENT, restoreRemoteRoute);
     };
   }, []);
 
@@ -471,7 +476,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       let session = getStoredSession();
       if (session?.access_token && isSupabaseConfigured
-        && hasCurrentPrivacyConsent() && hasStoredSessionPrivacyConsent()) {
+        && hasCurrentPrivacyConsent() && hasStoredSessionPrivacyConsent()
+        && hasCurrentTermsConsent() && hasStoredSessionTermsConsent()) {
         session = await getActiveSession();
         if (session) await saveUserRoute(session, DEFAULT_PROFILE, [], []);
       }

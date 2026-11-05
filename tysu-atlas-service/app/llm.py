@@ -13,13 +13,14 @@ import os
 from typing import Any
 
 import httpx
+from .processing_policy import processing_allowed, require_processing_allowed
 
 MODEL = "gpt-6-luna"
 RESPONSES_URL = "https://api.openai.com/v1/responses"
 
 
 def configured() -> bool:
-    return bool(os.getenv("OPENAI_API_KEY", "").strip())
+    return processing_allowed() and bool(os.getenv("OPENAI_API_KEY", "").strip())
 
 
 class LimitReached(Exception):
@@ -90,6 +91,7 @@ async def web_search(prompt: str, *, max_tokens: int = 220, timeout: float = 48)
 
 
 async def _response(payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+    require_processing_allowed()
     key = os.getenv("OPENAI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("OPENAI_API_KEY is not configured")

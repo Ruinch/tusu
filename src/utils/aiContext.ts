@@ -130,8 +130,6 @@ export function buildAdmissionsAiContext(
 
   return {
     profile: {
-      name: compactText(profile.name, 100),
-      age: profile.age,
       level: profile.level,
       educationGoal: profile.educationGoal,
       universityRouteVariant: profile.universityRouteVariant,
@@ -173,7 +171,13 @@ export function buildAdmissionsAiContext(
       ...((personality || mbti || career) ? { personalization: { personality, mbti, career } } : {}),
     },
     diagnostics: {
-      ...diagnostics,
+      // Generated summaries interpolate the on-screen alias. The remaining
+      // diagnostic fields describe preparation and do not need that identity.
+      strengths: diagnostics.strengths,
+      limitations: diagnostics.limitations,
+      educationalGoal: diagnostics.educationalGoal,
+      readinessScore: diagnostics.readinessScore,
+      recommendedStrategy: diagnostics.recommendedStrategy,
       readinessNotice: 'Rule-based preparation index; it is not an admission probability.',
     },
     recommendations: contextualRecommendations,

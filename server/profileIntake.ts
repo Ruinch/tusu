@@ -9,10 +9,10 @@ const olympiadLevels = ['none', 'school', 'city', 'republic', 'international'] a
 const achievementLevels = ['none', 'school', 'city', 'regional', 'national', 'international'] as const;
 
 const observedFields = [
-  'name', 'age', 'level', 'educationGoal', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries',
+  'level', 'educationGoal', 'targetYear', 'fields', 'gpa', 'gpaScale', 'targetCountries',
   'admissionScope', 'entCombination', 'budget', 'ielts', 'sat', 'ent', 'toefl',
   'duolingo', 'additionalExams', 'olympiadLevel', 'hasVolunteeringOrProjects',
-  'sportsAchievementLevel', 'sportsAchievementDetails', 'musicAchievementLevel', 'musicAchievementDetails', 'notes',
+  'sportsAchievementLevel', 'sportsAchievementDetails', 'musicAchievementLevel', 'musicAchievementDetails',
 ] as const;
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: 'null' }] });
@@ -33,8 +33,6 @@ export const PROFILE_INTAKE_FORMAT = {
         additionalProperties: false,
         required: [...observedFields],
         properties: {
-          name: nullable({ type: 'string' }),
-          age: nullable({ type: 'integer' }),
           level: nullableEnum(educationLevels),
           educationGoal: nullableEnum(educationGoals),
           targetYear: nullable({ type: 'integer' }),
@@ -68,7 +66,6 @@ export const PROFILE_INTAKE_FORMAT = {
           sportsAchievementDetails: nullable({ type: 'string', maxLength: 240 }),
           musicAchievementLevel: nullableEnum(achievementLevels),
           musicAchievementDetails: nullable({ type: 'string', maxLength: 240 }),
-          notes: nullable({ type: 'string' }),
         },
       },
       observedFields: {
@@ -398,50 +395,6 @@ function hasCurrentApplicantLevel(sourceText: string, pattern: RegExp) {
   });
 }
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-}
-
-const NAME_STOPWORDS = new Set([
-  'хочу', 'учусь', 'планирую', 'собираюсь', 'думаю', 'мне', 'не', 'пока',
-  'want', 'study', 'plan', 'planning', 'considering', 'unsure', 'not',
-  'қалаймын', 'оқимын', 'жоспарлаймын', 'ойлаймын', 'маған', 'емес',
-]);
-
-function hasApplicantNameEvidence(sourceText: string, name: string) {
-  if (!/^[\p{L}\p{M}][\p{L}\p{M}'’ -]{1,59}$/u.test(name)) return false;
-  const nameWords = name.toLocaleLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
-  if (nameWords.length === 0 || nameWords.length > 3 || nameWords.some(word => NAME_STOPWORDS.has(word))) return false;
-  const escapedName = escapeRegExp(name);
-  const pattern = new RegExp(
-    `(?:\\bmy\\s+name\\s+is\\s+|\\bi\\s+am\\s+|\\bi['’]m\\s+|меня\\s+зовут\\s+|мо[её]\\s+имя\\s+|(?:^|[^\\p{L}])я\\s+|менің\\s+атым\\s+|(?:^|[^\\p{L}])мен\\s+)${escapedName}(?:мын|мін|бын|бін|пын|пін)?(?![\\p{L}\\p{M}])`,
-    'iu',
-  );
-  return regexMatches(sourceText, pattern).some(match => {
-    const start = match.index ?? 0;
-    const end = start + match[0].length;
-    const immediateAfter = sourceText.slice(end, end + 18);
-    return hasApplicantOwnership(sourceText, start, end)
-      && !/^\s*(?:is\s+not|not|не|емес)(?!\p{L})/iu.test(immediateAfter);
-  });
-}
-
-function hasApplicantAgeEvidence(sourceText: string, age: unknown) {
-  if (!Number.isInteger(age) || !boundedNumber(age, 10, 100)) return false;
-  const value = String(age);
-  const pattern = new RegExp(
-    `(?:\\bi\\s+am\\s+${value}\\s*(?:years?\\s+old)?\\b|(?:^|[^\\p{L}])мне\\s+${value}\\s*(?:лет|года|год)?(?!\\d)|(?:^|[^\\p{L}])я\\s+${value}[- ]?летн[яяий]+|(?:^|[^\\p{L}])мен\\s+${value}\\s*жастамын)`,
-    'iu',
-  );
-  return regexMatches(sourceText, pattern).some(match => {
-    const start = match.index ?? 0;
-    const end = start + match[0].length;
-    const immediateAfter = sourceText.slice(end, end + 18);
-    return hasApplicantOwnership(sourceText, start, end)
-      && !/^\s*(?:is\s+not|not|не|емес)(?!\p{L})/iu.test(immediateAfter);
-  });
-}
-
 function hasGrade9DecisionEvidence(sourceText: string) {
   const routeDecision = /(?:(?:после|с|окончить|закончить|уйти\s+после?)\s*9(?:-?(?:го|й))?(?:\s+класс[а-я]*)?|(?:after|leave\s+after|finish)\s+grade\s*9|9(?:-?сыныптан|\s+сыныптан\s+кейін)).{0,140}(?:10\s*[-–/]\s*11|10(?:-?й)?\s+класс|grade\s*10|колледж|college|ТиПО|ТжКБ)|(?:колледж|college|ТиПО|ТжКБ).{0,140}(?:(?:после|с)\s*9|10\s*[-–/]\s*11|grade\s*9|grade\s*10)/iu;
   return regexMatches(sourceText, routeDecision).some(match => {
@@ -532,7 +485,7 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
   const result = value as Record<string, unknown>;
   const rawProfile = result.profile;
   if (!rawProfile || typeof rawProfile !== 'object' || Array.isArray(rawProfile)) return null;
-  if (!Array.isArray(result.observedFields) || !result.observedFields.every(item => isEnumValue(observedFields, item))) return null;
+  if (!Array.isArray(result.observedFields) || !result.observedFields.every(item => isEnumValue(observedFields, item) || item === 'name' || item === 'age' || item === 'notes')) return null;
   const observed = new Set(result.observedFields as string[]);
   const source = rawProfile as Record<string, unknown>;
   const profile: Record<string, unknown> = {};
@@ -547,14 +500,8 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
     if (observed.has(key) && valid) profile[key] = source[key];
   };
 
-  const statedName = typeof source.name === 'string' ? source.name.trim() : '';
-  put('name', statedName.length > 0 && statedName.length <= 100 && (
-    applicantText === undefined
-    || hasApplicantNameEvidence(sourceText, statedName)
-  ));
-  put('age', Number.isInteger(source.age) && boundedNumber(source.age, 10, 100)
-    && wasStated(source.age)
-    && (applicantText === undefined || hasApplicantAgeEvidence(sourceText, source.age)));
+  // Legacy provider responses may still contain name/age/notes. Ignore them:
+  // free-form notes could otherwise reintroduce automatically copied identity.
   const grade9Decision = applicantText === undefined ? false : hasGrade9DecisionEvidence(sourceText);
   put('level', isEnumValue(educationLevels, source.level) && (
     applicantText === undefined
@@ -755,9 +702,6 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
       ? hasPositiveOwnedEvidence(sourceText, completedActivity, true) && !hasNoActivity
       : hasNoActivity)
   ));
-  const statedNotes = typeof source.notes === 'string' ? source.notes.trim() : '';
-  put('notes', statedNotes.length > 0 && statedNotes.length <= 500
-    && (applicantText === undefined || normalizedSource.includes(statedNotes.toLocaleLowerCase())));
 
   const missingQuestionCopy: Record<IntakeLanguage, Record<string, string>> = {
     ru: {
@@ -821,8 +765,6 @@ export function validateProfileIntake(rawText: string, applicantText?: string, l
     en: { university: 'a university route', college: 'a college route', decide_after_grade_9: 'a choice between college and Grades 10–11' },
   };
   const facts: string[] = [];
-  if (typeof profile.name === 'string') facts.push(profile.name);
-  if (typeof profile.age === 'number') facts.push(language === 'en' ? `age ${profile.age}` : language === 'kk' ? `${profile.age} жаста` : `${profile.age} лет`);
   if (isEnumValue(educationGoals, profile.educationGoal)) facts.push(routeNames[language][profile.educationGoal]);
   if (Array.isArray(profile.fields)) {
     facts.push(...profile.fields.map(field => fieldNames[language][field as (typeof studyFields)[number]]).filter((item): item is string => Boolean(item)));

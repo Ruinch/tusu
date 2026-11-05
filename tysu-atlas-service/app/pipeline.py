@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import html
-import io
 import ipaddress
 import os
 import re
@@ -20,10 +19,9 @@ from collections import Counter, defaultdict
 from typing import Any
 from urllib.parse import quote, urlparse
 
-from PIL import Image, UnidentifiedImageError
-
 from . import triage, vision
 from .integrations import SourceError, Sources
+from .safe_images import UnsafeImage, open_safe_image
 
 
 VERSION = "1.2.0"
@@ -504,16 +502,17 @@ def names_institution_exactly(text: str, names: list[str]) -> bool:
 
 def dhash(image_bytes: bytes) -> str | None:
     try:
-        with Image.open(io.BytesIO(image_bytes)) as im:
+        with open_safe_image(image_bytes) as im:
             im.draft("L", (9, 8))
-            im = im.convert("L").resize((9, 8))
-            pixels = list(im.getdata())
+            with im.convert("L") as grayscale:
+                with grayscale.resize((9, 8)) as resized:
+                    pixels = list(resized.get_flattened_data())
             value = 0
             for y in range(8):
                 for x in range(8):
                     value = (value << 1) | int(pixels[y * 9 + x] > pixels[y * 9 + x + 1])
             return f"{value:016x}"
-    except (UnidentifiedImageError, OSError, ValueError):
+    except UnsafeImage:
         return None
 
 

@@ -1,0 +1,11 @@
+# Public crawling preferences only. Authentication and authorization protect private data.
+# These directives cannot bind crawlers that ignore robots.txt or revoke existing copies.
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: *
+Disallow: /api/
+Allow: /

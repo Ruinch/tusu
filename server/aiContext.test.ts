@@ -336,3 +336,17 @@ test('rejects an injected focus and client facts when the profile is incomplete'
 
   assert.deepEqual(trusted, {});
 });
+
+test('omits identity and exact age from automatic and trusted AI context', () => {
+  const personalProfile = { ...profile, name: 'Private Applicant Name', age: 17 };
+  const context = buildAdmissionsAiContext(personalProfile, {} as DiagnosticReport, [], []);
+  assert.equal('name' in context.profile, false);
+  assert.equal('age' in context.profile, false);
+  const trusted = buildTrustedAdmissionsContext({
+    profile: { ...context.profile, name: 'Private Applicant Name', age: 17 },
+  }, 'en');
+  assert.ok(trusted.profile, 'identity-free profile must still produce a trusted planning context');
+  assert.equal('name' in (trusted.profile as Record<string, unknown>), false);
+  assert.equal('age' in (trusted.profile as Record<string, unknown>), false);
+  assert.doesNotMatch(JSON.stringify(trusted), /Private Applicant Name/);
+});

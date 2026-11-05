@@ -39,6 +39,8 @@ import time
 from typing import Any
 
 import httpx
+from .processing_policy import processing_allowed, require_processing_allowed
+from .safe_images import open_safe_image
 
 from . import db
 
@@ -94,7 +96,7 @@ PROMPT = (
 
 
 def provider() -> str | None:
-    return "openai" if os.getenv("OPENAI_API_KEY", "").strip() else None
+    return "openai" if processing_allowed() and os.getenv("OPENAI_API_KEY", "").strip() else None
 
 
 def configured() -> bool:
@@ -106,6 +108,7 @@ def model_name() -> str:
 
 
 def _endpoint() -> tuple[str, str]:
+    require_processing_allowed()
     return OPENAI_RESPONSES_URL, os.getenv("OPENAI_API_KEY", "").strip()
 
 
@@ -208,6 +211,7 @@ async def _ask(
     image_url: str,
     url: str = OPENAI_RESPONSES_URL,
 ) -> dict[str, Any] | None:
+    require_processing_allowed()
     payload = _payload(PROMPT, image_url, max_output_tokens=180)
     try:
         response = await client.post(
@@ -318,24 +322,27 @@ def build_mosaic(images: list[bytes]) -> bytes | None:
     """
     from PIL import Image
     tiles = []
-    for data in images[: GRID * GRID]:
-        try:
-            with Image.open(io.BytesIO(data)) as im:
-                im = im.convert("RGB")
-                im.thumbnail((GRID_TILE, GRID_TILE))
-                tile = Image.new("RGB", (GRID_TILE, GRID_TILE), (0, 0, 0))
-                tile.paste(im, ((GRID_TILE - im.width) // 2, (GRID_TILE - im.height) // 2))
-                tiles.append(tile)
-        except Exception:
+    try:
+        for data in images[: GRID * GRID]:
+            with open_safe_image(data) as source:
+                with source.convert("RGB") as im:
+                    im.thumbnail((GRID_TILE, GRID_TILE))
+                    tile = Image.new("RGB", (GRID_TILE, GRID_TILE), (0, 0, 0))
+                    tiles.append(tile)
+                    tile.paste(im, ((GRID_TILE - im.width) // 2, (GRID_TILE - im.height) // 2))
+        if not tiles:
             return None
-    if not tiles:
+        with Image.new("RGB", (GRID_TILE * GRID, GRID_TILE * GRID), (0, 0, 0)) as canvas:
+            for index, tile in enumerate(tiles):
+                canvas.paste(tile, ((index % GRID) * GRID_TILE, (index // GRID) * GRID_TILE))
+            with io.BytesIO() as out:
+                canvas.save(out, "JPEG", quality=85)
+                return out.getvalue()
+    except Exception:
         return None
-    canvas = Image.new("RGB", (GRID_TILE * GRID, GRID_TILE * GRID), (0, 0, 0))
-    for index, tile in enumerate(tiles):
-        canvas.paste(tile, ((index % GRID) * GRID_TILE, (index // GRID) * GRID_TILE))
-    out = io.BytesIO()
-    canvas.save(out, "JPEG", quality=85)
-    return out.getvalue()
+    finally:
+        for tile in tiles:
+            tile.close()
 
 
 GRID_PROMPT = PROMPT.replace(
@@ -362,6 +369,7 @@ def parse_grid(raw: str, count: int) -> list[dict[str, Any] | None]:
 
 
 async def _ask_grid(client: httpx.AsyncClient, key: str, url: str, mosaic: bytes, count: int):
+    require_processing_allowed()
     image_url = "data:image/jpeg;base64," + base64.b64encode(mosaic).decode()
     payload = _payload(GRID_PROMPT, image_url, max_output_tokens=450)
     try:

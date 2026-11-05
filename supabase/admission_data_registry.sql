@@ -152,12 +152,12 @@ create policy "published admission sources are readable"
 
 drop policy if exists "users submit own admission data reports" on public.admission_data_reports;
 create policy "users submit own admission data reports"
-  on public.admission_data_reports for insert
-  with check (auth.uid() = user_id);
+  on public.admission_data_reports for insert to authenticated
+  with check (auth.uid() = user_id and status = 'new' and resolved_at is null);
 
 drop policy if exists "users read own admission data reports" on public.admission_data_reports;
 create policy "users read own admission data reports"
-  on public.admission_data_reports for select
+  on public.admission_data_reports for select to authenticated
   using (auth.uid() = user_id);
 
 -- Public clients can read published snapshots, but cannot mutate the registry
@@ -165,8 +165,12 @@ create policy "users read own admission data reports"
 revoke all on table public.admission_source_registry from anon, authenticated;
 grant select on table public.admission_source_registry to anon, authenticated;
 revoke all on table public.admission_source_checks from anon, authenticated;
-revoke all on table public.admission_data_reports from anon, authenticated;
-grant select, insert on table public.admission_data_reports to authenticated;
+revoke all on table public.admission_data_reports from public, anon, authenticated;
+grant select on table public.admission_data_reports to authenticated;
+-- The browser may submit a report, never manufacture review state, timestamps
+-- or an ID. PostgreSQL supplies defaults; moderation remains privileged.
+grant insert (user_id, registry_id, programme_id, field_name, message, source_url)
+  on table public.admission_data_reports to authenticated;
 
 grant select, insert, update on table public.admission_source_registry to service_role;
 grant select, insert, update on table public.admission_source_checks to service_role;

@@ -13,6 +13,11 @@ import { Stage7NextAction } from './components/stages/Stage7NextAction';
 import { AccountHub } from './components/extra/AccountHub';
 import { AuthGate } from './components/extra/AuthGate';
 import { PrivacyPolicyModal } from './components/extra/PrivacyPolicyModal';
+import { TermsOfServiceModal } from './components/extra/TermsOfServiceModal';
+import { CookieConsentBanner } from './components/extra/CookieConsentBanner';
+import { DataRightsModal } from './components/extra/DataRightsModal';
+import { KeyboardHelpModal } from './components/extra/KeyboardHelpModal';
+import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
 import { DiscoveryLab } from './components/discovery/DiscoveryLab';
@@ -101,6 +106,7 @@ const MainContent: React.FC = () => {
 };
 
 const AppFrame: React.FC = () => {
+  useKeyboardNavigation();
   const { language } = useLanguage();
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen, workspacePage } = useApp();
   const hasRoute = isEducationRouteComplete(profile);
@@ -132,6 +138,10 @@ const AppFrame: React.FC = () => {
           <Footer />
           <AuthGate />
           <PrivacyPolicyModal />
+          <TermsOfServiceModal />
+          <DataRightsModal />
+          <KeyboardHelpModal />
+          <CookieConsentBanner />
 
           {/* These are loaded only when a user opens the corresponding action. */}
           <Suspense fallback={null}>

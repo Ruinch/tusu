@@ -3,7 +3,8 @@ import { ArrowRight, LockKeyhole, ShieldCheck, LoaderCircle, BookOpen } from 'lu
 import {
   getStoredSession,
   hasStoredSessionPrivacyConsent,
-  isSupabaseConfigured,
+  hasStoredSessionTermsConsent,
+  isSupabaseConnectionConfigured,
   storeSession,
   supabaseAuth,
 } from '../../lib/supabase';
@@ -18,18 +19,35 @@ import {
 } from '../../config/privacy';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 import { loadPrivacyConsentOperator } from '../../lib/privacyConsent';
+import { hasCurrentTermsConsent, TERMS_CONSENT_EVENT, TERMS_OF_SERVICE_VERSION, storeTermsConsent } from '../../config/terms';
 
 const ACCOUNT_KEY = 'tysu_account_v1';
 const LEGACY_ACCOUNT_KEY = 'tusu_account_v1';
 
 function hasAuthenticatedAccount() {
-  if (isSupabaseConfigured) return Boolean(getStoredSession()?.access_token);
+  if (isSupabaseConnectionConfigured) return Boolean(getStoredSession()?.access_token);
+  if (import.meta.env.PROD) return false;
   return Boolean(localStorage.getItem(ACCOUNT_KEY) ?? localStorage.getItem(LEGACY_ACCOUNT_KEY));
 }
 
 function hasEffectivePrivacyConsent() {
   return hasCurrentPrivacyConsent()
-    && (!isSupabaseConfigured || hasStoredSessionPrivacyConsent());
+    && hasCurrentTermsConsent()
+    && (!isSupabaseConnectionConfigured || (hasStoredSessionPrivacyConsent() && hasStoredSessionTermsConsent()));
+}
+
+const LEGAL_COPY = {
+  ru: { privacy: 'Политика конфиденциальности', terms: 'Условия использования', data: 'Мои данные', privacyLabel: 'Я прочитал политику конфиденциальности и даю согласие на описанную обработку данных.', termsLabel: 'Я принимаю условия использования.' },
+  kk: { privacy: 'Құпиялылық саясаты', terms: 'Пайдалану шарттары', data: 'Менің деректерім', privacyLabel: 'Құпиялылық саясатымен таныстым және сипатталған деректерді өңдеуге келісемін.', termsLabel: 'Пайдалану шарттарын қабылдаймын.' },
+  en: { privacy: 'Privacy policy', terms: 'Terms of service', data: 'My data', privacyLabel: 'I have read the privacy policy and consent to the data processing described in it.', termsLabel: 'I accept the terms of service.' },
+};
+
+function PublicLegalActions() {
+  const { language } = useLanguage();
+  const legal = LEGAL_COPY[language];
+  return <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-zinc-800 px-6 py-4 text-xs text-zinc-400 sm:px-8">
+    {[[legal.privacy, 'open-privacy-policy'], [legal.terms, 'open-terms-of-service'], [legal.data, 'open-data-rights']].map(([label, eventName]) => <button key={eventName} type="button" className="min-h-11 text-left underline underline-offset-4 hover:text-emerald-400" onClick={() => window.dispatchEvent(new Event(eventName))}>{label}</button>)}
+  </div>;
 }
 
 /** Blocks the planner until the visitor creates an account or signs in. */
@@ -37,15 +55,17 @@ export const AuthGate: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(hasAuthenticatedAccount);
   const [hasPrivacyConsent, setHasPrivacyConsent] = useState(hasEffectivePrivacyConsent);
   const [isConsentChecked, setIsConsentChecked] = useState(false);
+  const [isTermsChecked, setIsTermsChecked] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [isConsentSaving, setIsConsentSaving] = useState(false);
   const { language } = useLanguage();
+  const legal = LEGAL_COPY[language];
   const { isRouteReady } = useApp();
   useModalAccessibility(!(isAuthenticated && hasPrivacyConsent && isRouteReady));
-  const copy = language === 'kk' ? { auth: 'TYSU · Аккаунт', title: 'Алдымен жолыңызды сақтаймыз', text: 'Профиль, таңдалған университеттер және жоспар сервиске қайта оралғанда қолжетімді болуы үшін тіркеліңіз.', register: 'Аккаунт құру', registerHint: 'Жаңа пайдаланушы үшін: аты, email және құпиясөз.', login: 'Кіру', loginHint: 'Аккаунт бар ма? Сақталған жолыңызды жалғастырыңыз.' } : language === 'en' ? { auth: 'TYSU · Account', title: 'Let’s save your route first', text: 'Create an account so your profile, selected universities and roadmap are available when you return.', register: 'Create an account', registerHint: 'For new users: name, email and password.', login: 'Sign in', loginHint: 'Already have an account? Continue your saved route.' } : { auth: 'TYSU · Аккаунт', title: 'Сначала сохраним твой путь', text: 'Регистрация нужна, чтобы профиль, выбранные университеты и roadmap были доступны после возвращения в сервис.', register: 'Создать аккаунт', registerHint: 'Для нового пользователя: имя, email и пароль.', login: 'Войти', loginHint: 'Уже есть аккаунт? Продолжи с сохранённым маршрутом.' };
+  const copy = language === 'kk' ? { auth: 'TYSU · Аккаунт', title: 'Алдымен жолыңызды сақтаймыз', text: 'Профиль, таңдалған университеттер және жоспар сервиске қайта оралғанда қолжетімді болуы үшін тіркеліңіз.', register: 'Аккаунт құру', registerHint: 'Email мен құпиясөз жеткілікті. Көрсетілетін ат міндетті емес.', login: 'Кіру', loginHint: 'Аккаунт бар ма? Сақталған жолыңызды жалғастырыңыз.' } : language === 'en' ? { auth: 'TYSU · Account', title: 'Let’s save your route first', text: 'Create an account so your profile, selected universities and roadmap are available when you return.', register: 'Create an account', registerHint: 'Only email and a password are needed. A display name is optional.', login: 'Sign in', loginHint: 'Already have an account? Continue your saved route.' } : { auth: 'TYSU · Аккаунт', title: 'Сначала сохраним твой путь', text: 'Регистрация нужна, чтобы профиль, выбранные университеты и план были доступны после возвращения в сервис.', register: 'Создать аккаунт', registerHint: 'Достаточно email и пароля. Имя или псевдоним необязательны.', login: 'Войти', loginHint: 'Уже есть аккаунт? Продолжи с сохранённым маршрутом.' };
   const consentCopy = language === 'kk' ? {
     label: 'Құпиялық келісімін жаңарту',
-    title: 'Деректерді өңдеуге келісім жаңартылды',
+    title: 'Құпиялылық саясаты мен шарттар жаңартылды',
     text: 'Жалғастыру үшін қолданыстағы шарттармен танысып, келісіміңізді растаңыз.',
     before: 'Мен',
     policy: 'дербес деректерді өңдеуге келісім беремін',
@@ -54,7 +74,7 @@ export const AuthGate: React.FC = () => {
     error: 'Келісімді аккаунтта сақтау мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.',
   } : language === 'en' ? {
     label: 'Privacy consent update',
-    title: 'The data-processing consent has been updated',
+    title: 'The privacy policy and terms have been updated',
     text: 'To continue, review the current terms and confirm your consent.',
     before: 'I give',
     policy: 'consent to personal-data processing',
@@ -63,7 +83,7 @@ export const AuthGate: React.FC = () => {
     error: 'Consent could not be saved to your account. Check your connection and try again.',
   } : {
     label: 'Обновление согласия',
-    title: 'Согласие на обработку данных обновилось',
+    title: 'Политика конфиденциальности и условия обновились',
     text: 'Чтобы продолжить, ознакомьтесь с актуальными условиями и подтвердите согласие.',
     before: 'Я даю',
     policy: 'согласие на обработку персональных данных',
@@ -80,10 +100,12 @@ export const AuthGate: React.FC = () => {
     window.addEventListener('tysu-auth-changed', refresh);
     window.addEventListener('storage', refresh);
     window.addEventListener(PRIVACY_CONSENT_EVENT, refresh);
+    window.addEventListener(TERMS_CONSENT_EVENT, refresh);
     return () => {
       window.removeEventListener('tysu-auth-changed', refresh);
       window.removeEventListener('storage', refresh);
       window.removeEventListener(PRIVACY_CONSENT_EVENT, refresh);
+      window.removeEventListener(TERMS_CONSENT_EVENT, refresh);
     };
   }, []);
 
@@ -102,6 +124,7 @@ export const AuthGate: React.FC = () => {
           <p className="mt-5 text-xs font-sans normal-case tracking-normal text-emerald-400">{loading.label}</p>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">{loading.title}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400">{loading.text}</p>
+          <PublicLegalActions />
         </section>
       </div>
     );
@@ -109,21 +132,23 @@ export const AuthGate: React.FC = () => {
 
   if (isAuthenticated) {
     const acceptConsent = async () => {
-      if (!isConsentChecked || isConsentSaving) return;
+      if (!isConsentChecked || !isTermsChecked || isConsentSaving) return;
       setConsentError(false);
       setIsConsentSaving(true);
       try {
         if (import.meta.env.PROD) await loadPrivacyConsentOperator();
         const acceptedAt = new Date().toISOString();
-        if (isSupabaseConfigured) {
+        if (isSupabaseConnectionConfigured) {
           const session = getStoredSession();
           if (!session?.access_token) throw new Error('Missing authenticated session');
           const updatedUser = await supabaseAuth.updatePrivacyConsent(session.access_token, acceptedAt) as typeof session.user;
           storeSession({ ...session, user: { ...session.user, ...updatedUser } });
         }
         storePrivacyConsent(acceptedAt);
+        storeTermsConsent(acceptedAt);
         setHasPrivacyConsent(true);
         setIsConsentChecked(false);
+        setIsTermsChecked(false);
       } catch {
         setConsentError(true);
       } finally {
@@ -146,15 +171,16 @@ export const AuthGate: React.FC = () => {
             <p className="relative mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">{consentCopy.text}</p>
           </div>
           <div className="space-y-5 p-6 sm:p-8">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 text-sm leading-relaxed text-zinc-300">
+            <div className="flex items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 text-sm leading-relaxed text-zinc-300">
               <input
+                id="renew-privacy-accepted"
                 type="checkbox"
                 checked={isConsentChecked}
                 onChange={event => setIsConsentChecked(event.target.checked)}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400"
               />
-              <span>
-                {consentCopy.before}{' '}
+              <div>
+                <label htmlFor="renew-privacy-accepted" className="cursor-pointer">{legal.privacyLabel}</label>
                 <button
                   type="button"
                   onClick={event => {
@@ -162,22 +188,27 @@ export const AuthGate: React.FC = () => {
                     event.stopPropagation();
                     window.dispatchEvent(new CustomEvent('open-privacy-policy', { detail: { mode: 'consent' } }));
                   }}
-                  className="font-medium text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300"
+                  className="block min-h-11 text-left font-medium text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300"
                 >
-                  {consentCopy.policy} v{PRIVACY_POLICY_VERSION}
-                </button>{consentCopy.after}
-              </span>
-            </label>
+                  {legal.privacy} v{PRIVACY_POLICY_VERSION}
+                </button>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 text-sm leading-relaxed text-zinc-300">
+              <input id="renew-terms-accepted" type="checkbox" checked={isTermsChecked} onChange={event => setIsTermsChecked(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400" />
+              <div><label htmlFor="renew-terms-accepted" className="cursor-pointer">{legal.termsLabel}</label><button type="button" onClick={() => window.dispatchEvent(new Event('open-terms-of-service'))} className="block min-h-11 text-left font-medium text-emerald-400 underline underline-offset-2">{legal.terms} v{TERMS_OF_SERVICE_VERSION}</button></div>
+            </div>
             {consentError && <p role="alert" className="rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{consentCopy.error}</p>}
             <button
               type="button"
-              disabled={!isConsentChecked || isConsentSaving}
+              disabled={!isConsentChecked || !isTermsChecked || isConsentSaving}
               onClick={acceptConsent}
               className="w-full rounded-xl bg-zinc-100 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               {consentCopy.accept} <ArrowRight className="ml-1 inline h-4 w-4" />
             </button>
           </div>
+          <PublicLegalActions />
         </section>
       </div>
     );
@@ -209,6 +240,7 @@ export const AuthGate: React.FC = () => {
             <ArrowRight className="mt-5 h-4 w-4 text-emerald-400 transition-colors" />
           </button>
         </div>
+        <PublicLegalActions />
       </section>
     </div>
   );

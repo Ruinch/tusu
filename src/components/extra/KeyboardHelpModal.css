@@ -1,0 +1,18 @@
+.keyboard-help-backdrop { position: fixed; inset: 0; z-index: 145; display: grid; place-items: center; padding: 24px; background: rgb(6 12 21 / 65%); }
+.keyboard-help-dialog { width: min(650px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border: 1px solid var(--product-line-strong); border-radius: 18px; background: var(--product-surface); color: var(--product-text); box-shadow: var(--product-shadow-raised); }
+.keyboard-help-header { display: grid; grid-template-columns: 22px minmax(0, 1fr) 44px; align-items: center; gap: 12px; }
+.keyboard-help-header > svg { color: var(--product-brand-ink); width: 22px; height: 22px; }
+.keyboard-help-header h2 { margin: 0; font-size: 22px; font-weight: 650; }
+.keyboard-help-header button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--product-line-strong); border-radius: 12px; background: var(--product-surface-muted); color: var(--product-text); cursor: pointer; }
+.keyboard-help-header button svg { width: 20px; height: 20px; }
+.keyboard-help-header button:focus-visible { outline: 3px solid var(--product-focus); outline-offset: 3px; }
+.keyboard-help-dialog > p { color: var(--product-muted); font-size: 14px; line-height: 1.65; }
+.keyboard-help-dialog h3 { margin: 24px 0 10px; font-size: 15px; font-weight: 650; }
+.keyboard-help-list { display: grid; margin: 0; }
+.keyboard-help-list > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--product-line); }
+.keyboard-help-list dt, .keyboard-help-key-group { display: flex; align-items: center; gap: 5px; }
+.keyboard-help-list dt { color: var(--product-subtle); font-size: 12px; }
+.keyboard-help-list dd { margin: 0; font-size: 13px; line-height: 1.5; }
+.keyboard-help-list kbd { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 3px 6px; border: 1px solid var(--product-line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--product-surface-muted); color: var(--product-text); font: 12px var(--product-font-mono); }
+.keyboard-help-dialog .keyboard-help-note { margin: 16px 0 0; font-size: 12px; }
+@media (max-width: 540px) { .keyboard-help-backdrop { padding: 10px; } .keyboard-help-dialog { max-height: calc(100dvh - 20px); padding: 18px; } .keyboard-help-header { grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; } .keyboard-help-header > svg { display: none; } .keyboard-help-header h2 { font-size: 20px; } .keyboard-help-list > div { grid-template-columns: 155px minmax(0, 1fr); gap: 8px; } .keyboard-help-list dd { font-size: 12px; } .keyboard-help-list kbd { min-width: 25px; padding-inline: 4px; } }

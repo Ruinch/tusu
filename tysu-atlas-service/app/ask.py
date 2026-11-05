@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from . import db, llm
+from . import llm
 
 NOT_FOUND = "В собранных источниках ответа на этот вопрос нет."
 
@@ -323,12 +323,8 @@ async def answer(
         return {"answer": copy["not_configured"],
                 "sources": [], "found": False, "available": False}
     items = evidence(profile, voices, language)
-    institution = profile.get("institution", {})
-    institution_key = institution.get("institution_id") or institution.get("ror_id")
-    cache_key = f"ask:v6:{language}:{institution_key}:{len(items)}:{question.casefold()}"
-    cached = db.get_cached(cache_key)
-    if cached is not None:
-        return {**cached, "from_cache": True}
+    # Questions can contain personal text. Do not read or create shared cached
+    # questions/answers; public institution-source caching remains independent.
     listing = "\n".join(
         f"[{i['id']}] ({i['kind']}; authority={i['authority']}; kind={i['evidence_kind']}) {i['text']}"
         for i in items
@@ -355,5 +351,4 @@ async def answer(
         return {"answer": copy["unavailable"], "sources": [], "found": False}
     result = {**parse(raw, items, copy["not_found"], language=language, question=question),
               "model": used, "evidence_count": len(items)}
-    db.set_cached(cache_key, result, 6 * 3600)
     return result

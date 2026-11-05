@@ -67,9 +67,7 @@ function parseProfile(value: unknown): UserProfile | null {
   const musicAchievementLevel = musicAchievement?.level ?? value.musicAchievementLevel ?? 'none';
   const musicAchievementDetails = musicAchievement?.details ?? value.musicAchievementDetails ?? '';
   if (
-    typeof value.name !== 'string' || value.name.length > 100
-    || (value.age !== undefined && (!Number.isInteger(value.age) || !isBoundedNumber(value.age, 10, 100)))
-    || !isEnum(levels, value.level)
+    !isEnum(levels, value.level)
     || !Number.isInteger(value.targetYear) || !isBoundedNumber(value.targetYear, 2020, 2045)
     || !isEnumList(fields, value.fields, 6) || value.fields.length === 0
     || !isBoundedNumber(value.gpa, 0, 5)
@@ -101,8 +99,8 @@ function parseProfile(value: unknown): UserProfile | null {
   ) return null;
 
   return {
-    name: value.name,
-    age: value.age as number | undefined,
+    // The planning engine needs this field structurally, not the applicant's identity.
+    name: '',
     level: value.level as UserProfile['level'],
     educationGoal: value.educationGoal as UserProfile['educationGoal'],
     universityRouteVariant: value.universityRouteVariant as UserProfile['universityRouteVariant'],

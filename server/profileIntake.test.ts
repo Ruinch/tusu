@@ -1,10 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateProfileIntake } from './profileIntake.ts';
+import { PROFILE_INTAKE_FORMAT, validateProfileIntake } from './profileIntake.ts';
+import { isEducationRouteComplete } from '../src/utils/profileCompletion.ts';
+import type { UserProfile } from '../src/types/index.ts';
 
 function modelResult(profile: Record<string, unknown>, observedFields = Object.keys(profile)) {
   return JSON.stringify({ profile, observedFields, missingQuestions: [], summary: 'Model draft' });
 }
+
+test('AI intake schema does not request applicant names or exact ages', () => {
+  const schema = PROFILE_INTAKE_FORMAT.schema.properties.profile;
+  assert.equal(Object.hasOwn(schema.properties, 'name'), false);
+  assert.equal(Object.hasOwn(schema.properties, 'age'), false);
+  assert.equal(Object.hasOwn(schema.properties, 'notes'), false);
+  assert.equal((schema.required as readonly string[]).includes('name'), false);
+  assert.equal((schema.required as readonly string[]).includes('age'), false);
+  assert.equal((schema.required as readonly string[]).includes('notes'), false);
+});
+
+test('legacy model output cannot automatically persist identity or ask for it in any locale', () => {
+  for (const [text, language] of [
+    ['My name is Example Applicant and I am 17 years old. I am in grade 10.', 'en'],
+    ['Меня зовут Алина, мне 17 лет. Я в 10 классе.', 'ru'],
+    ['Менің атым Аян. Мен 17 жастамын. Мен 10 сыныпта оқимын.', 'kk'],
+  ] as const) {
+    const result = validateProfileIntake(modelResult({ name: 'Example Applicant', age: 17, notes: text, level: 'grade_10' }), text, language);
+    assert.ok(result);
+    assert.equal(Object.hasOwn(result.profile, 'name'), false);
+    assert.equal(Object.hasOwn(result.profile, 'age'), false);
+    assert.equal(Object.hasOwn(result.profile, 'notes'), false);
+    assert.doesNotMatch(result.summary, /Example Applicant|Алина|Аян|\b17\b/);
+    assert.doesNotMatch(result.missingQuestions.join(' '), /your name|how old|date of birth|возраст|как вас зовут|ваше имя|жасыңыз|атыңыз/iu);
+    assert.equal(result.profile.level, 'grade_10');
+  }
+});
+
+test('route completion requires educational choices while display alias and exact age stay optional', () => {
+  const anonymous: UserProfile = {
+    name: '', level: 'grade_11', targetYear: 2029, fields: ['cs_it'], gpa: 4.5, gpaScale: '5.0',
+    targetCountries: ['canada'], admissionScope: 'international', budget: 'grant_only',
+    ielts: null, sat: null, ent: null, toefl: null, duolingo: null, olympiadLevel: 'none',
+    hasVolunteeringOrProjects: false, notes: '',
+  };
+  assert.equal(isEducationRouteComplete(anonymous), true);
+  assert.equal(isEducationRouteComplete({ ...anonymous, name: 'A nickname', age: 17 }), true);
+  assert.equal(isEducationRouteComplete({ ...anonymous, fields: [] }), false);
+  assert.equal(isEducationRouteComplete({ ...anonymous, targetCountries: [] }), false);
+  assert.equal(isEducationRouteComplete({ ...anonymous, targetCountries: ['kz'] }), false);
+  assert.equal(isEducationRouteComplete({ ...anonymous, targetCountries: ['kz'], entCombination: 'math_informatics' }), true);
+  assert.equal(isEducationRouteComplete({ ...anonymous, educationGoal: 'college', targetCountries: [] }), true);
+  assert.equal(isEducationRouteComplete({ ...anonymous, level: 'college_graduate', universityRouteVariant: 'shortened_paid' }), false);
+  assert.equal(isEducationRouteComplete({ ...anonymous, level: 'college_graduate', universityRouteVariant: 'shortened_paid', tvetField: 'cs_it' }), true);
+});
 
 test('rejects values that the English applicant text does not directly support', () => {
   const applicantText = 'I am in grade 10. It helps us. GPA 4.0 out of 5.0. IELTS 8, no SAT. I do not have any projects.';
@@ -24,7 +71,7 @@ test('extracts directly supported Russian details without inventing fields', () 
   }), applicantText, 'ru');
 
   assert.deepEqual(result?.profile, {
-    name: 'Алина', level: 'grade_11', fields: ['cs_it'], gpa: 4.5, gpaScale: '5.0',
+    level: 'grade_11', fields: ['cs_it'], gpa: 4.5, gpaScale: '5.0',
     targetCountries: ['kz'], budget: 'low_5k', ielts: 7, sat: null, hasVolunteeringOrProjects: false,
   });
   assert.match(result?.summary ?? '', /^Распознано:/u);
@@ -38,11 +85,12 @@ test('extracts a grade-nine medical route decision from natural Russian text', (
   }), applicantText, 'ru');
 
   assert.deepEqual(result?.profile, {
-    name: 'Наргиза', age: 17, level: 'grade_9', educationGoal: 'decide_after_grade_9',
+    level: 'grade_9', educationGoal: 'decide_after_grade_9',
     fields: ['medicine_bio'],
   });
   assert.equal(result?.missingQuestions.some(question => /классе|направления|странах|Казахстан|зарубеж/iu.test(question)), false);
-  assert.match(result?.summary ?? '', /Наргиза.*17.*колледж.*10–11.*медицин/iu);
+  assert.match(result?.summary ?? '', /колледж.*10–11.*медицин/iu);
+  assert.doesNotMatch(result?.summary ?? '', /Наргиза|\b17\b/iu);
 });
 
 test('does not mistake a future after-grade-nine plan for the current grade', () => {
@@ -64,7 +112,7 @@ test('extracts directly supported Kazakh details', () => {
   }), applicantText, 'kk');
 
   assert.deepEqual(result?.profile, {
-    name: 'Аян', level: 'grade_10', fields: ['cs_it'], gpa: 4.2, gpaScale: '5.0',
+    level: 'grade_10', fields: ['cs_it'], gpa: 4.2, gpaScale: '5.0',
     targetCountries: ['kz'], ielts: 6.5, hasVolunteeringOrProjects: false,
   });
   assert.match(result?.summary ?? '', /^Танылды:/u);

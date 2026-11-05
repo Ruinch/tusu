@@ -20,9 +20,11 @@ export async function resolve(specifier, context, nextResolve) {
 }`;
 register(`data:text/javascript,${encodeURIComponent(sourceResolver)}`, import.meta.url);
 
-const [{ handleChachRequest }, { PRIVACY_POLICY_VERSION }] = await Promise.all([
+const [{ handleChachRequest }, { PRIVACY_POLICY_VERSION }, { TERMS_OF_SERVICE_VERSION, isValidTermsAcceptance }, { isAIProcessingAllowed, readBoundedRequestBody, RequestBodyTooLarge }] = await Promise.all([
   import('./chach.ts'),
   import('../src/config/privacyConstants.ts'),
+  import('../src/config/termsConstants.ts'),
+  import('./processingPolicy.ts'),
 ]);
 
 type Action = 'contextual_chat' | 'compass_analysis' | 'comparison_verdict' | 'diagnostic_explanation' | 'document_review' | 'profile_intake' | 'comparison_research';
@@ -100,6 +102,139 @@ function requestBody(action: Action) {
 
 let userSequence = 0;
 
+async function invokeSecurityGuard(options: {
+  environment?: Record<string, string | undefined>;
+  metadata?: Record<string, unknown>;
+  headers?: Record<string, string>;
+  body?: string;
+} = {}) {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const calls: string[] = [];
+  const request = new Request('https://tysu.test/api/chach', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer unit-test-session', 'Content-Type': 'application/json', ...options.headers },
+    body: options.body ?? JSON.stringify(requestBody('contextual_chat')),
+  });
+  console.error = () => undefined;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url === 'https://project.supabase.co/auth/v1/user') {
+      return Response.json({
+        id: `guard-user-${userSequence += 1}`,
+        user_metadata: {
+          privacy_policy_version: PRIVACY_POLICY_VERSION,
+          privacy_accepted_at: new Date().toISOString(),
+          terms_of_service_version: TERMS_OF_SERVICE_VERSION,
+          terms_accepted_at: new Date().toISOString(),
+          ...options.metadata,
+        },
+      });
+    }
+    if (url === 'https://api.openai.com/v1/responses') {
+      return Response.json({ output_text: 'I can help you choose an educational route.', status: 'completed' });
+    }
+    if (url.startsWith('https://tysu.test/api/')) return Response.json({ results: [] });
+    throw new Error('Unexpected request in security test');
+  };
+  try {
+    const response = await handleChachRequest(request, {
+      SUPABASE_URL: 'https://project.supabase.co',
+      SUPABASE_ANON_KEY: 'unit-test-public-key',
+      OPENAI_API_KEY: 'unit-test-provider-key',
+      ...options.environment,
+    });
+    return { response, body: await response.json() as Record<string, unknown>, calls, request };
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
+  }
+}
+
+test('production AI requires explicit operator confirmation before reading applicant content', async () => {
+  for (const environment of [
+    { NODE_ENV: 'production' },
+    { VERCEL_ENV: 'production', NODE_ENV: 'development' },
+    { NODE_ENV: 'production', TYSU_AI_NO_TRAINING_CONFIRMED: 'false' },
+  ] as Array<Record<string, string>>) {
+    const result = await invokeSecurityGuard({ environment });
+    assert.equal(result.response.status, 503);
+    assert.equal(result.body.code, 'ai_processing_not_confirmed');
+    assert.equal(result.request.bodyUsed, false);
+    assert.deepEqual(result.calls, ['https://project.supabase.co/auth/v1/user']);
+  }
+  assert.equal(isAIProcessingAllowed({ NODE_ENV: 'development' }), true);
+  assert.equal(isAIProcessingAllowed({ VERCEL_ENV: 'preview' }), true);
+  const allowed = await invokeSecurityGuard({ environment: { NODE_ENV: 'production', TYSU_AI_NO_TRAINING_CONFIRMED: 'true' } });
+  assert.equal(allowed.response.status, 200);
+  assert.ok(allowed.calls.includes('https://api.openai.com/v1/responses'));
+});
+
+test('Chach blocks cross-origin and sibling-site browser requests before authentication', async () => {
+  for (const headers of [
+    { Origin: 'https://other.test' },
+    { Referer: 'https://other.test/page' },
+    { Origin: 'null' },
+    { 'Sec-Fetch-Site': 'cross-site' },
+    { 'Sec-Fetch-Site': 'same-site' },
+  ] as Array<Record<string, string>>) {
+    const result = await invokeSecurityGuard({ headers });
+    assert.equal(result.response.status, 403);
+    assert.equal(result.body.code, 'forbidden');
+    assert.equal(result.request.bodyUsed, false);
+    assert.deepEqual(result.calls, []);
+  }
+  const own = await invokeSecurityGuard({ headers: { Origin: 'https://tysu.test', Referer: 'https://tysu.test/account', 'Sec-Fetch-Site': 'same-origin' } });
+  assert.equal(own.response.status, 200);
+});
+
+test('Chach rejects missing, outdated and invalid terms acceptance without processing content', async () => {
+  for (const metadata of [
+    { terms_of_service_version: undefined },
+    { terms_of_service_version: 'old' },
+    { terms_accepted_at: undefined },
+    { terms_accepted_at: 'invalid' },
+    { terms_accepted_at: '2026-11-04T00:00:00.000Z' },
+    { terms_accepted_at: new Date(Date.now() + 3 * 86_400_000).toISOString() },
+  ]) {
+    const result = await invokeSecurityGuard({ metadata });
+    assert.equal(result.response.status, 403);
+    assert.equal(result.body.code, 'terms_consent_required');
+    assert.equal(result.request.bodyUsed, false);
+    assert.deepEqual(result.calls, ['https://project.supabase.co/auth/v1/user']);
+  }
+  assert.equal(isValidTermsAcceptance('2026-11-05T00:00:00.000Z', Date.parse('2026-11-05T00:00:00.000Z')), true);
+});
+
+test('Chach bounds body bytes even when Content-Length is absent or false', async () => {
+  for (const headers of [{}, { 'Content-Length': '1' }] as Array<Record<string, string>>) {
+    const result = await invokeSecurityGuard({ headers, body: JSON.stringify({ ...requestBody('contextual_chat'), extra: 'я'.repeat(40_000) }) });
+    assert.equal(result.response.status, 413);
+    assert.equal(result.body.code, 'request_too_large');
+    assert.deepEqual(result.calls, ['https://project.supabase.co/auth/v1/user']);
+  }
+  const malformed = await invokeSecurityGuard({ headers: { 'Content-Length': '-1' } });
+  assert.equal(malformed.response.status, 400);
+  assert.deepEqual(malformed.calls, []);
+});
+
+test('bounded reader cancels the stream as soon as its byte budget is exceeded', async () => {
+  let cancelled = false;
+  let index = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (index++ < 3) controller.enqueue(new Uint8Array(5));
+      else controller.close();
+    },
+    cancel() { cancelled = true; },
+  });
+  const request = new Request('https://tysu.test/api/chach', { method: 'POST', body, duplex: 'half' } as RequestInit & { duplex: 'half' });
+  await assert.rejects(readBoundedRequestBody(request, 6), RequestBodyTooLarge);
+  assert.equal(cancelled, true);
+  assert.equal(await readBoundedRequestBody(new Request('https://tysu.test', { method: 'POST', body: 'аб' }), 4), 'аб');
+});
+
 async function invoke(
   action: Action,
   openAIResponse: (payload: Record<string, unknown>) => Response,
@@ -121,6 +256,8 @@ async function invoke(
         user_metadata: {
           privacy_policy_version: PRIVACY_POLICY_VERSION,
           privacy_accepted_at: new Date().toISOString(),
+          terms_of_service_version: TERMS_OF_SERVICE_VERSION,
+          terms_accepted_at: new Date().toISOString(),
         },
       });
     }

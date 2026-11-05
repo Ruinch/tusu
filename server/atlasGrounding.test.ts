@@ -8,9 +8,11 @@ import type { SafeContext } from './chachPayload.ts';
 test('grounds Atlas evidence through the same deployment by default', async () => {
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];
-  globalThis.fetch = async (input) => {
+  const options: Array<RequestInit | undefined> = [];
+  globalThis.fetch = async (input, init) => {
     const url = String(input);
     requests.push(url);
+    options.push(init);
     if (url.includes('/api/search/suggest')) {
       return Response.json({
         results: [{
@@ -52,6 +54,12 @@ test('grounds Atlas evidence through the same deployment by default', async () =
     assert.equal(requests.length, 2);
     assert.ok(requests.every(url => url.startsWith('https://tysu.kz/api/')));
     assert.match(requests[1], /\/evidence\?/);
+    assert.equal(new URL(requests[1]).searchParams.has('q'), false);
+    assert.equal(options[1]?.method, 'POST');
+    assert.equal(new Headers(options[1]?.headers).get('content-type'), 'application/json');
+    assert.equal(new Headers(options[1]?.headers).get('origin'), 'https://tysu.kz');
+    assert.equal(options[1]?.cache, 'no-store');
+    assert.match(JSON.parse(String(options[1]?.body)).question, /verified information/);
     assert.ok(grounded.officialSources?.some(source => source.url === 'https://ror.org/052bx8q98'));
     const campusSource = grounded.officialSources?.find(source => source.url === 'https://nu.edu.kz/about/campus');
     assert.equal(campusSource?.excerpt, 'Official campus information from the institution.');
@@ -108,6 +116,39 @@ test('grounds only the institution explicitly named in the latest message', asyn
     assert.equal(new URL(requests[0]).searchParams.get('q'), 'Astana IT University (AITU)');
     assert.match(requests[1], /\/api\/profiles\/05jnvbc31\/evidence/u);
     assert.ok(requests.every(url => !url.includes('Nazarbayev')));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('puts a redacted applicant question only in the bounded POST body', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.includes('/api/search/suggest')) {
+      return Response.json({ results: [{ ror_id: '052bx8q98', name: 'Nazarbayev University' }] });
+    }
+    return Response.json({ found: false, answer: '', sources: [] });
+  };
+  try {
+    await withAtlasGrounding(
+      { recommendations: [{ university: 'Nazarbayev University' }] },
+      'contextual_chat',
+      [{ role: 'user', text: 'My email is private@example.test. Is there a dormitory?' }],
+      'en', {}, 'https://tysu.kz',
+    );
+    assert.equal(requests.length, 2);
+    assert.ok(requests.every(item => !item.url.includes('private') && !item.url.includes('dormitory')));
+    const evidence = requests[1];
+    assert.equal(evidence.init?.method, 'POST');
+    assert.equal(new URL(evidence.url).searchParams.has('q'), false);
+    const body = JSON.parse(String(evidence.init?.body));
+    assert.deepEqual(Object.keys(body), ['question']);
+    assert.match(body.question, /\[redacted\].*dormitory/);
+    assert.doesNotMatch(body.question, /private@example/);
+    assert.ok(body.question.length <= 300);
   } finally {
     globalThis.fetch = originalFetch;
   }

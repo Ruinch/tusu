@@ -30,7 +30,7 @@ const COPY = {
     tooShort: 'Добавьте немного больше деталей - минимум 20 символов.', genericError: 'Не удалось разобрать профиль. Попробуйте ещё раз.',
     retryError: 'Сервис временно недоступен. Попробуйте ещё раз чуть позже.', yes: 'Да', no: 'Нет', empty: 'Не указано',
     fieldLabels: {
-      name: 'Имя', age: 'Возраст', level: 'Текущий уровень', educationGoal: 'Маршрут обучения', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'География поступления', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', sportsAchievementLevel: 'Уровень в спорте', sportsAchievementDetails: 'Спортивное достижение', musicAchievementLevel: 'Уровень в музыке', musicAchievementDetails: 'Музыкальное достижение', notes: 'Заметки',
+      level: 'Текущий уровень', educationGoal: 'Маршрут обучения', targetYear: 'Год поступления', fields: 'Направления', gpa: 'GPA', gpaScale: 'Шкала GPA', targetCountries: 'Страны', admissionScope: 'География поступления', entCombination: 'Профильные предметы ЕНТ', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ЕНТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Дополнительные экзамены', olympiadLevel: 'Олимпиадный уровень', hasVolunteeringOrProjects: 'Проекты / волонтёрство', sportsAchievementLevel: 'Уровень в спорте', sportsAchievementDetails: 'Спортивное достижение', musicAchievementLevel: 'Уровень в музыке', musicAchievementDetails: 'Музыкальное достижение',
     },
   },
   kk: {
@@ -44,7 +44,7 @@ const COPY = {
     tooShort: 'Көбірек мәлімет қосыңыз - кемінде 20 таңба.', genericError: 'Профильді талдау мүмкін болмады. Қайталап көріңіз.',
     retryError: 'Сервис уақытша қолжетімсіз. Сәл кейінірек қайталап көріңіз.', yes: 'Иә', no: 'Жоқ', empty: 'Көрсетілмеген',
     fieldLabels: {
-      name: 'Аты', age: 'Жасы', level: 'Қазіргі деңгейі', educationGoal: 'Оқу бағыты', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Түсу географиясы', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', sportsAchievementLevel: 'Спорт деңгейі', sportsAchievementDetails: 'Спорттық жетістік', musicAchievementLevel: 'Музыка деңгейі', musicAchievementDetails: 'Музыкалық жетістік', notes: 'Ескертпелер',
+      level: 'Қазіргі деңгейі', educationGoal: 'Оқу бағыты', targetYear: 'Түсу жылы', fields: 'Бағыттар', gpa: 'GPA', gpaScale: 'GPA шкаласы', targetCountries: 'Елдер', admissionScope: 'Түсу географиясы', entCombination: 'ҰБТ бейіндік пәндері', budget: 'Бюджет', ielts: 'IELTS', sat: 'SAT', ent: 'ҰБТ', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Қосымша емтихандар', olympiadLevel: 'Олимпиада деңгейі', hasVolunteeringOrProjects: 'Жобалар / волонтёрлік', sportsAchievementLevel: 'Спорт деңгейі', sportsAchievementDetails: 'Спорттық жетістік', musicAchievementLevel: 'Музыка деңгейі', musicAchievementDetails: 'Музыкалық жетістік',
     },
   },
   en: {
@@ -58,7 +58,7 @@ const COPY = {
     tooShort: 'Add a little more detail - at least 20 characters.', genericError: 'We could not analyse the profile. Please try again.',
     retryError: 'The service is temporarily unavailable. Please try again shortly.', yes: 'Yes', no: 'No', empty: 'Not specified',
     fieldLabels: {
-      name: 'Name', age: 'Age', level: 'Current level', educationGoal: 'Education route', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Admission geography', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', sportsAchievementLevel: 'Sports level', sportsAchievementDetails: 'Sports achievement', musicAchievementLevel: 'Music level', musicAchievementDetails: 'Music achievement', notes: 'Notes',
+      level: 'Current level', educationGoal: 'Education route', targetYear: 'Entry year', fields: 'Study fields', gpa: 'GPA', gpaScale: 'GPA scale', targetCountries: 'Countries', admissionScope: 'Admission geography', entCombination: 'UNT subject combination', budget: 'Budget', ielts: 'IELTS', sat: 'SAT', ent: 'UNT', toefl: 'TOEFL', duolingo: 'Duolingo', additionalExams: 'Additional exams', olympiadLevel: 'Olympiad level', hasVolunteeringOrProjects: 'Projects / volunteering', sportsAchievementLevel: 'Sports level', sportsAchievementDetails: 'Sports achievement', musicAchievementLevel: 'Music level', musicAchievementDetails: 'Music achievement',
     },
   },
 } as const;
@@ -127,7 +127,7 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
   const changes = useMemo(() => {
     if (!result) return [];
     const proposals = (Object.entries(result.profile) as Array<[ProfileKey, unknown]>)
-      .filter(([, value]) => value !== undefined);
+      .filter(([key, value]) => value !== undefined && Object.hasOwn(fieldLabels, key));
     const setProposal = (key: ProfileKey, value: unknown) => {
       const existingIndex = proposals.findIndex(([proposalKey]) => proposalKey === key);
       if (existingIndex >= 0) proposals[existingIndex] = [key, value];
@@ -140,7 +140,7 @@ export const AiQuickIntake: React.FC<AiQuickIntakeProps> = ({ language, profile,
       setProposal('entCombination', undefined);
     }
     return proposals.filter(([key, value]) => !sameValue(profile[key], value));
-  }, [profile, result]);
+  }, [profile, result, fieldLabels]);
 
   const handleDescriptionChange = (value: string) => {
     setDescription(value); setResult(null); setError(''); setAuthRequired(false); setApplied(false);

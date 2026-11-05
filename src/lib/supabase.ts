@@ -1,4 +1,7 @@
 import { clearPrivacyConsent, isValidPrivacyAcceptance, PRIVACY_POLICY_VERSION } from '../config/privacy';
+import { clearTermsConsent, TERMS_OF_SERVICE_VERSION } from '../config/terms';
+import { isValidTermsAcceptance } from '../config/termsConstants';
+import { accountConsentMetadata } from '../utils/accountPrivacy';
 import type { UserProfile } from '../types';
 import { parseRetryAfterSeconds } from '../utils/chachError';
 
@@ -14,7 +17,8 @@ const kzPublicLaunchConfigured = import.meta.env.VITE_TYSU_PERSONAL_DATA_RESIDEN
 
 // Local development can use a test project. A public build must not send personal
 // data to the remote backend before the operator confirms its KZ publication setup.
-export const isSupabaseConfigured = Boolean(url && anonKey) && (!import.meta.env.PROD || kzPublicLaunchConfigured);
+export const isSupabaseConnectionConfigured = Boolean(url && anonKey);
+export const isSupabaseConfigured = isSupabaseConnectionConfigured && (!import.meta.env.PROD || kzPublicLaunchConfigured);
 
 export type ChachTraceStage =
   | 'session'
@@ -89,12 +93,12 @@ async function request(path: string, init: RequestInit = {}) {
 }
 
 export const supabaseAuth = {
-  signUp: (email: string, password: string, privacyAcceptedAt: string) => request('/auth/v1/signup', {
+  signUp: (email: string, password: string, privacyAcceptedAt: string, displayName = '') => request('/auth/v1/signup', {
     method: 'POST',
     body: JSON.stringify({
       email,
       password,
-      data: { privacy_policy_version: PRIVACY_POLICY_VERSION, privacy_accepted_at: privacyAcceptedAt }
+      data: { ...accountConsentMetadata(privacyAcceptedAt, PRIVACY_POLICY_VERSION, TERMS_OF_SERVICE_VERSION), ...(displayName ? { display_name: displayName.slice(0, 80) } : {}) }
     })
   }),
   signIn: (email: string, password: string) => request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) }),
@@ -102,7 +106,7 @@ export const supabaseAuth = {
     method: 'PUT',
     headers: { Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({
-      data: { privacy_policy_version: PRIVACY_POLICY_VERSION, privacy_accepted_at: privacyAcceptedAt },
+      data: accountConsentMetadata(privacyAcceptedAt, PRIVACY_POLICY_VERSION, TERMS_OF_SERVICE_VERSION),
     }),
   }),
 };
@@ -118,6 +122,8 @@ export type SupabaseSession = {
     user_metadata?: {
       privacy_policy_version?: string;
       privacy_accepted_at?: string;
+      terms_of_service_version?: string;
+      terms_accepted_at?: string;
       [key: string]: unknown;
     };
   };
@@ -276,6 +282,12 @@ export function hasStoredSessionPrivacyConsent() {
     && isValidPrivacyAcceptance(metadata.privacy_accepted_at);
 }
 
+export function hasStoredSessionTermsConsent() {
+  const metadata = getStoredSession()?.user?.user_metadata;
+  return metadata?.terms_of_service_version === TERMS_OF_SERVICE_VERSION
+    && isValidTermsAcceptance(metadata.terms_accepted_at);
+}
+
 export function storeSession(session: SupabaseSession) {
   const expiresAt = session.expires_at
     ?? (session.expires_in ? Math.floor(Date.now() / 1000) + session.expires_in : undefined);
@@ -289,11 +301,14 @@ export function clearStoredSession() {
 
 function invalidateStoredPrivacyConsent() {
   clearPrivacyConsent();
+  clearTermsConsent();
   const session = getStoredSession();
   if (session?.user?.user_metadata) {
     const metadata = { ...session.user.user_metadata };
     delete metadata.privacy_policy_version;
     delete metadata.privacy_accepted_at;
+    delete metadata.terms_of_service_version;
+    delete metadata.terms_accepted_at;
     storeSession({ ...session, user: { ...session.user, user_metadata: metadata } });
   }
   window.dispatchEvent(new Event('tysu-auth-changed'));

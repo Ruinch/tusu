@@ -44,6 +44,7 @@ const MAX_OBJECT_KEYS = 40;
 const PRIVATE_KEYS = new Set([
   'access_token', 'refreshtoken', 'refresh_token', 'password', 'secret', 'session',
   'cookie', 'authorization', 'userid', 'user_id', 'email', 'phone', 'phonenumber',
+  'api_key', 'openai_api_key', 'service_role_key', 'private_key', 'session_id', 'phone_number',
   '__proto__', 'prototype', 'constructor',
 ]);
 
@@ -61,8 +62,9 @@ function cleanText(value: string, maxChars: number) {
 }
 
 function isPrivateKey(key: string) {
-  const normalized = key.replace(/[-\s]/g, '_').toLowerCase();
-  return PRIVATE_KEYS.has(normalized) || /(?:^|_)(?:password|secret|token|cookie)(?:_|$)/.test(normalized);
+  const normalized = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[-\s]/g, '_').toLowerCase();
+  return PRIVATE_KEYS.has(normalized) || /(?:^|_)(?:password|secret|token|cookie|credential|session)(?:_|$)/.test(normalized)
+    || /(?:^|_)(?:api|private|service_role)_?key(?:_|$)/.test(normalized);
 }
 
 function sanitizeValue(value: unknown, depth = 0): unknown {
@@ -182,7 +184,14 @@ export function parseContext(value: unknown): SafeContext | null {
   }
   for (const key of ['profile', 'diagnostics', 'recommendations', 'roadmap', 'portfolio'] as const) {
     if (!(key in raw)) continue;
-    const section = trimSection(raw[key]);
+    // Identity and exact age are unnecessary for admissions recommendations.
+    const value = key === 'profile' && raw[key] && typeof raw[key] === 'object' && !Array.isArray(raw[key])
+      ? Object.fromEntries(Object.entries(raw[key] as Record<string, unknown>).filter(([field]) => ![
+        'name', 'age', 'firstname', 'first_name', 'lastname', 'last_name', 'middlename', 'middle_name',
+        'displayname', 'display_name', 'nickname', 'birthdate', 'dateofbirth', 'date_of_birth',
+      ].includes(field.replace(/[-\s]/g, '_').toLowerCase())))
+      : raw[key];
+    const section = trimSection(value);
     if (section !== undefined) context[key] = section;
   }
   const officialSources = parseOfficialSources(raw.officialSources);
