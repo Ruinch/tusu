@@ -18,6 +18,7 @@ import { CookieConsentBanner } from './components/extra/CookieConsentBanner';
 import { DataRightsModal } from './components/extra/DataRightsModal';
 import { KeyboardHelpModal } from './components/extra/KeyboardHelpModal';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
+import { usePageSeo } from './hooks/usePageSeo';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CampusExplorer } from './components/campus/CampusExplorer';
 import { DiscoveryLab } from './components/discovery/DiscoveryLab';
@@ -107,6 +108,7 @@ const MainContent: React.FC = () => {
 
 const AppFrame: React.FC = () => {
   useKeyboardNavigation();
+  usePageSeo();
   const { language } = useLanguage();
   const { currentStage, profile, isCampusExplorerOpen, isDiscoveryLabOpen, workspacePage } = useApp();
   const hasRoute = isEducationRouteComplete(profile);

@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => {
       __TYSU_SUPABASE_URL__: JSON.stringify(publicSupabaseUrl),
       __TYSU_SUPABASE_PUBLIC_KEY__: JSON.stringify(publicSupabaseKey)
     },
+    build: { manifest: true },
     server: {
       // Production is same-origin automatically. During `npm run dev`, these
       // paths reach the locally running Python module without exposing a

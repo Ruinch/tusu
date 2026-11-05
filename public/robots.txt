@@ -9,3 +9,5 @@ Disallow: /
 User-agent: *
 Disallow: /api/
 Allow: /
+
+Sitemap: https://tysu.my/sitemap.xml

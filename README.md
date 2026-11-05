@@ -224,7 +224,7 @@ TYSU рассчитан на один Vercel-проект из корня реп
 3. Убедитесь, что схема Supabase применена и RLS включён.
 4. Сгенерируйте разные значения `CRON_SECRET` и `ADMISSION_REVIEWER_SECRET`; Vercel Cron сам отправляет первый в `Authorization: Bearer …`.
 5. Создайте новый deployment после изменения environment variables.
-6. Подключите `tysu.kz`, когда домен будет куплен и настроен.
+6. Подключите подтверждённый владельцем домен `tysu.my`, проверьте HTTPS и основной адрес `https://tysu.my/`.
 
 `vercel.json` публикует интерфейс, `/api/chach`, endpoint согласия и встроенный FastAPI Atlas. Отдельный Atlas-проект, отдельный домен и browser-переменная с Atlas URL в production не нужны.
 

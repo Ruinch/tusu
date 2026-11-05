@@ -17,6 +17,7 @@ import {
 } from '../i18n/messages';
 
 export type { AppLanguage, TranslationKey } from '../i18n/messages';
+import { getLanguageFromPath, localizedPath } from '../config/seo';
 
 export type TranslationParams = Readonly<Record<string, string | number>>;
 export type Translate = (key: TranslationKey, params?: TranslationParams) => string;
@@ -33,6 +34,8 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 const readStoredLanguage = (): AppLanguage => {
   if (typeof window === 'undefined') return DEFAULT_LANGUAGE;
+  const urlLanguage = getLanguageFromPath(window.location.pathname);
+  if (urlLanguage) return urlLanguage;
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
     return isAppLanguage(value) ? value : DEFAULT_LANGUAGE;
@@ -60,7 +63,11 @@ export function LanguageProvider({ children }: PropsWithChildren) {
   const [language, setLanguageState] = useState<AppLanguage>(readStoredLanguage);
 
   const setLanguage = useCallback((nextLanguage: AppLanguage) => {
-    if (isAppLanguage(nextLanguage)) setLanguageState(nextLanguage);
+    if (!isAppLanguage(nextLanguage)) return;
+    const url = new URL(window.location.href);
+    url.pathname = localizedPath(nextLanguage, url.pathname);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    setLanguageState(nextLanguage);
   }, []);
 
   const t = useCallback<Translate>((key, params) => {
@@ -69,21 +76,26 @@ export function LanguageProvider({ children }: PropsWithChildren) {
   }, [language]);
 
   useLayoutEffect(() => {
-    const catalog = messages[language];
     document.documentElement.lang = languageTags[language];
     document.documentElement.dir = 'ltr';
-    document.title = catalog.pageTitle;
-    document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', catalog.pageDescription);
   }, [language]);
 
   useEffect(() => persistLanguage(language), [language]);
 
   useEffect(() => {
     const syncLanguage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY && isAppLanguage(event.newValue)) setLanguageState(event.newValue);
+      if (!getLanguageFromPath(window.location.pathname) && event.key === STORAGE_KEY && isAppLanguage(event.newValue)) setLanguageState(event.newValue);
+    };
+    const syncUrlLanguage = () => {
+      const value = getLanguageFromPath(window.location.pathname);
+      if (value) setLanguageState(value);
     };
     window.addEventListener('storage', syncLanguage);
-    return () => window.removeEventListener('storage', syncLanguage);
+    window.addEventListener('popstate', syncUrlLanguage);
+    return () => {
+      window.removeEventListener('storage', syncLanguage);
+      window.removeEventListener('popstate', syncUrlLanguage);
+    };
   }, []);
 
   const value = useMemo<LanguageContextValue>(() => ({ language, setLanguage, t }), [language, setLanguage, t]);

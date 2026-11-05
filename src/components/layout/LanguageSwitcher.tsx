@@ -1,6 +1,7 @@
 import type { AppLanguage, TranslationKey } from '../../context/LanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { APP_LANGUAGES } from '../../i18n/messages';
+import { localizedPath } from '../../config/seo';
 
 const languageNames: Record<AppLanguage, TranslationKey> = {
   ru: 'russian',
@@ -28,18 +29,23 @@ export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
       aria-label={t('languageSwitcher')}
     >
       {APP_LANGUAGES.map((option) => (
-        <button
+        <a
           key={option}
-          type="button"
           lang={option}
-          onClick={() => setLanguage(option)}
+          href={`${localizedPath(option, window.location.pathname)}${window.location.search}${window.location.hash}`}
+          hrefLang={option}
+          onClick={event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            setLanguage(option);
+          }}
           aria-label={t(languageActions[option])}
-          aria-pressed={language === option}
+          aria-current={language === option ? 'page' : undefined}
           title={t(languageNames[option])}
           className={language === option ? 'language-switcher__active' : ''}
         >
           {option.toUpperCase()}
-        </button>
+        </a>
       ))}
     </div>
   );

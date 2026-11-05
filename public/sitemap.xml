@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://tysu.my/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://tysu.my/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://tysu.my/kk/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tysu.my/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tysu.my/" />
+  </url>
+  <url>
+    <loc>https://tysu.my/kk/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://tysu.my/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://tysu.my/kk/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tysu.my/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tysu.my/" />
+  </url>
+  <url>
+    <loc>https://tysu.my/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://tysu.my/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://tysu.my/kk/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tysu.my/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tysu.my/" />
+  </url>
+</urlset>

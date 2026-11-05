@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, LockKeyhole, ShieldCheck, LoaderCircle, BookOpen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck, LoaderCircle, BookOpen } from 'lucide-react';
 import {
   getStoredSession,
   hasStoredSessionPrivacyConsent,
@@ -10,7 +10,8 @@ import {
 } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
-import { useApp } from '../../context/AppContext';
+import { isEducationRouteComplete, useApp } from '../../context/AppContext';
+import { isPublicLanding } from '../../utils/publicLanding';
 import {
   hasCurrentPrivacyConsent,
   PRIVACY_CONSENT_EVENT,
@@ -37,20 +38,22 @@ function hasEffectivePrivacyConsent() {
 }
 
 const LEGAL_COPY = {
-  ru: { privacy: 'Политика конфиденциальности', terms: 'Условия использования', data: 'Мои данные', privacyLabel: 'Я прочитал политику конфиденциальности и даю согласие на описанную обработку данных.', termsLabel: 'Я принимаю условия использования.' },
-  kk: { privacy: 'Құпиялылық саясаты', terms: 'Пайдалану шарттары', data: 'Менің деректерім', privacyLabel: 'Құпиялылық саясатымен таныстым және сипатталған деректерді өңдеуге келісемін.', termsLabel: 'Пайдалану шарттарын қабылдаймын.' },
-  en: { privacy: 'Privacy policy', terms: 'Terms of service', data: 'My data', privacyLabel: 'I have read the privacy policy and consent to the data processing described in it.', termsLabel: 'I accept the terms of service.' },
+  ru: { home: 'На главную', privacy: 'Политика конфиденциальности', terms: 'Условия использования', data: 'Мои данные', privacyLabel: 'Я прочитал политику конфиденциальности и даю согласие на описанную обработку данных.', termsLabel: 'Я принимаю условия использования.' },
+  kk: { home: 'Басты бетке', privacy: 'Құпиялылық саясаты', terms: 'Пайдалану шарттары', data: 'Менің деректерім', privacyLabel: 'Құпиялылық саясатымен таныстым және сипатталған деректерді өңдеуге келісемін.', termsLabel: 'Пайдалану шарттарын қабылдаймын.' },
+  en: { home: 'Back to homepage', privacy: 'Privacy policy', terms: 'Terms of service', data: 'My data', privacyLabel: 'I have read the privacy policy and consent to the data processing described in it.', termsLabel: 'I accept the terms of service.' },
 };
 
 function PublicLegalActions() {
   const { language } = useLanguage();
+  const { profile, setCurrentStage } = useApp();
   const legal = LEGAL_COPY[language];
   return <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-zinc-800 px-6 py-4 text-xs text-zinc-400 sm:px-8">
+    {!isEducationRouteComplete(profile) && <button type="button" className="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-emerald-400 underline underline-offset-4" onClick={() => setCurrentStage(1)}><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{legal.home}</button>}
     {[[legal.privacy, 'open-privacy-policy'], [legal.terms, 'open-terms-of-service'], [legal.data, 'open-data-rights']].map(([label, eventName]) => <button key={eventName} type="button" className="min-h-11 text-left underline underline-offset-4 hover:text-emerald-400" onClick={() => window.dispatchEvent(new Event(eventName))}>{label}</button>)}
   </div>;
 }
 
-/** Blocks the planner until the visitor creates an account or signs in. */
+/** The introduction is public; the planner still requires account and consent. */
 export const AuthGate: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(hasAuthenticatedAccount);
   const [hasPrivacyConsent, setHasPrivacyConsent] = useState(hasEffectivePrivacyConsent);
@@ -60,8 +63,12 @@ export const AuthGate: React.FC = () => {
   const [isConsentSaving, setIsConsentSaving] = useState(false);
   const { language } = useLanguage();
   const legal = LEGAL_COPY[language];
-  const { isRouteReady } = useApp();
-  useModalAccessibility(!(isAuthenticated && hasPrivacyConsent && isRouteReady));
+  const { isRouteReady, workspacePage, currentStage, isCampusExplorerOpen, isDiscoveryLabOpen, profile } = useApp();
+  const publicLanding = isPublicLanding({
+    workspacePage, currentStage, isCampusExplorerOpen, isDiscoveryLabOpen,
+    hasCompletedRoute: isEducationRouteComplete(profile),
+  });
+  useModalAccessibility(!publicLanding && !(isAuthenticated && hasPrivacyConsent && isRouteReady));
   const copy = language === 'kk' ? { auth: 'TYSU · Аккаунт', title: 'Алдымен жолыңызды сақтаймыз', text: 'Профиль, таңдалған университеттер және жоспар сервиске қайта оралғанда қолжетімді болуы үшін тіркеліңіз.', register: 'Аккаунт құру', registerHint: 'Email мен құпиясөз жеткілікті. Көрсетілетін ат міндетті емес.', login: 'Кіру', loginHint: 'Аккаунт бар ма? Сақталған жолыңызды жалғастырыңыз.' } : language === 'en' ? { auth: 'TYSU · Account', title: 'Let’s save your route first', text: 'Create an account so your profile, selected universities and roadmap are available when you return.', register: 'Create an account', registerHint: 'Only email and a password are needed. A display name is optional.', login: 'Sign in', loginHint: 'Already have an account? Continue your saved route.' } : { auth: 'TYSU · Аккаунт', title: 'Сначала сохраним твой путь', text: 'Регистрация нужна, чтобы профиль, выбранные университеты и план были доступны после возвращения в сервис.', register: 'Создать аккаунт', registerHint: 'Достаточно email и пароля. Имя или псевдоним необязательны.', login: 'Войти', loginHint: 'Уже есть аккаунт? Продолжи с сохранённым маршрутом.' };
   const consentCopy = language === 'kk' ? {
     label: 'Құпиялық келісімін жаңарту',
@@ -109,7 +116,7 @@ export const AuthGate: React.FC = () => {
     };
   }, []);
 
-  if (isAuthenticated && hasPrivacyConsent && isRouteReady) return null;
+  if (publicLanding || (isAuthenticated && hasPrivacyConsent && isRouteReady)) return null;
 
   if (isAuthenticated && hasPrivacyConsent) {
     const loading = language === 'kk'
